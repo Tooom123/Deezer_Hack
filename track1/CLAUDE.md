@@ -382,6 +382,13 @@ make tunnel         # URL HTTPS publique (cloudflared) affichée dans le QR de l
 Depuis Windows (Git Bash) : `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu --cd /home/wass/deezy -- bash -l -s <<'EOF' … EOF` (pnpm est dans `~/.local/bin`). Python 3.12 via uv (`apps/api/.python-version`).
 Captures de dev : `node apps/web/scripts/shot.mjs <url> <png> [largeur] [hauteur] [attente]`.
 
+Depuis Windows natif (PowerShell, sans WSL) :
+- `pnpm` s'appelle `corepack pnpm`, Python est dans `apps\api\.venv\Scripts\`. Le port 8080 est réservé par Hyper-V : mettre `EDGE_PORT=8888`.
+- Installer le SDK Deezer : pnpm 10 refuse `${JFROG_TOKEN}` dans le `.npmrc` du projet (401). Faire une fois `corepack pnpm config set "//deezerpps.jfrog.io/artifactory/api/npm/web-sdk/:_authToken" <jeton>`, puis `corepack pnpm install`.
+- Lancer : `corepack pnpm exec concurrently -k "apps\api\.venv\Scripts\uvicorn.exe deezy_api.main:app --app-dir apps/api --host 0.0.0.0 --port 8000" "corepack pnpm --filter web exec next dev --port 3000" "node scripts/edge-proxy.mjs"`.
+- Tunnel : `powershell -ExecutionPolicy Bypass -File scripts/tunnel.ps1` (cloudflared via `winget install --id Cloudflare.cloudflared`).
+- Tests : `$env:STT="browser"; $env:TTS="browser"; $env:LLM="rules"` puis `apps\api\.venv\Scripts\pytest.exe -q` (depuis `apps/api`), `corepack pnpm --filter web exec tsc --noEmit`, `corepack pnpm --filter web test` (`tokens.test.ts` échoue sous Windows à cause des fins de ligne CRLF, sans gravité).
+
 ### 7.3 Architecture du code
 
 ```

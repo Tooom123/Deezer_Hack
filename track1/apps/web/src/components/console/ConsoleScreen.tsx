@@ -521,7 +521,7 @@ function SystemPanel() {
         Adaptateurs
       </h3>
       <ul className="mt-1 divide-y divide-line text-sm">
-        {party?.adapters?.map((a) => (
+        {party?.adapters?.filter((a) => a.name !== "hr").map((a) => (
           <li key={a.name} className="flex items-center gap-2 py-1.5">
             <span className="w-16 font-mono text-xs text-muted">{a.name}</span>
             <span className="font-semibold">{a.impl}</span>

@@ -236,6 +236,18 @@ export function RemoteLive({
         </p>
       )}
 
+      {(sensors.motion === "off" || sensors.motion === "denied") && (
+        <button
+          type="button"
+          onClick={() => void guestSensors.enableMotion()}
+          className="mt-3 w-full rounded-card bg-acid p-3 text-center font-display text-base font-extrabold text-black"
+        >
+          {sensors.motion === "denied"
+            ? "Mouvement refusé — touche pour réessayer"
+            : "Touche ici pour que Deezy te voie danser"}
+        </button>
+      )}
+
       {guestId && <BlindtestRemote conn={conn} guestId={guestId} />}
 
       <div className="mt-4 flex flex-col items-center gap-3">
@@ -250,6 +262,7 @@ export function RemoteLive({
           onContextMenu={(e) => e.preventDefault()}
           disabled={!hasMic}
           aria-pressed={pttActive}
+          style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
           className={`relative flex min-h-[156px] w-[42%] min-w-[144px] max-w-[200px] touch-none select-none flex-col items-center justify-center gap-1 rounded-[50%] px-4 font-display text-base font-extrabold uppercase tracking-[0.06em] transition-all duration-150 active:scale-95 ${
             pttActive
               ? "scale-105 bg-teal text-black ring-8 ring-teal/35 shadow-[0_0_40px_rgba(150,249,243,0.45)]"

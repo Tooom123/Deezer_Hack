@@ -71,6 +71,14 @@ export async function startPttAudio(opts: PttRecorderOptions): Promise<PttRecord
       ? crypto.randomUUID().slice(0, 16)
       : "ptt-" + Date.now().toString(36);
 
+  // Créé avant tout « await » : sur Safari iOS, l'AudioContext doit naître dans le geste
+  // de l'utilisateur (l'appui sur le bouton), sinon il reste suspendu et ne capte rien.
+  const Ctx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const ctx = new Ctx();
+  void ctx.resume().catch(() => {});
+
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -82,14 +90,11 @@ export async function startPttAudio(opts: PttRecorderOptions): Promise<PttRecord
       },
     });
   } catch {
+    void ctx.close().catch(() => {});
     opts.onError?.("denied");
     return null;
   }
 
-  const Ctx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new Ctx();
   if (ctx.state === "suspended") {
     try {
       await ctx.resume();
