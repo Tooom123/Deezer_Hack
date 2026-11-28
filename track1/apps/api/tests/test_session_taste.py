@@ -236,3 +236,16 @@ async def test_account_favorites_parsing(monkeypatch: pytest.MonkeyPatch) -> Non
     refs = await taste_service.account_favorite_artists()
     assert [(r.id, r.name) for r in refs] == [(27, "Daft Punk"), (None, "Angèle")]
     assert da.DeezerError  # import utilisé
+
+
+def test_reachable_url_falls_back_to_lan(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Scène sur localhost:3000 (Deezer) : le QR doit quand même viser une adresse joignable."""
+    from deezy_api.settings import Settings
+
+    s = Settings(public_url="", edge_port=8080)
+    monkeypatch.setattr(Settings, "tunnel_url", lambda self: None)
+    monkeypatch.setattr(Settings, "lan_url", lambda self: "http://192.168.1.20:8080")
+    assert s.reachable_url() == "http://192.168.1.20:8080"
+    monkeypatch.setattr(Settings, "tunnel_url", lambda self: "https://x.trycloudflare.com")
+    assert s.reachable_url() == "https://x.trycloudflare.com"
+    assert Settings(public_url="https://deezy.example").reachable_url() == "https://deezy.example"
