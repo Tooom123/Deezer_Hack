@@ -21,6 +21,7 @@ import { PhotoMoments } from "./PhotoMoments";
 import { CharacterSprite } from "@/components/characters/CharacterSprite";
 import { CHARACTERS } from "@/components/characters/registry";
 import { Stage2D } from "./Stage2D";
+import { LiveMix } from "./LiveMix";
 import { StageBackdrop } from "./StageBackdrop";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
@@ -246,6 +247,7 @@ function Stage({ code }: { code: string }) {
                 {wake.listening ? "« Hé Deezy » actif" : "Activer « Hé Deezy »"}
               </button>
             )}
+            <LiveMix />
             <PartyCurve compact />
             {fallbackReason && (
               <p className="text-[1.5vh] text-muted">Rendu 2D ({fallbackReason})</p>
