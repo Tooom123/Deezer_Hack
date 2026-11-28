@@ -270,10 +270,13 @@ class Party:
         gid = guest_id or self.new_guest_id()
         if gid in self.guests:
             g = self.guests[gid]
+            was_connected = g.public.connected
             g.public.connected = True
             if name:
                 g.public.name = name
             await self.broadcast("guest.updated", P.GuestUpdated(guest=g.public))
+            if not was_connected:
+                self.log("guest", f"{g.name} est de retour")
             return g
         g = Guest(
             public=P.GuestPublic(
@@ -316,7 +319,7 @@ class Party:
         if data.lang:
             self.lang = data.lang if data.role == "stage" else self.lang
         if data.role in ("guest", "radio"):
-            gid = data.guest_id if data.guest_id in self.guests else (data.guest_id or None)
+            gid = data.guest_id or client.guest_id or None
             kind: P.GuestKind = "radio" if data.role == "radio" else "real"
             g = await self.add_guest(
                 data.name or "", kind=kind, guest_id=gid, deezy_id=data.deezy_id

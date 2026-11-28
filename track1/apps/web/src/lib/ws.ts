@@ -97,7 +97,12 @@ export class DeezyConnection {
     ws.onopen = () => {
       this.retry = 0;
       this.setStatus("open");
-      this.send("hello", { role: this.opts.role, clientVersion: "1", ...this.opts.hello });
+      this.send("hello", {
+        role: this.opts.role,
+        clientVersion: "1",
+        ...this.opts.hello,
+        ...(this.opts.guestId ? { guestId: this.opts.guestId } : {}),
+      });
       for (const m of this.outbox.splice(0)) ws.send(m);
       void this.syncClock(8);
       if (this.pingTimer) clearInterval(this.pingTimer);
@@ -111,6 +116,7 @@ export class DeezyConnection {
         return;
       }
       if (!isServerEnvelope(env)) return;
+      if (env.type === "hello.ack" && env.data.guestId) this.opts.guestId = env.data.guestId;
       if (env.type === "error" && env.data.code === "no_party") {
         this.closedByUser = true;
         this.setStatus("no_party");
