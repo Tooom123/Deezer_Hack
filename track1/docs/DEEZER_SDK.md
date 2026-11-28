@@ -36,6 +36,14 @@ D'après le kit officiel TypeScript (`kits/`, non versionné) :
 - **Activer** : `PLAYER=sdk` dans `track1/.env`, `make dev`, ouvrir la Scène sur **http://localhost:3000** (pas `:8080`), cliquer « Connecter Deezer », se connecter avec le compte Premium de l'équipe, puis « Toucher pour lancer le son ». Sans connexion : repli automatique sur les extraits 30 s.
 - Requêtes GraphQL utilisées par le lecteur (kit) : `permissions { access { hasLimitedPermissions } }`, `me { user { id } } tokens { mediaServiceLicenseToken … liveToken … recToken … }`, `track(trackId) { media { id gain version token { payload expiresAt } } }`.
 
+### ✅ Test réel du 28/11 (compte Premium de l'équipe, Chromium automatisé)
+
+- Connexion : formulaire Deezer → **vérification anti-robot à compte à rebours** (~30 s, se termine seule) → écran d'autorisation → retour sur la Scène.
+- SDK : `init` OK (permissions Premium, jetons de licence), état `Playing`, titres complets (157 s, 136 s…), position qui avance au-delà de 30 s, transition automatique vers le titre suivant.
+- Le CDN audio utilise aussi **`f-cdnt-stream.dzcdn.net`** (absent du kit) : ajouté aux relais.
+- Durée jouée par titre : `SDK_TRACK_SECONDS` (90 s par défaut pour la démo, 0 = titre complet).
+- Rejouer le test : `PW_CHROMIUM=<chemin chrome> node apps/web/scripts/deezer-live-login.mjs .env <captures> <profil>` puis `deezer-live-play.mjs <captures> <profil>` (avec `make dev` lancé). Le profil garde la connexion Deezer ; la session Deezy, elle, est perdue à chaque redémarrage de l'API.
+
 ## 1. Application du hackathon (Authorization Code + PKCE)
 
 - Pour connecter un utilisateur, appeler GraphQL et lire la musique avec le SDK. **Aucun client secret.**

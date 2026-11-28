@@ -374,6 +374,14 @@ class CatalogService:
         )
         return est
 
+    def _play_ms(self, t: Track, f: Features) -> int:
+        """Durée jouée : extrait 30 s, ou titre complet (plafonné) avec le lecteur SDK Deezer."""
+        if self.settings.player == "sdk" and t.duration > 0:
+            cap = self.settings.sdk_track_seconds
+            seconds = min(float(t.duration), cap) if cap > 0 else float(t.duration)
+            return int(seconds * 1000)
+        return int(min(30.0, f.duration or 30.0) * 1000)
+
     def track_info(self, t: Track) -> P.TrackInfo:
         f = self.features(t.id)
         return P.TrackInfo(
@@ -384,7 +392,7 @@ class CatalogService:
             album=t.album_title,
             cover=t.cover,
             audio_url=f"/api/audio/preview/{t.id}",
-            duration_ms=int(min(30.0, f.duration or 30.0) * 1000),
+            duration_ms=self._play_ms(t, f),
             bpm=round(f.bpm, 1),
             energy=f.energy,
             release_year=t.release_year,

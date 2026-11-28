@@ -17,7 +17,11 @@ export interface DeezerSessionInfo {
 }
 
 const PIPE_URL = "https://pipe.deezer.com/api";
-const CDN_PREFIX = "https://cdnt-stream.dzcdn.net/media/";
+// Hôtes du CDN audio (« f-cdnt-stream » observé en test réel, absent du kit)
+const CDN_PREFIXES = [
+  "https://cdnt-stream.dzcdn.net/media/",
+  "https://f-cdnt-stream.dzcdn.net/media/",
+];
 
 let session: DeezerSessionInfo | null = null;
 let originalFetch: typeof fetch | null = null;
@@ -51,7 +55,11 @@ export function startDeezerLogin(info: DeezerSessionInfo): void {
   input.type = "hidden";
   input.name = "csrf";
   input.value = info.csrf;
-  form.append(input);
+  const back = document.createElement("input");
+  back.type = "hidden";
+  back.name = "return";
+  back.value = window.location.pathname + window.location.search;
+  form.append(input, back);
   document.body.append(form);
   form.submit();
 }
@@ -102,7 +110,7 @@ export function installSdkFetchRelay(): void {
         body: JSON.stringify({ query: parsed.query, variables: parsed.variables ?? {} }),
       });
     }
-    if (session && url.startsWith(CDN_PREFIX)) {
+    if (session && CDN_PREFIXES.some((p) => url.startsWith(p))) {
       const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : {}));
       return base("/api/deezer/media", {
         method: "POST",

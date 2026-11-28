@@ -5,14 +5,14 @@
 "name": "Anitta",
 "picture": "https://cdn-images.dzcdn.net/images/artist/e874033338b645f174694ba024a14557/250x250-000000-80-0-0.jpg",
 "genre": "funk",
-"fans": 7426671
+"fans": 7426744
 },
 "9281246": {
 "id": 9281246,
 "name": "Joé Dwèt Filé",
 "picture": "https://cdn-images.dzcdn.net/images/artist/3b19d72f5575c99e6cbbf45a236ddfeb/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 511167
+"fans": 511190
 },
 "324477121": {
 "id": 324477121,
@@ -26,14 +26,14 @@
 "name": "Luísa Sonza",
 "picture": "https://cdn-images.dzcdn.net/images/artist/e57e035caeca80b70ebe378662a36aed/250x250-000000-80-0-0.jpg",
 "genre": "funk",
-"fans": 2379933
+"fans": 2379959
 },
 "9615244": {
 "id": 9615244,
 "name": "SenSey'",
 "picture": "https://cdn-images.dzcdn.net/images/artist/cd0881e2414de82f14cf2113ca8ef7d6/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 335819
+"fans": 335829
 },
 "11301722": {
 "id": 11301722,
@@ -61,7 +61,7 @@
 "name": "Angèle",
 "picture": "https://cdn-images.dzcdn.net/images/artist/0f94e17cc0c77cc18c2751fd0e269a32/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 1768783
+"fans": 1769052
 },
 "8909272": {
 "id": 8909272,
@@ -75,49 +75,49 @@
 "name": "Stromae",
 "picture": "https://cdn-images.dzcdn.net/images/artist/3634186855460543a9476870a912a31a/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 3510480
+"fans": 3510704
 },
 "27": {
 "id": 27,
 "name": "Daft Punk",
 "picture": "https://cdn-images.dzcdn.net/images/artist/638e69b9caaf9f9f3f8826febea7b543/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 5245760
+"fans": 5246061
 },
 "6404": {
 "id": 6404,
 "name": "Justice",
 "picture": "https://cdn-images.dzcdn.net/images/artist/3dca9fb58e93ea3901c2e8e50cf130a7/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 818443
+"fans": 818575
 },
 "542": {
 "id": 542,
 "name": "David Guetta",
 "picture": "https://cdn-images.dzcdn.net/images/artist/2d527fa03e106ed82a28f161694278d3/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 20197398
+"fans": 20197971
 },
 "259467": {
 "id": 259467,
 "name": "Orelsan",
 "picture": "https://cdn-images.dzcdn.net/images/artist/cb21b6617783e6050240ba76ca9b3034/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 2742342
+"fans": 2742537
 },
 "5542343": {
 "id": 5542343,
 "name": "Ninho",
 "picture": "https://cdn-images.dzcdn.net/images/artist/7601c5c0e2bd16cb585898316fd0dfec/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 9085433
+"fans": 9086434
 },
 "1191615": {
 "id": 1191615,
 "name": "Jul",
 "picture": "https://cdn-images.dzcdn.net/images/artist/16eb681d72934d4db17088dfc216669d/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 11435405
+"fans": 11436291
 },
 "4429712": {
 "id": 4429712,
@@ -131,42 +131,42 @@
 "name": "Clara Luciani",
 "picture": "https://cdn-images.dzcdn.net/images/artist/496bf6ea74ccb0c597e3e6e8fc58aa7b/250x250-000000-80-0-0.jpg",
 "genre": "chanson",
-"fans": 1044811
+"fans": 1044862
 },
 "1520407": {
 "id": 1520407,
 "name": "Christine and the Queens",
 "picture": "https://cdn-images.dzcdn.net/images/artist/82805ca87186714d1d961d2d2b621925/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 684812
+"fans": 684823
 },
 "47": {
 "id": 47,
 "name": "Indochine",
 "picture": "https://cdn-images.dzcdn.net/images/artist/979737d7f35c3321476ca368d344a7e7/250x250-000000-80-0-0.jpg",
 "genre": "rock",
-"fans": 1310082
+"fans": 1310283
 },
 "71069": {
 "id": 71069,
 "name": "ZAZ",
 "picture": "https://cdn-images.dzcdn.net/images/artist/29bdd96720333c950d206132b0a14768/250x250-000000-80-0-0.jpg",
 "genre": "chanson",
-"fans": 889571
+"fans": 889620
 },
 "8706544": {
 "id": 8706544,
 "name": "Dua Lipa",
 "picture": "https://cdn-images.dzcdn.net/images/artist/877872aaf75694f11d53c318700ab2b5/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 8827369
+"fans": 8827693
 },
 "4050205": {
 "id": 4050205,
 "name": "The Weeknd",
 "picture": "https://cdn-images.dzcdn.net/images/artist/581693b4724a7fcfa754455101e13a44/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 14831915
+"fans": 14832739
 },
 "145": {
 "id": 145,
@@ -180,42 +180,42 @@
 "name": "Rihanna",
 "picture": "https://cdn-images.dzcdn.net/images/artist/b78cdc205fae2641b89208e78b30e1b3/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 18199718
+"fans": 18200525
 },
 "9930130": {
 "id": 9930130,
 "name": "Djadja & Dinaz",
 "picture": "https://cdn-images.dzcdn.net/images/artist/b7c945a7b8143161b5e112d6dac78e24/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 3142225
+"fans": 3142454
 },
 "261065": {
 "id": 261065,
 "name": "TK",
 "picture": "https://cdn-images.dzcdn.net/images/artist/a67d97c12a243a64001ca92836a37dc9/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 1354660
+"fans": 1354788
 },
 "4087782": {
 "id": 4087782,
 "name": "Lacrim",
 "picture": "https://cdn-images.dzcdn.net/images/artist/69f34d0c06dd1393ed2fc981bd75391f/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 3819354
+"fans": 3819533
 },
 "259729": {
 "id": 259729,
 "name": "Alonzo",
 "picture": "https://cdn-images.dzcdn.net/images/artist/6135b5af00e064cc9582748d3c51612a/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 1973407
+"fans": 1973533
 },
 "15887": {
 "id": 15887,
 "name": "Julien Doré",
 "picture": "https://cdn-images.dzcdn.net/images/artist/5babc2cbae6487ea9fe87899801a92eb/250x250-000000-80-0-0.jpg",
 "genre": "chanson",
-"fans": 1453265
+"fans": 1453350
 },
 "93155232": {
 "id": 93155232,
@@ -236,14 +236,14 @@
 "name": "Pierre de Maere",
 "picture": "https://cdn-images.dzcdn.net/images/artist/6c66ac71642331b2f28f11c30a5ab274/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 117614
+"fans": 117690
 },
 "9030084": {
 "id": 9030084,
 "name": "Eddy de Pretto",
 "picture": "https://cdn-images.dzcdn.net/images/artist/755bb25f0afd2ec863007424a0dab3ae/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 476515
+"fans": 476578
 },
 "62725382": {
 "id": 62725382,
@@ -299,14 +299,14 @@
 "name": "Calvin Harris",
 "picture": "https://cdn-images.dzcdn.net/images/artist/a53031d02dc2f8a8eb15d117c015d5eb/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 12359467
+"fans": 12359693
 },
 "76": {
 "id": 76,
 "name": "Fatboy Slim",
 "picture": "https://cdn-images.dzcdn.net/images/artist/f6ea7bd64ec1902feff17935fdfea263/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 1251804
+"fans": 1251840
 },
 "81": {
 "id": 81,
@@ -334,14 +334,14 @@
 "name": "Etienne de Crécy",
 "picture": "https://cdn-images.dzcdn.net/images/artist/c18415bd947d7c24fbd77e7e78aa3e8f/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 111704
+"fans": 111745
 },
 "9848068": {
 "id": 9848068,
 "name": "Gloria Groove",
 "picture": "https://cdn-images.dzcdn.net/images/artist/823df4efb850431dc447fbf7f4c6c213/250x250-000000-80-0-0.jpg",
 "genre": "funk",
-"fans": 1432048
+"fans": 1432083
 },
 "262833": {
 "id": 262833,
@@ -383,35 +383,35 @@
 "name": "Adèle Castillon",
 "picture": "https://cdn-images.dzcdn.net/images/artist/74c39750c11bd54df230b4dc12b31586/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 105200
+"fans": 105347
 },
 "144227": {
 "id": 144227,
 "name": "Katy Perry",
 "picture": "https://cdn-images.dzcdn.net/images/artist/9c144bd1ed91b2a59c826cf1d1cde633/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 9838788
+"fans": 9839150
 },
 "12436": {
 "id": 12436,
 "name": "Miley Cyrus",
 "picture": "https://cdn-images.dzcdn.net/images/artist/fbf2cc06f54eb5d925983be756289836/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 7270187
+"fans": 7270387
 },
 "1097709": {
 "id": 1097709,
 "name": "Sam Smith",
 "picture": "https://cdn-images.dzcdn.net/images/artist/df9a62e39aabc1977f3b0bb85998bba8/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 5599598
+"fans": 5599748
 },
 "13358": {
 "id": 13358,
 "name": "Kavinsky",
 "picture": "https://cdn-images.dzcdn.net/images/artist/109f6a90627dbcf043def392d50b0c72/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 500351
+"fans": 500374
 },
 "1000956": {
 "id": 1000956,
@@ -446,105 +446,105 @@
 "name": "Bigflo & Oli",
 "picture": "https://cdn-images.dzcdn.net/images/artist/07408e0ffeeae4b388e5b35c22c3ede3/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 1510189
+"fans": 1510369
 },
 "292": {
 "id": 292,
 "name": "disiz",
 "picture": "https://cdn-images.dzcdn.net/images/artist/f431aeec12ae460ce1029bb316f77094/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 463365
+"fans": 463452
 },
 "183727": {
 "id": 183727,
 "name": "Georgio",
 "picture": "https://cdn-images.dzcdn.net/images/artist/ddbc18c42f2c0c3a298085864a10bdfb/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 309237
+"fans": 309253
 },
 "4944278": {
 "id": 4944278,
 "name": "Casseurs Flowters",
 "picture": "https://cdn-images.dzcdn.net/images/artist/4b94579b476cd8ae100c2bb9a871e586/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 588107
+"fans": 588120
 },
 "2691": {
 "id": 2691,
 "name": "Grand Corps Malade",
 "picture": "https://cdn-images.dzcdn.net/images/artist/351757ec79165e951ec58b301a2aa9b4/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 1070673
+"fans": 1070865
 },
 "4539853": {
 "id": 4539853,
 "name": "Fréro Delavega",
 "picture": "https://cdn-images.dzcdn.net/images/artist/cd9f9957e89a8569638ebadd3fd4bb99/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 712149
+"fans": 712175
 },
 "525046": {
 "id": 525046,
 "name": "Kendrick Lamar",
 "picture": "https://cdn-images.dzcdn.net/images/artist/be0a7c550567f4af0ed202d7235b74d6/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 6213876
+"fans": 6214115
 },
 "230": {
 "id": 230,
 "name": "Kanye West",
 "picture": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 4569020
+"fans": 4569129
 },
 "1309": {
 "id": 1309,
 "name": "JAY Z",
 "picture": "https://cdn-images.dzcdn.net/images/artist/a59aabd18e84d732ce3b9f6f5c4e5f50/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 3586550
+"fans": 3586620
 },
 "1194083": {
 "id": 1194083,
 "name": "Tyler, The Creator",
 "picture": "https://cdn-images.dzcdn.net/images/artist/5eceecd683beab6dd901a7931294a121/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 1400608
+"fans": 1400704
 },
 "1518490": {
 "id": 1518490,
 "name": "A$AP Rocky",
 "picture": "https://cdn-images.dzcdn.net/images/artist/5eebb137c5f4d0eb8fb5f9227e1b6288/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 2121783
+"fans": 2121851
 },
 "180": {
 "id": 180,
 "name": "ABBA",
 "picture": "https://cdn-images.dzcdn.net/images/artist/1cd9c41f13f3114367692383758be3c1/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 3215898
+"fans": 3216091
 },
 "413": {
 "id": 413,
 "name": "Elton John",
 "picture": "https://cdn-images.dzcdn.net/images/artist/38ac9f6685f8d07d9528d41503bf450f/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 3038340
+"fans": 3038612
 },
 "308": {
 "id": 308,
 "name": "Boney M.",
 "picture": "https://cdn-images.dzcdn.net/images/artist/8f99753cb83e8cb5142295ea08ed70be/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 959034
+"fans": 959072
 },
 "220": {
 "id": 220,
 "name": "Bonnie Tyler",
 "picture": "https://cdn-images.dzcdn.net/images/artist/082b948211e4510abd8babf3c9a5ec41/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 602505
+"fans": 602556
 },
 "77655": {
 "id": 77655,
@@ -586,7 +586,7 @@
 "name": "LUDMILLA",
 "picture": "https://cdn-images.dzcdn.net/images/artist/e1e8677a5cdb05b73f3630ea8378f5a7/250x250-000000-80-0-0.jpg",
 "genre": "funk",
-"fans": 3280837
+"fans": 3280894
 },
 "5845040": {
 "id": 5845040,
@@ -607,14 +607,14 @@
 "name": "Thiaguinho",
 "picture": "https://cdn-images.dzcdn.net/images/artist/c3731fa232dcbfd8917e4058db560232/250x250-000000-80-0-0.jpg",
 "genre": "funk",
-"fans": 4869228
+"fans": 4869278
 },
 "10583405": {
 "id": 10583405,
 "name": "Bad Bunny",
 "picture": "https://cdn-images.dzcdn.net/images/artist/044a3f315b041864887a8dd8709e6926/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 8098069
+"fans": 8098588
 },
 "276237911": {
 "id": 276237911,
@@ -628,49 +628,49 @@
 "name": "Rauw Alejandro",
 "picture": "https://cdn-images.dzcdn.net/images/artist/0e7b2b93b91789a054bc3f08bb3df3a8/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 2147814
+"fans": 2147886
 },
 "12029862": {
 "id": 12029862,
 "name": "Myke Towers",
 "picture": "https://cdn-images.dzcdn.net/images/artist/d3a7418b4e44bf8ee3ae268067a86f09/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 1716219
+"fans": 1716289
 },
 "105047672": {
 "id": 105047672,
 "name": "JHAYCO",
 "picture": "https://cdn-images.dzcdn.net/images/artist/1a0fe1045c59bee3cc8eb2f04d01840a/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 250418
+"fans": 250464
 },
 "358": {
 "id": 358,
 "name": "Mylène Farmer",
 "picture": "https://cdn-images.dzcdn.net/images/artist/779070399aa63c4db390d028d1f5eca0/250x250-000000-80-0-0.jpg",
 "genre": "rock",
-"fans": 978136
+"fans": 978257
 },
 "29": {
 "id": 29,
 "name": "Calogero",
 "picture": "https://cdn-images.dzcdn.net/images/artist/74621221bb26745a6fe8ceefbbface05/250x250-000000-80-0-0.jpg",
 "genre": "rock",
-"fans": 1181754
+"fans": 1181841
 },
 "44": {
 "id": 44,
 "name": "Kyo",
 "picture": "https://cdn-images.dzcdn.net/images/artist/6fe7f2ee52f2a65ba92e80b60d4322ae/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 490094
+"fans": 490115
 },
 "1018": {
 "id": 1018,
 "name": "Zazie",
 "picture": "https://cdn-images.dzcdn.net/images/artist/0cba9877edddcce3f410f5d90e60ee16/250x250-000000-80-0-0.jpg",
 "genre": "chanson",
-"fans": 825457
+"fans": 825501
 },
 "5064691": {
 "id": 5064691,
@@ -712,7 +712,7 @@
 "name": "SebastiAn",
 "picture": "https://cdn-images.dzcdn.net/images/artist/3a9b94e4a4ae42053cf79231f3119d62/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 77924
+"fans": 77932
 },
 "4333065": {
 "id": 4333065,
@@ -726,21 +726,21 @@
 "name": "Avicii",
 "picture": "https://cdn-images.dzcdn.net/images/artist/82e214b0cb39316f4a12a082fded54f6/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 8384329
+"fans": 8384497
 },
 "434": {
 "id": 434,
 "name": "Tiësto",
 "picture": "https://cdn-images.dzcdn.net/images/artist/b6ff15612b6ef51e5a552e4bd6abefd6/250x250-000000-80-0-0.jpg",
 "genre": "electro",
-"fans": 4106549
+"fans": 4106670
 },
 "1020109": {
 "id": 1020109,
 "name": "Black Eyed Peas",
 "picture": "https://cdn-images.dzcdn.net/images/artist/4230c9807b45b78df8ce1255ca5ca594/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 6129265
+"fans": 6129418
 },
 "5653273": {
 "id": 5653273,
@@ -754,21 +754,21 @@
 "name": "Vianney",
 "picture": "https://cdn-images.dzcdn.net/images/artist/87bb500c5a5004e68c3b6b3cae5765a7/250x250-000000-80-0-0.jpg",
 "genre": "chanson",
-"fans": 2040603
+"fans": 2040864
 },
 "11907": {
 "id": 11907,
 "name": "Christophe Maé",
 "picture": "https://cdn-images.dzcdn.net/images/artist/f371ce72486a624fd17f7860fb3d7c6f/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 1110960
+"fans": 1111182
 },
 "378751": {
 "id": 378751,
 "name": "Claudio Capéo",
 "picture": "https://cdn-images.dzcdn.net/images/artist/757d57a1ac22458cd4c8bd9c8a6abb09/250x250-000000-80-0-0.jpg",
 "genre": "chanson",
-"fans": 1330509
+"fans": 1330585
 },
 "2508": {
 "id": 2508,
@@ -810,70 +810,70 @@
 "name": "Juliette Armanet",
 "picture": "https://cdn-images.dzcdn.net/images/artist/0fa2e92c4c1d93e86bbc081d7a2454e9/250x250-000000-80-0-0.jpg",
 "genre": "chanson",
-"fans": 434794
+"fans": 434817
 },
 "2848": {
 "id": 2848,
 "name": "Benjamin Biolay",
 "picture": "https://cdn-images.dzcdn.net/images/artist/fb217d96e64cee936a139db7f82306be/250x250-000000-80-0-0.jpg",
 "genre": "chanson",
-"fans": 326844
+"fans": 326855
 },
 "10774": {
 "id": 10774,
 "name": "AaRON",
 "picture": "https://cdn-images.dzcdn.net/images/artist/515b28d768a0022ed0fb5a0109279dc6/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 218433
+"fans": 218438
 },
 "307677": {
 "id": 307677,
 "name": "Lilly Wood And The Prick",
 "picture": "https://cdn-images.dzcdn.net/images/artist/a614478a56ff64f29aefd5a4194410e5/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 742889
+"fans": 742901
 },
 "162248": {
 "id": 162248,
 "name": "Charlie Winston",
 "picture": "https://cdn-images.dzcdn.net/images/artist/162c8974810f108da13419eafef4268e/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 125120
+"fans": 125127
 },
 "9009": {
 "id": 9009,
 "name": "Yelle",
 "picture": "https://cdn-images.dzcdn.net/images/artist/9f53c7a8e5d5d31b26d8912fdda0af40/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 88083
+"fans": 88085
 },
 "604107": {
 "id": 604107,
 "name": "SDM",
 "picture": "https://cdn-images.dzcdn.net/images/artist/330038fdb64b558777faf2fc04a78389/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 1873165
+"fans": 1873597
 },
 "5288900": {
 "id": 5288900,
 "name": "Niska",
 "picture": "https://cdn-images.dzcdn.net/images/artist/f03af182a46b9f16be9c3a16d0771286/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 4683204
+"fans": 4683567
 },
 "455796": {
 "id": 455796,
 "name": "Leto",
 "picture": "https://cdn-images.dzcdn.net/images/artist/1167ea13ff15793dab8528f7cef9e9ac/250x250-000000-80-0-0.jpg",
 "genre": "rap",
-"fans": 1316751
+"fans": 1317005
 },
 "14621667": {
 "id": 14621667,
 "name": "Koba LaD",
 "picture": "https://cdn-images.dzcdn.net/images/artist/93372c1fdc04dba60644e7d6b4e238e3/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 2723378
+"fans": 2723672
 },
 "14044": {
 "id": 14044,
@@ -936,77 +936,77 @@
 "name": "Jorge Ben Jor",
 "picture": "https://cdn-images.dzcdn.net/images/artist/286f47429fd6072dc1a4c4203e373f9f/250x250-000000-80-0-0.jpg",
 "genre": "mpb",
-"fans": 506262
+"fans": 506277
 },
 "2077": {
 "id": 2077,
 "name": "Gilberto Gil",
 "picture": "https://cdn-images.dzcdn.net/images/artist/1155049990857b7e5260f2f99a2d48dd/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 946089
+"fans": 946130
 },
 "1606": {
 "id": 1606,
 "name": "Seu Jorge",
 "picture": "https://cdn-images.dzcdn.net/images/artist/faf3fd0f98e354f678f75f99bdba6208/250x250-000000-80-0-0.jpg",
 "genre": "mpb",
-"fans": 1192300
+"fans": 1192322
 },
 "15827": {
 "id": 15827,
 "name": "Elis Regina",
 "picture": "https://cdn-images.dzcdn.net/images/artist/b9377490cd1ffe5284b0851ae81758fe/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 922949
+"fans": 922967
 },
 "13704": {
 "id": 13704,
 "name": "Tim Maia",
 "picture": "https://cdn-images.dzcdn.net/images/artist/fa32f3688e3b5901b7588020b0377623/250x250-000000-80-0-0.jpg",
 "genre": "mpb",
-"fans": 1118734
+"fans": 1118767
 },
 "14687": {
 "id": 14687,
 "name": "Djavan",
 "picture": "https://cdn-images.dzcdn.net/images/artist/23662f5c0bcf47b301440545d88a663a/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 1854918
+"fans": 1854964
 },
 "183051": {
 "id": 183051,
 "name": "Erasmo Carlos",
 "picture": "https://cdn-images.dzcdn.net/images/artist/1b5cb2eb2167c87547a19b1f44a426b3/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 108191
+"fans": 108198
 },
 "67655": {
 "id": 67655,
 "name": "Sandra De Sá",
 "picture": "https://cdn-images.dzcdn.net/images/artist/e9996a94f9afa059e7d465570315dcf2/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 121638
+"fans": 121650
 },
 "429675": {
 "id": 429675,
 "name": "Bruno Mars",
 "picture": "https://cdn-images.dzcdn.net/images/artist/90f0b5b11df4f87ee878f38569b5995b/250x250-000000-80-0-0.jpg",
 "genre": "funk",
-"fans": 12889053
+"fans": 12889697
 },
 "384236": {
 "id": 384236,
 "name": "Ed Sheeran",
 "picture": "https://cdn-images.dzcdn.net/images/artist/d6bb84390641d8ae9118228d9544e53d/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 20984986
+"fans": 20985558
 },
 "1188": {
 "id": 1188,
 "name": "Maroon 5",
 "picture": "https://cdn-images.dzcdn.net/images/artist/bbb526b9666c7e31dee295bcabbbdd8e/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 11452010
+"fans": 11452276
 },
 "5536564": {
 "id": 5536564,
@@ -1896,6 +1896,27 @@
 "picture": "https://cdn-images.dzcdn.net/images/artist/bd4e39803b43e53f70a3fe3a8300db7c/250x250-000000-80-0-0.jpg",
 "genre": null,
 "fans": 161048
+},
+"6003": {
+"id": 6003,
+"name": "Just-Ice",
+"picture": "https://cdn-images.dzcdn.net/images/artist/acabb912dd2d039836821f59557ec895/250x250-000000-80-0-0.jpg",
+"genre": null,
+"fans": 837
+},
+"6032634": {
+"id": 6032634,
+"name": "Ofenbach",
+"picture": "https://cdn-images.dzcdn.net/images/artist/da027ee89f7f50b088ac28796269581c/250x250-000000-80-0-0.jpg",
+"genre": null,
+"fans": 500815
+},
+"3094": {
+"id": 3094,
+"name": "Neil Diamond",
+"picture": "https://cdn-images.dzcdn.net/images/artist/81e1aec55da5aa0760dc4ddce5e21d2a/250x250-000000-80-0-0.jpg",
+"genre": null,
+"fans": 386878
 }
 },
 "related": {

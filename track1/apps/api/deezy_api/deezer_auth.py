@@ -67,6 +67,7 @@ class DeezerSession:
     pending: tuple[str, str, float] | None = None  # (state, verifier, expires)
     tokens: Tokens | None = None
     last_login: float = 0.0
+    return_to: str = "/"
     lock: Any = field(default=None, repr=False)
 
 
@@ -99,6 +100,8 @@ async def http_transport(
     return res.status_code, data
 
 
+# Hôtes du CDN audio officiel (« f-cdnt-stream » observé en test réel le 28/11, absent du kit)
+CDN_HOSTS = ("cdnt-stream.dzcdn.net", "f-cdnt-stream.dzcdn.net")
 _MEDIA_PATH = re.compile(r"^/media/[A-Za-z0-9/_-]+\.mp3$")
 _RANGE = re.compile(r"^bytes=\d{1,12}-\d{0,12}$")
 
@@ -117,7 +120,7 @@ def valid_media(url: Any, rng: Any = "") -> bool:
         u = urlsplit(url)
     except ValueError:
         return False
-    if u.scheme != "https" or u.netloc != "cdnt-stream.dzcdn.net" or u.fragment:
+    if u.scheme != "https" or u.netloc not in CDN_HOSTS or u.fragment:
         return False
     if not _MEDIA_PATH.match(u.path):
         return False
@@ -343,6 +346,21 @@ async def _json_body(request: Request) -> dict[str, Any]:
     return data
 
 
+_RETURN = re.compile(r"^/[A-Za-z0-9/_\-]*(?:\?[A-Za-z0-9=&_\-]*)?$")
+
+
+def safe_return_path(value: Any) -> str:
+    """Chemin local uniquement (pas d'URL externe, pas de « // ») pour revenir après connexion."""
+    if (
+        isinstance(value, str)
+        and len(value) <= 200
+        and _RETURN.match(value)
+        and not value.startswith("//")
+    ):
+        return value
+    return "/"
+
+
 @router.get("/session")
 async def session_info(request: Request) -> Response:
     auth = deezer_auth()
@@ -373,6 +391,7 @@ async def login(request: Request) -> Response:
         body = await _json_body(request)
         deezer_auth().check_csrf(sess, request.headers.get("x-csrf-token") or body.get("csrf"))
         url = deezer_auth().login_url(sess)
+        sess.return_to = safe_return_path(body.get("return"))
     except DeezerError as exc:
         return _error(exc)
     return RedirectResponse(url, status_code=303)
@@ -395,7 +414,8 @@ async def callback(request: Request, state: str | None = None, code: str | None 
     auth.sessions.pop(sid, None)
     new_sid = secrets.token_urlsafe(32)
     auth.sessions[new_sid] = sess
-    res = RedirectResponse("/?deezer=connected", status_code=303)
+    sep = "&" if "?" in sess.return_to else "?"
+    res = RedirectResponse(f"{sess.return_to}{sep}deezer=connected", status_code=303)
     res.headers["Referrer-Policy"] = "no-referrer"
     _set_cookie(res, new_sid)
     log.info("deezer.connected")
