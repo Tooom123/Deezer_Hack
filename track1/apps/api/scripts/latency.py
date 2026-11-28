@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import io
+import itertools
 import json
 import statistics
 import sys
@@ -61,7 +62,7 @@ async def main() -> None:
             m = json.loads(await stage.recv())
             if m["type"] == "state.tick":
                 ticks.append(time.perf_counter())
-        gaps = [1000 * (b - a) for a, b in zip(ticks, ticks[1:])]
+        gaps = [1000 * (b - a) for a, b in itertools.pairwise(ticks)]
         print(
             f"WebSocket aller-retour : médiane {statistics.median(rtts):.1f} ms, max {max(rtts):.1f} ms"
         )
