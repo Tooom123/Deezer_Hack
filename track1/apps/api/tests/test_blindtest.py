@@ -107,3 +107,22 @@ async def test_arbitration_picks_earliest_server_timestamp() -> None:
     assert bt.state.winner_id == g2.id
     assert bt.scores[g2.id].score >= 100
     assert bt.scores[g2.id].streak == 1
+
+
+@pytest.mark.parametrize(
+    ("guess", "title", "artist", "ok"),
+    [
+        ("Mysterio", "Jusqu'au bout", "Mister You", True),  # transcription phonétique (Talal)
+        ("c'est mysterio", "Jusqu'au bout", "Mister You", True),
+        ("Mister V", "Jusqu'au bout", "Mister You", False),  # autre artiste, mot commun
+        ("Stromae", "Jusqu'au bout", "Mister You", False),
+        ("Dafte Punque", "One More Time", "Daft Punk", True),
+        ("one more time daft punk", "One More Time", "Daft Punk", True),
+        ("Daft", "One More Time", "Daft Punk", False),  # nom incomplet
+        ("aya nakamoura", "Djadja", "Aya Nakamura", True),
+    ],
+)
+def test_match_answer_phonetic(guess: str, title: str, artist: str, ok: bool) -> None:
+    from deezy_api.services.blindtest import match_answer
+
+    assert match_answer(guess, round_type="classique", title=title, artist=artist)[0] is ok
