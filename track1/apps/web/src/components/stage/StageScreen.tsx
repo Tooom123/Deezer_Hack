@@ -8,7 +8,7 @@ import { ConnectionGate, LiveBadge } from "@/components/ui/ConnectionState";
 import { PartyCurve } from "@/components/ui/PartyCurve";
 import { Signature } from "@/components/ui/primitives";
 import { tween } from "@/design/tokens";
-import { joinUrl } from "@/lib/joinUrl";
+import { useJoinUrl } from "@/lib/joinUrl";
 import { useConnection } from "@/lib/useConnection";
 import { usePartyStore } from "@/store/party";
 import { useStagePlayer, type DeezerLoginState } from "@/lib/audio/useStagePlayer";
@@ -122,7 +122,7 @@ function Stage({ code }: { code: string }) {
   const blindtest = usePartyStore((s) => s.blindtest);
   const reduced = useReducedMotion();
   const inBlindtest = blindtest !== null && blindtest.phase !== "idle";
-  const { url, reachable } = joinUrl(code, party?.publicUrl);
+  const { url, reachable } = useJoinUrl(code, party?.publicUrl);
   const [render, setRender] = useState<"3d" | "2d" | null>(null);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
   const [wakeOn, setWakeOn] = useState(false);

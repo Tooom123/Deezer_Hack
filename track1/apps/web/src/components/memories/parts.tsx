@@ -233,14 +233,19 @@ export function StickerGlyph({ value, size = 32 }: { value: string; size?: numbe
   );
 }
 
-/** Sticker posé sur un disque blanc, comme autour de l'avatar. */
+/** Les ombres nettes dessinent le contour du glyphe, même pour les emojis multicolores. */
+const EMOJI_OUTLINE =
+  "drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white) " +
+  "drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white) drop-shadow(0 2px 2px rgb(0 0 0 / 22%))";
+
 export function Sticker({ value, size = 40 }: { value: string; size?: number }) {
+  const isEmoji = !value.startsWith("dz:") && !value.startsWith("cv:");
   return (
     <span
-      className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-white"
-      style={{ width: size, height: size }}
+      className={`grid shrink-0 place-items-center ${isEmoji ? "" : "overflow-hidden rounded-full bg-white"}`}
+      style={{ width: size, height: size, filter: isEmoji ? EMOJI_OUTLINE : undefined }}
     >
-      <StickerGlyph value={value} size={Math.round(size * 0.66)} />
+      <StickerGlyph value={value} size={Math.round(size * (isEmoji ? 0.82 : 0.66))} />
     </span>
   );
 }

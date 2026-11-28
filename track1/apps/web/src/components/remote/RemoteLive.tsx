@@ -279,10 +279,11 @@ export function RemoteLive({
         </div>
       }
     >
-      <div className="flex items-end justify-between gap-4">
+      <NowPlayingCard track={track} startTs={trackStartTs} clock={clock} />
+
+      <div className="mt-3 flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="truncate pb-0.5 text-3xl font-extrabold leading-none">{guest?.name}</h1>
-          <p className="mt-2 flex items-center gap-2 text-sm text-white/60">
+          <p className="flex flex-wrap items-center gap-2 text-sm text-white/60">
             <span
               className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold text-white ${glass}`}
             >
@@ -305,6 +306,7 @@ export function RemoteLive({
               {present.length} {present.length > 1 ? "invités" : "invité"}
             </span>
           </p>
+          <p className="mt-1 truncate text-xs font-medium text-white/70">{guest?.name}</p>
         </div>
         <p className="shrink-0 text-right">
           <span className="block text-xs font-medium text-white/60">Ambiance</span>
@@ -357,8 +359,6 @@ export function RemoteLive({
           </p>
         )}
       </div>
-
-      <NowPlayingCard track={track} startTs={trackStartTs} clock={clock} />
 
       {mine?.dropped && sensors.motion === "on" && (
         <p
@@ -583,7 +583,7 @@ function NowPlayingCard({
   }, [startTs, duration, clock]);
 
   return (
-    <div className={`mt-3 rounded-field p-2.5 ${glass}`}>
+    <div className={`rounded-field p-2.5 ${glass}`}>
       <div className="flex items-center gap-3">
         {track?.cover ? (
           <img
@@ -612,14 +612,12 @@ function NowPlayingCard({
             </svg>
           </span>
         )}
-        <p className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-base font-semibold">
+        <div className="min-w-0 flex-1 leading-tight">
+          <h1 className="truncate text-base font-semibold">
             {track ? track.title : "La musique démarre dans un instant…"}
-          </span>
-          {track && (
-            <span className="mt-0.5 block truncate text-sm text-white/60">{track.artist}</span>
-          )}
-        </p>
+          </h1>
+          {track && <p className="mt-0.5 truncate text-sm text-white/60">{track.artist}</p>}
+        </div>
         {track && (
           <span aria-hidden className="mr-1 flex h-4 items-end gap-0.5 text-white/90">
             {[0, 1, 2].map((i) => (

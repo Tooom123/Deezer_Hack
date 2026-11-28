@@ -345,9 +345,11 @@ const GALLERY_RING = `conic-gradient(${brand.purple}, ${tertiary.pink}, ${brand.
  */
 export function EditorBar({
   editor,
+  onCamera,
   onPhoto,
 }: {
   editor: SpaceEditor;
+  onCamera: () => void;
   onPhoto: (file: File) => void;
 }) {
   const card = editor.selected;
@@ -380,10 +382,11 @@ export function EditorBar({
           </button>
         )}
         <span className="flex-1" />
-        <FilePick
-          capture
-          onPick={onPhoto}
-          label="Prendre une photo pour le Space"
+        <button
+          type="button"
+          onClick={onCamera}
+          aria-haspopup="dialog"
+          aria-label="Prendre une photo pour le Space"
           className="absolute left-1/2 top-0 grid h-[52px] w-[52px] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full bg-white text-black transition-transform duration-quick ease-out active:scale-95"
         >
           <motion.span
@@ -393,7 +396,7 @@ export function EditorBar({
           >
             <PlusIcon size={24} />
           </motion.span>
-        </FilePick>
+        </button>
         <FilePick
           onPick={onPhoto}
           label="Choisir une photo dans la galerie"

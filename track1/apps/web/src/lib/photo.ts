@@ -12,6 +12,33 @@ export function fitSize(width: number, height: number, max: number = PHOTO_MAX_S
   return { width: Math.round(width * k), height: Math.round(height * k) };
 }
 
+/** Capture le carré central affiché par le viseur (object-fit: cover). */
+export function captureFrame(video: HTMLVideoElement): Promise<Blob> {
+  const side = Math.min(video.videoWidth, video.videoHeight);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = Math.min(side, PHOTO_MAX_SIDE);
+  const ctx = canvas.getContext("2d");
+  if (!side || !ctx) throw new Error("Prise de vue impossible. Réessaie.");
+  ctx.drawImage(
+    video,
+    (video.videoWidth - side) / 2,
+    (video.videoHeight - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Prise de vue impossible. Réessaie."))),
+      "image/jpeg",
+      PHOTO_QUALITY,
+    );
+  });
+}
+
 async function decode(file: Blob): Promise<{ source: CanvasImageSource; w: number; h: number }> {
   if (typeof createImageBitmap === "function") {
     try {
