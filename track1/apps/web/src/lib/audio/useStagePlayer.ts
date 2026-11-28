@@ -2,32 +2,71 @@
 
 import { useEffect, useState } from "react";
 import { PreviewPlayer } from "./player";
+import { SdkPlayer } from "./sdkPlayer";
+import {
+  canLoginHere,
+  loadDeezerSession,
+  startDeezerLogin,
+  type DeezerSessionInfo,
+} from "./deezerSession";
 import { usePartyStore } from "@/store/party";
 
-let shared: PreviewPlayer | null = null;
+export type StagePlayer = PreviewPlayer | SdkPlayer;
+
+let shared: StagePlayer | null = null;
 
 /** Lecteur partagé de la page (Scène ou Radio), pour les lumières et le ducking. */
-export function stagePlayer(): PreviewPlayer | null {
+export function stagePlayer(): StagePlayer | null {
   return shared;
 }
 
+export interface DeezerLoginState {
+  /** PLAYER=sdk demandé par le serveur */
+  wanted: boolean;
+  /** compte Deezer connecté sur cette Scène */
+  connected: boolean;
+  /** la connexion n'est possible que sur http://localhost:3000 (callback enregistré) */
+  canLogin: boolean;
+  login: () => void;
+}
+
 /**
- * Relie le lecteur WebAudio au flux du serveur : précharge à `player.load`, programme à l'heure
- * serveur, baisse la musique quand le DJ parle. Renvoie l'état et la fonction de déblocage.
+ * Relie le lecteur au flux du serveur : précharge à `player.load`, programme à l'heure serveur,
+ * baisse la musique quand le DJ parle. Lecteur SDK Deezer (titres complets) si `PLAYER=sdk` et
+ * Scène connectée ; sinon extraits 30 s en WebAudio.
  */
 export function useStagePlayer(): {
   unlocked: boolean;
   unlock: () => Promise<void>;
   error: string | null;
+  deezer: DeezerLoginState;
 } {
   const conn = usePartyStore((s) => s.conn);
+  const wantSdk = usePartyStore(
+    (s) => s.party?.adapters?.find((a) => a.name === "player")?.impl === "sdk",
+  );
   const [unlocked, setUnlocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [session, setSession] = useState<DeezerSessionInfo | null>(null);
+
+  useEffect(() => {
+    if (!wantSdk) return;
+    let alive = true;
+    void loadDeezerSession().then((s) => {
+      if (alive) setSession(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [wantSdk]);
+
+  const useSdk = wantSdk && !!session?.authenticated;
 
   useEffect(() => {
     if (!conn) return;
-    const player = new PreviewPlayer(conn.clock);
+    const player: StagePlayer = useSdk ? new SdkPlayer(conn.clock) : new PreviewPlayer(conn.clock);
     shared = player;
+    setUnlocked(false);
     const schedule = () => {
       const s = usePartyStore.getState();
       const cue = s.cue;
@@ -56,24 +95,40 @@ export function useStagePlayer(): {
       if (d.action === "volume" && d.value != null) player.setVolume(d.value);
       if (d.action === "stop") player.stopAll();
     });
-    (player as PreviewPlayer & { _reschedule?: () => void })._reschedule = schedule;
+    (player as StagePlayer & { _reschedule?: () => void })._reschedule = schedule;
     return () => {
       offCue();
       offSay();
       offCtl();
       player.stopAll();
-      void player.ctx?.close();
+      if (player instanceof SdkPlayer) player.dispose();
+      else void player.ctx?.close();
       if (shared === player) shared = null;
     };
-  }, [conn]);
+  }, [conn, useSdk]);
 
   const unlock = async () => {
     const p = shared;
     if (!p) return;
-    await p.unlock();
-    setUnlocked(true);
-    (p as PreviewPlayer & { _reschedule?: () => void })._reschedule?.();
+    try {
+      await p.unlock();
+      setUnlocked(true);
+      setError(null);
+    } catch {
+      setError(p.lastError ?? "lecture indisponible");
+      return;
+    }
+    (p as StagePlayer & { _reschedule?: () => void })._reschedule?.();
   };
 
-  return { unlocked, unlock, error };
+  const deezer: DeezerLoginState = {
+    wanted: wantSdk,
+    connected: !!session?.authenticated,
+    canLogin: canLoginHere(session) && !!session?.configured,
+    login: () => {
+      if (session) startDeezerLogin(session);
+    },
+  };
+
+  return { unlocked, unlock, error, deezer };
 }

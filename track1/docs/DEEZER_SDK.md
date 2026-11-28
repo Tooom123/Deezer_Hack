@@ -28,6 +28,14 @@
 
 **Encore manquant (à copier depuis le portail)** : l'URL de l'endpoint GraphQL, les URLs d'autorisation et de jeton OAuth (PKCE), la page « Getting started » / guide de démarrage du hackathon (versions SDK), et la page « Playlist management ». Ne pas deviner ces URLs.
 
+## 0 bis. Ce qui est branché dans Deezy (28/11)
+
+D'après le kit officiel TypeScript (`kits/`, non versionné) :
+- **Serveur** `apps/api/deezy_api/deezer_auth.py` : PKCE (`oauth.deezer.com/authorize` + `/token`), jetons côté serveur (cookie HttpOnly + CSRF), routes `/api/deezer/{session,login,callback,token,refresh,logout,pipe,media}`, `party_query()` pour le GraphQL côté serveur. Next réécrit `/callback` → `/api/deezer/callback`.
+- **Front** `apps/web/src/lib/audio/deezerSession.ts` (session, `gql`, relais `fetch` du SDK vers Pipe et le CDN) et `sdkPlayer.ts` (même interface que `PreviewPlayer` : fondu de volume, changement de titre à l'heure serveur, ducking via `setVolume`).
+- **Activer** : `PLAYER=sdk` dans `track1/.env`, `make dev`, ouvrir la Scène sur **http://localhost:3000** (pas `:8080`), cliquer « Connecter Deezer », se connecter avec le compte Premium de l'équipe, puis « Toucher pour lancer le son ». Sans connexion : repli automatique sur les extraits 30 s.
+- Requêtes GraphQL utilisées par le lecteur (kit) : `permissions { access { hasLimitedPermissions } }`, `me { user { id } } tokens { mediaServiceLicenseToken … liveToken … recToken … }`, `track(trackId) { media { id gain version token { payload expiresAt } } }`.
+
 ## 1. Application du hackathon (Authorization Code + PKCE)
 
 - Pour connecter un utilisateur, appeler GraphQL et lire la musique avec le SDK. **Aucun client secret.**

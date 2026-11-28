@@ -10,7 +10,7 @@ import { Signature } from "@/components/ui/primitives";
 import { joinUrl } from "@/lib/joinUrl";
 import { useConnection } from "@/lib/useConnection";
 import { usePartyStore } from "@/store/party";
-import { useStagePlayer } from "@/lib/audio/useStagePlayer";
+import { useStagePlayer, type DeezerLoginState } from "@/lib/audio/useStagePlayer";
 import { useStageVoice } from "@/lib/voice/tts";
 import { useWakeWord } from "@/lib/voice/wakeWord";
 import { NowPlaying } from "./NowPlaying";
@@ -30,7 +30,33 @@ export function StageScreen({ code }: { code: string }) {
     <ConnectionGate code={code}>
       <Stage code={code} />
       <SoundGate unlocked={audio.unlocked} unlock={audio.unlock} error={audio.error} />
+      <DeezerConnect deezer={audio.deezer} />
     </ConnectionGate>
+  );
+}
+
+/** PLAYER=sdk : connexion du compte Deezer Premium de la Scène (titres complets). */
+function DeezerConnect({ deezer }: { deezer: DeezerLoginState }) {
+  if (!deezer.wanted || deezer.connected) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[3vh] z-40 flex justify-center px-4">
+      {deezer.canLogin ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            deezer.login();
+          }}
+          className="pointer-events-auto rounded-full bg-purple px-6 py-2.5 font-display text-sm font-extrabold text-white md:text-[2vh]"
+        >
+          Connecter Deezer (titres complets)
+        </button>
+      ) : (
+        <p role="status" className="rounded-full bg-white/10 px-6 py-2 text-sm text-white md:text-[1.8vh]">
+          Extraits 30 s : ouvrez la Scène sur http://localhost:3000 pour connecter Deezer
+        </p>
+      )}
+    </div>
   );
 }
 

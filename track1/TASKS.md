@@ -44,8 +44,8 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 - [x] Ducking : -12 dB quand le DJ parle (durée réelle du WAV Gradium).
 
 **18 h – 2 h : la musique et le blind test**
-- [ ] `PLAYER=sdk` : lecture complète avec le compte Premium (`services/player.py`, `lib/audio/player.ts`).
-- [ ] **20 h, décision sur les transitions** : beatmatch si on a l'audio brut, sinon fondu de volume calé sur les sections.
+- [x] `PLAYER=sdk` : connexion Deezer PKCE + lecteur SDK (`deezer_auth.py`, `lib/audio/sdkPlayer.ts`). *Reste : test réel sur localhost:3000 avec le compte Premium.*
+- [x] **Décision sur les transitions** : pas d'audio brut ni de vitesse avec le SDK → fondu de volume à l'heure du cue (fait). *Reste : entrer au début d'une section (`seek`).*
 - [ ] F2, blind test : un flux STT par téléphone, mots-clés boostés (titre, artiste, leurres), correspondance approximative, le premier qui répond juste gagne, et l'animateur chambre.
 - [ ] F4 : enregistrer la playlist « Notre soirée » sur Deezer.
 - [ ] Bonus si tout tourne : « Hé Deezy » en mode calme.
