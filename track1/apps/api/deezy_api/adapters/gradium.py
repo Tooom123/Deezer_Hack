@@ -40,6 +40,20 @@ DEFAULT_VOICE_FR = "F7Iib4MAyHIRed0x"  # Armand, fr, masculine
 DEFAULT_VOICE_PT = "Qit9Oc9fEO9yXsVw"  # Caio, pt-BR, masculine
 
 ASR_SAMPLE_RATE = 24000
+# Limite de la clé Gradium mesurée le 28/11 : 3 sessions ASR actives au maximum
+# (« Concurrency limit exceeded: 3 active sessions »). Au-delà, on fait la queue.
+MAX_ASR_SESSIONS = 3
+ASR_RETRIES = 2
+_asr_slots: asyncio.Semaphore | None = None
+
+
+def asr_slots() -> asyncio.Semaphore:
+    global _asr_slots
+    if _asr_slots is None:
+        _asr_slots = asyncio.Semaphore(MAX_ASR_SESSIONS)
+    return _asr_slots
+
+
 ASR_FRAME_SAMPLES = 1920  # 80 ms à 24 kHz
 MAX_KEYWORDS = 500
 
@@ -186,9 +200,23 @@ class GradiumASR:
         """Transcrit un flux PCM 16 bits LE mono 24 kHz (déjà découpé ou non)."""
         if not self.api_key:
             raise GradiumError(f"GRADIUM_API_KEY manquante (voir {GRADIUM_DOCS_URL})")
-        return await asyncio.wait_for(
-            self._transcribe(pcm_chunks, lang, keyword_boost), timeout=self.timeout_s
-        )
+        chunks = [c async for c in pcm_chunks]  # rejouable en cas de nouvel essai
+
+        async def replay() -> AsyncIterator[bytes]:
+            for c in chunks:
+                yield c
+
+        for attempt in range(ASR_RETRIES + 1):
+            async with asr_slots():  # au plus 3 sessions en même temps : les autres attendent
+                try:
+                    return await asyncio.wait_for(
+                        self._transcribe(replay(), lang, keyword_boost), timeout=self.timeout_s
+                    )
+                except GradiumError as exc:
+                    if "concurrency" not in str(exc).lower() or attempt == ASR_RETRIES:
+                        raise
+            await asyncio.sleep(0.4 * (attempt + 1))  # une autre app utilise peut-être la clé
+        raise GradiumError("ASR Gradium : limite de sessions simultanées")
 
     async def _transcribe(
         self, pcm_chunks: AsyncIterator[bytes], lang: str, keyword_boost: list[str] | None

@@ -7,6 +7,8 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:8080",
     headless: true,
     viewport: { width: 1440, height: 900 },
+    // Chromium déjà installé ailleurs (ex. version différente de celle de Playwright)
+    launchOptions: { executablePath: process.env.PW_CHROMIUM || undefined },
   },
   reporter: [["list"]],
 });

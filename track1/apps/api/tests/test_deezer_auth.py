@@ -177,3 +177,25 @@ def test_track_duration_with_sdk_player() -> None:
 )
 def test_safe_return_path(value: object, expected: str) -> None:
     assert da.safe_return_path(value) == expected
+
+
+def test_sessions_survive_restart(tmp_path: Any) -> None:
+    """Un redémarrage de l'API (--reload) ne doit pas forcer à se reconnecter à Deezer."""
+    import asyncio
+    import stat
+
+    store = tmp_path / "secrets" / "deezer_sessions.json"
+    fake = FakeDeezer()
+    a = da.DeezerAuth("client-test", "1", transport=fake, store=store)
+    sid, sess, _ = a.get_or_create(None)
+    url = a.login_url(sess)
+    fake.challenge = parse_qs(urlsplit(url).query)["code_challenge"][0]
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    asyncio.run(a.callback(sess, state, "good-code"))
+    assert stat.S_IMODE(store.stat().st_mode) == 0o600
+    b = da.DeezerAuth("client-test", "1", transport=fake, store=store)  # « redémarrage »
+    assert sid in b.sessions and b.sessions[sid].tokens is not None
+    assert b.sessions[sid].csrf == sess.csrf
+    assert asyncio.run(b.party_query("query { me { user { id } } }")) == {
+        "me": {"user": {"id": "42"}}
+    }

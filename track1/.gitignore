@@ -31,3 +31,9 @@ certs/
 .DS_Store
 data/cache/replays/
 data/cache/covers/
+
+# Sessions Deezer persistées (jetons OAuth) : jamais dans git
+data/secrets/
+
+# Scripts de test temporaires
+.tmp-*

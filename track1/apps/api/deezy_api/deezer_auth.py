@@ -21,11 +21,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import json
+import os
 import re
 import secrets
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode, urlsplit
 
@@ -34,7 +37,7 @@ import structlog
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .settings import get_settings
+from .settings import DATA_DIR, get_settings
 
 log = structlog.get_logger()
 
@@ -43,6 +46,8 @@ TOKEN_URL = "https://oauth.deezer.com/token"
 PIPE_URL = "https://pipe.deezer.com/api"
 ORIGIN = "http://localhost:3000"
 CALLBACK_URL = f"{ORIGIN}/callback"
+# Sessions connectées survivant au redémarrage de l'API (--reload, crash) : fichier 0600, hors git
+SESSIONS_FILE = DATA_DIR / "secrets" / "deezer_sessions.json"
 COOKIE = "deezy_deezer"
 SESSION_TTL_S = 12 * 3600
 MAX_BODY = 65_536
@@ -140,12 +145,71 @@ class DeezerAuth:
         *,
         transport: Transport | None = None,
         now: Callable[[], float] = time.time,
+        store: Path | None = None,
     ) -> None:
         self.client_id = client_id
         self.app_id = app_id
         self.transport = transport or http_transport
         self.now = now
         self.sessions: dict[str, DeezerSession] = {}
+        self.store = store  # fichier de persistance (None = mémoire seule, cas des tests)
+        self.load()
+
+    # ------------------------------------------------------------ persistance
+    def load(self) -> None:
+        """Recharge les sessions connectées (jetons) enregistrées avant un redémarrage."""
+        if self.store is None:
+            return
+        try:
+            raw = json.loads(self.store.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        now = self.now()
+        for sid, s in (raw.get("sessions") or {}).items():
+            tok = s.get("tokens") or {}
+            if float(s.get("deadline", 0)) < now or not tok.get("access"):
+                continue
+            self.sessions[str(sid)] = DeezerSession(
+                csrf=str(s["csrf"]),
+                deadline=float(s["deadline"]),
+                tokens=Tokens(
+                    access=str(tok["access"]),
+                    expires_at=float(tok.get("expires_at", 0)),
+                    refresh=tok.get("refresh"),
+                ),
+                last_login=float(s.get("last_login", 0)),
+            )
+        if self.sessions:
+            log.info("deezer.sessions_restored", count=len(self.sessions))
+
+    def save(self) -> None:
+        if self.store is None:
+            return
+        data = {
+            "sessions": {
+                sid: {
+                    "csrf": s.csrf,
+                    "deadline": s.deadline,
+                    "last_login": s.last_login,
+                    "tokens": {
+                        "access": s.tokens.access,
+                        "expires_at": s.tokens.expires_at,
+                        "refresh": s.tokens.refresh,
+                    },
+                }
+                for sid, s in self.sessions.items()
+                if s.tokens is not None
+            }
+        }
+        try:
+            self.store.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.store.with_suffix(".tmp")
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+            os.replace(tmp, self.store)
+        except OSError as exc:
+            log.warning("deezer.sessions_save_failed", error=type(exc).__name__)
 
     @property
     def configured(self) -> bool:
@@ -211,6 +275,7 @@ class DeezerAuth:
         refresh = data.get("refresh_token") or (sess.tokens.refresh if sess.tokens else None)
         sess.tokens = Tokens(access=access, expires_at=self.now() + expires_in, refresh=refresh)
         sess.last_login = self.now()
+        self.save()
 
     async def callback(self, sess: DeezerSession, state: str | None, code: str | None) -> None:
         pending = sess.pending
@@ -240,6 +305,7 @@ class DeezerAuth:
             raise DeezerError(400, "invalid_callback")
         self._accept(sess, status, data)
         sess.csrf = secrets.token_urlsafe(32)
+        self.save()
 
     async def access_token(self, sess: DeezerSession, force: bool = False) -> str:
         if sess.tokens is None or sess.deadline < self.now():
@@ -300,7 +366,7 @@ def deezer_auth() -> DeezerAuth:
     global _auth
     if _auth is None:
         s = get_settings()
-        _auth = DeezerAuth(s.deezer_client_id, s.deezer_app_id)
+        _auth = DeezerAuth(s.deezer_client_id, s.deezer_app_id, store=SESSIONS_FILE)
     return _auth
 
 
@@ -414,6 +480,7 @@ async def callback(request: Request, state: str | None = None, code: str | None 
     auth.sessions.pop(sid, None)
     new_sid = secrets.token_urlsafe(32)
     auth.sessions[new_sid] = sess
+    auth.save()
     sep = "&" if "?" in sess.return_to else "?"
     res = RedirectResponse(f"{sess.return_to}{sep}deezer=connected", status_code=303)
     res.headers["Referrer-Policy"] = "no-referrer"
@@ -458,6 +525,7 @@ async def logout(request: Request) -> Response:
     except DeezerError as exc:
         return _error(exc)
     deezer_auth().sessions.pop(sid, None)
+    deezer_auth().save()
     res = JSONResponse({"loggedOut": True})
     res.delete_cookie(COOKIE, path="/")
     return res

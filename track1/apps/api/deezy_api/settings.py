@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     mistral_model: str = "mistral-small-latest"
 
     public_url: str = ""
+    edge_port: int = 8080
     demo_mode: bool = True
     party_curve_minutes: float = 30.0
     log_level: str = "INFO"
@@ -58,8 +59,27 @@ class Settings(BaseSettings):
             return url or None
         return None
 
+    def lan_url(self) -> str | None:
+        """Adresse de la machine sur le réseau local (proxy unique) : repli pour le QR code."""
+        import socket
+
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(("192.0.2.1", 9))  # aucun paquet envoyé : choisit l'interface sortante
+                ip = s.getsockname()[0]
+        except OSError:
+            return None
+        if ip.startswith("127."):
+            return None
+        return f"http://{ip}:{self.edge_port}"
+
     def reachable_url(self) -> str | None:
-        return self.public_url.strip() or self.tunnel_url()
+        """URL que les téléphones peuvent joindre : PUBLIC_URL, tunnel, sinon réseau local.
+
+        Le réseau local suffit pour rejoindre la soirée ; le tunnel HTTPS reste conseillé
+        (l'iPhone n'autorise l'accéléromètre qu'en HTTPS).
+        """
+        return self.public_url.strip() or self.tunnel_url() or self.lan_url()
 
 
 @lru_cache(maxsize=1)

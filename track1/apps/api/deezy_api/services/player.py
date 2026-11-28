@@ -34,6 +34,41 @@ START_DELAY_MS = 2500
 Picker = Callable[[], Awaitable[tuple[Track, str] | None]]
 
 
+MAX_BANNED_RETRIES = 4
+
+BAN_QUERY = """query Ban($trackId: String!) {
+  track(trackId: $trackId) {
+    isBannedFromRecommendation
+    contributors(roles: [MAIN]) { edges { node { ... on Artist { isBannedFromRecommendation } } } }
+  }
+}"""
+_ban_cache: dict[int, bool] = {}
+
+
+async def is_banned(track_id: int) -> bool:
+    """Titre ou artiste principal banni des recommandations (compte Deezer de la Scène).
+
+    Sans compte connecté ou en cas d'erreur : non banni (la soirée continue). Résultat en cache.
+    """
+    if track_id in _ban_cache:
+        return _ban_cache[track_id]
+    from ..deezer_auth import DeezerError, deezer_auth
+
+    try:
+        data = await deezer_auth().party_query(BAN_QUERY, {"trackId": str(track_id)})
+    except DeezerError:
+        return False
+    if data is None:
+        return False
+    track = data.get("track") or {}
+    edges = (track.get("contributors") or {}).get("edges") or []
+    banned = bool(track.get("isBannedFromRecommendation")) or any(
+        bool(((e or {}).get("node") or {}).get("isBannedFromRecommendation")) for e in edges
+    )
+    _ban_cache[track_id] = banned
+    return banned
+
+
 def match_rate(cur_bpm: float, next_bpm: float) -> float:
     """Vitesse du titre entrant pour approcher le tempo en cours, bornée à ±4 %.
 
@@ -75,8 +110,10 @@ class Player:
     # -------------------------------------------------------------- choix
     async def default_pick(self) -> tuple[Track, str] | None:
         cat = catalog()
-        played = {p.track.id for p in self.timeline.played} | (
-            {self.timeline.current.track.id} if self.timeline.current else set()
+        played = (
+            {p.track.id for p in self.timeline.played}
+            | ({self.timeline.current.track.id} if self.timeline.current else set())
+            | self.timeline.excluded
         )
         hated = {g.hated_id for g in self.party.guests.values() if g.hated_id}
         artists: list[int] = []
@@ -96,7 +133,7 @@ class Player:
         choice = self._rng.choice(analyzed or pool)
         return choice, "au hasard dans les goûts de la salle"
 
-    async def pick(self) -> tuple[Track, str] | None:
+    async def _pick_once(self) -> tuple[Track, str] | None:
         if self.picker is not None:
             try:
                 got = await self.picker()
@@ -105,6 +142,20 @@ class Player:
             except Exception:
                 log.exception("player.picker_failed")
         return await self.default_pick()
+
+    async def pick(self) -> tuple[Track, str] | None:
+        """Titre suivant, en écartant ceux que Deezer a bannis des recommandations du compte."""
+        for _ in range(MAX_BANNED_RETRIES):
+            got = await self._pick_once()
+            if got is None:
+                return None
+            if not await is_banned(got[0].id):
+                return got
+            self.timeline.excluded.add(got[0].id)
+            self.party.log(
+                "player", f"« {got[0].title} » écarté : banni des recommandations Deezer"
+            )
+        return await self._pick_once()
 
     # ---------------------------------------------------------- transitions
     async def _prepare(self, start_hint_ms: float, fade_beats: int = FADE_BEATS) -> None:

@@ -82,3 +82,28 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 - Une branche par personne : `track1/voix` (A) et `track1/salle` (B). Merge vers `main` à chaque tâche qui marche (au moins toutes les 2 h), après `make test`.
 - Avant chaque commit : `git status`, aucun `.env` ni fichier de données.
 - Commits en français, code en anglais (conventions de `CLAUDE.md` §7).
+
+## Fait le 28/11 (après-midi) : fonctionnalités P1 et tests
+
+- [x] Playlist « Notre soirée » enregistrée sur Deezer depuis le replay (testé en vrai, puis supprimée).
+- [x] Lumières au BPM officiel du titre (GraphQL `track.bpm`) avec le lecteur SDK.
+- [x] Titres et artistes **bannis des recommandations** Deezer écartés par le DJ (pas de drapeau « IA » dans l'API).
+- [x] Session Deezer persistée (`data/secrets/`, 0600, hors git) : plus de reconnexion après un redémarrage.
+- [x] QR code joignable quand la Scène est sur `localhost:3000` (repli sur l'IP locale du proxy).
+- [x] Gradium : limite de **3 transcriptions simultanées** découverte → file d'attente (6/6 réussies).
+- [ ] ~~Entrer dans un titre au bon moment~~ : impossible sans accès à l'audio du titre complet (ni SDK ni GraphQL).
+- [ ] Voix PT : 3 voix Voice Design testées, aucune meilleure que Caio → Caio gardé.
+
+### Relancer les tests
+
+| Test | Commande (serveur `make dev` lancé quand il le faut) |
+|---|---|
+| Unitaires API (154) | `cd apps/api && uv run pytest -q` |
+| Unitaires front (38) | `pnpm --filter web exec vitest run` |
+| E2E arrivée (code, collage, goûts) | `cd apps/web && E2E_BASE_URL=http://localhost:3000 npx playwright test e2e/join.spec.ts` |
+| Deezer réel (titre complet, ducking, 2e titre) | `node apps/web/scripts/deezer-live-login.mjs .env <captures> <profil>` puis `deezer-live-check.mjs <profil>` |
+| Charge Gradium | `cd apps/api && uv run python scripts/gradium_load.py 3 6` |
+| Latence | `cd apps/api && uv run python scripts/latency.py` |
+| Flair réel | `cd apps/api && uv run python scripts/flair_live.py 110` |
+
+Mesures du 28/11 : capteur → écran ≈ 125 ms ✅ ; bouton parler → transcription 1,36 s, → réplique du DJ 2,45 s ❌ (objectif 1 s).

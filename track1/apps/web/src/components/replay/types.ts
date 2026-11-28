@@ -74,4 +74,6 @@ export interface ReplayData {
   djRecap: string;
   playlist: ReplayTrack[];
   curve: ReplayCurvePoint[];
+  /** Playlist enregistrée sur le compte Deezer de la Scène (une fois créée) */
+  deezerPlaylist?: { id: string; url: string; added: number } | null;
 }
