@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     hr: Literal["ble", "sim"] = "ble"
     motion: Literal["device", "sim"] = "device"
 
+    deezer_client_id: str = ""
+    deezer_app_id: str = ""
     gradium_api_key: str = ""
     gradium_voice_id_fr: str = ""
     gradium_voice_id_pt: str = ""

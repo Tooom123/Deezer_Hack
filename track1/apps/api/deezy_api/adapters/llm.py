@@ -49,8 +49,9 @@ class AnthropicLLM:
         if self._client is None:
             from anthropic import AsyncAnthropic
 
+            # Clé vide : le SDK cherche lui-même ANTHROPIC_API_KEY puis le profil ``ant auth login``
             self._client = AsyncAnthropic(
-                api_key=self.api_key, timeout=self._timeout_s, max_retries=1
+                api_key=self.api_key or None, timeout=self._timeout_s, max_retries=1
             )
         return self._client
 
@@ -119,7 +120,8 @@ class MistralLLM:
 
 
 def make_llm(settings: Settings) -> LLMAdapter:
-    if settings.llm == "anthropic" and settings.anthropic_api_key:
+    if settings.llm == "anthropic":
+        # Sans ANTHROPIC_API_KEY dans .env, le SDK utilise le profil ``ant auth login``
         return AnthropicLLM(settings.anthropic_api_key, settings.anthropic_model)
     if settings.llm == "openai" and settings.openai_api_key:
         return OpenAILLM(settings.openai_api_key, settings.openai_model)

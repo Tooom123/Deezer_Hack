@@ -337,12 +337,12 @@ Garder une **session enregistrée rejouable** (mode `--replay session.jsonl`) su
 
 ## 6. Inconnues à lever (à cocher et compléter)
 
-- [ ] Doc des kits lue : comment installer le SDK (registre JFrog) et quelles fonctions sont disponibles ?
-- [ ] Lecture complète avec le compte Premium : **accès à l'audio brut** (beatmatch, time-stretch) ou **lecteur seulement** (fondu de volume) ?
+- [x] Doc des kits lue → [docs/DEEZER_SDK.md](docs/DEEZER_SDK.md) : SDK **web** `@deezer/sdk-auth` + `@deezer/sdk-player` (registre JFrog), GraphQL. *Manquent : URL GraphQL, URLs OAuth PKCE, page « Playlist management ».*
+- [x] Lecture complète : ✅ via le lecteur SDK dans le navigateur, mais **lecteur seulement** (pas d'audio brut, vitesse interdite pour la musique) → transitions par **fondu de volume + entrée à un début de section** (`goTo`/`seek`), pas de beatmatch.
 - [ ] Connexion OAuth du compte Deezer de chaque invité possible ? (sinon onboarding vocal)
-- [ ] Champs `bpm`, `gain` et drapeau IA disponibles sur les tracks ?
-- [ ] Création de playlist via l'API ou le SDK (pour le replay) ?
-- [ ] Quotas et clé Gradium : 3 à 6 flux STT simultanés + TTS ?
+- [x] `bpm` et `gain` : ✅ sur `Track` (GraphQL). Drapeau IA : absent des champs listés ; `isBannedFromRecommendation` existe → à demander aux organisateurs.
+- [ ] Création de playlist : la page « Playlist management » existe dans la doc, **à récupérer**.
+- [x] Clé Gradium : ✅ testée en vrai (TTS FR/PT ≈ 2 s pour une phrase de 4 s, ASR ≈ 2 s). « Deezy » est transcrit « Dizzy » → normalisé par `fix_brand`. *Reste : quotas en simultané.*
 - [ ] **Critères du jury de la piste 1** (innovation, usage de Gradium, faisabilité, pitch ?) et durée de la démo : à demander aux organisateurs.
 - [x] Base de code Deezy intégrée dans `track1/` (nom final : **Deezy**). Voir §7.
 - [ ] Brancher les vrais adaptateurs : `TTS=gradium`, `STT=gradium`, `LLM=anthropic`, `PLAYER=sdk` (aujourd'hui factices ou squelettes, cf. `docs/INTEGRATIONS.md`).

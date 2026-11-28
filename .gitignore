@@ -42,3 +42,8 @@ session*.jsonl
 
 # Dataset du Data Challenge (règle 4)
 **/dataset/
+
+# Kits Deezer du portail (sample apps, .env avec identifiants OAuth) : référence locale, jamais commités
+/kits/
+track1/kits/
+.npmrc.local

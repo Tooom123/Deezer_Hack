@@ -10,3 +10,15 @@ os.environ.setdefault("DB_PATH", str(_tmp / "test.db"))
 os.environ.setdefault("OFFLINE", "1")
 os.environ.setdefault("CATALOG", "fixtures")
 os.environ.setdefault("DEMO_MODE", "1")
+
+# Adaptateurs factices forcés : le .env local (clés Gradium / Anthropic) ne doit jamais
+# déclencher d'appel réseau pendant les tests. Les variables d'environnement priment sur .env.
+for _key, _value in {
+    "TTS": "browser",
+    "STT": "browser",
+    "LLM": "rules",
+    "PLAYER": "preview",
+    "GRADIUM_API_KEY": "",
+    "ANTHROPIC_API_KEY": "",
+}.items():
+    os.environ[_key] = _value

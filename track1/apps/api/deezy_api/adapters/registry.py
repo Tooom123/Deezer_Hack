@@ -23,8 +23,10 @@ def describe(s: Settings) -> list[AdapterInfo]:
             "player",
             s.player,
             s.player == "preview",
-            ready=s.player == "preview",
-            note="extraits 30 s WebAudio" if s.player == "preview" else "SDK des kits (squelette)",
+            ready=s.player == "preview" or bool(s.deezer_client_id and s.deezer_app_id),
+            note="extraits 30 s WebAudio"
+            if s.player == "preview"
+            else "SDK Deezer, titres complets (connexion sur http://localhost:3000)",
         ),
         info(
             "tts",
@@ -49,7 +51,7 @@ def describe(s: Settings) -> list[AdapterInfo]:
             ready=s.llm == "rules"
             or bool(
                 {
-                    "anthropic": s.anthropic_api_key,
+                    "anthropic": True,  # clé .env ou profil `ant auth login`
                     "openai": s.openai_api_key,
                     "mistral": s.mistral_api_key,
                 }.get(s.llm)

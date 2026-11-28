@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -47,6 +48,15 @@ COMMAND_KEYWORDS = [
     "portugais",
     "français",
 ]
+
+
+# « Deezy » est souvent transcrit « Dizzy », « Dizy », « Disi »… (test réel Gradium, 28/11)
+_BRAND = re.compile(r"\b(?:d(?:ee|i|ea|ie|e)z+(?:y|ie|i|ee)|d(?:ee|i)s+(?:y|i))\b", re.IGNORECASE)
+
+
+def fix_brand(text: str) -> str:
+    """Remet le nom du DJ dans une transcription."""
+    return _BRAND.sub("Deezy", text)
 
 
 @dataclass
@@ -155,6 +165,7 @@ class VoiceInput:
             await self._reply(client, data, "", ok=False, error="transcription impossible")
             return
 
+        text = fix_brand(text)
         await self._reply(client, data, text, ok=bool(text))
         if not text:
             return
