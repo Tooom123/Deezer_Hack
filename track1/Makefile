@@ -19,6 +19,10 @@ help:
 	@echo "make tunnel        URL HTTPS publique (cloudflared) pour les téléphones"
 	@echo "make certs         certificats locaux (mkcert) pour le réseau local"
 
+# Jeton du registre privé du SDK Deezer, lu dans .env (jamais affiché)
+JFROG_TOKEN ?= $(shell grep -E '^JFROG_TOKEN=' .env 2>/dev/null | cut -d= -f2-)
+export JFROG_TOKEN
+
 install:
 	cd $(API) && uv sync
 	pnpm install

@@ -16,6 +16,8 @@
     "prebuild": "pnpm gen:tokens"
   },
   "dependencies": {
+    "@deezer/sdk-auth": "^3.0.2",
+    "@deezer/sdk-player": "^8.8.6",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.4.2",
     "@react-three/postprocessing": "^3.0.4",
