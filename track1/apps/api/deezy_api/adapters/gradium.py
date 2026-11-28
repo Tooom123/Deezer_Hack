@@ -95,6 +95,19 @@ def wav_duration_ms(wav: bytes) -> int | None:
     return None
 
 
+def prosody_for(energy: float | None) -> dict[str, float]:
+    """Réglages Gradium selon l'énergie de la soirée (mesures réelles du 28/11) :
+
+    - ``padding_bonus`` négatif = débit plus rapide (-2 → environ 10 % plus court) ;
+    - ``temp`` plus haut = intonation plus variée (Armand : σ 3,2 demi-tons à 0,7 → 4,3 à 1,2).
+    Le DJ reste toujours un peu excité (énergie plancher 0,35) : jamais de voix « morne ».
+    """
+    if energy is None:
+        return {}
+    e = max(0.35, min(1.0, float(energy)))
+    return {"temp": round(0.85 + 0.45 * e, 2), "padding_bonus": round(-0.5 - 1.5 * e, 2)}
+
+
 class GradiumTTS:
     """Synthèse vocale Gradium via l'endpoint REST (réponse WAV directe)."""
 
@@ -114,8 +127,12 @@ class GradiumTTS:
     def voice_for(self, lang: str) -> str:
         return self.voice_id_pt if lang == "pt" else self.voice_id_fr
 
-    async def synthesize(self, text: str, lang: str = "fr") -> bytes:
-        """Renvoie un fichier WAV (48 kHz, 16 bits, mono)."""
+    async def synthesize(self, text: str, lang: str = "fr", energy: float | None = None) -> bytes:
+        """Renvoie un fichier WAV (48 kHz, 16 bits, mono).
+
+        ``energy`` (0 à 1) règle la prosodie : plus la soirée chauffe, plus le DJ parle vite
+        et avec du relief (voir ``prosody_for``).
+        """
         if not self.api_key:
             raise GradiumError(f"GRADIUM_API_KEY manquante (voir {GRADIUM_DOCS_URL})")
         body: dict[str, Any] = {
@@ -125,7 +142,9 @@ class GradiumTTS:
             "model_name": "default",
             "only_audio": True,
             # REST : json_config est une chaîne JSON ; règles de lecture adaptées à la langue
-            "json_config": json.dumps({"rewrite_rules": "pt" if lang == "pt" else "fr"}),
+            "json_config": json.dumps(
+                {"rewrite_rules": "pt" if lang == "pt" else "fr", **prosody_for(energy)}
+            ),
         }
         async with httpx.AsyncClient(timeout=self.timeout_s) as client:
             res = await client.post(TTS_REST_URL, json=body, headers={"x-api-key": self.api_key})

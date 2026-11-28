@@ -103,6 +103,10 @@ function cleanName(t: string): string {
 }
 
 /* ------------------------------------------------------------------ goûts */
+/**
+ * Les goûts viennent du compte Deezer connecté sur la Scène (favoris) : l'invité ne choisit
+ * plus d'artistes préférés. Il peut seulement bannir un artiste pour la soirée (facultatif).
+ */
 export function StepTastes({
   code,
   guest,
@@ -113,22 +117,12 @@ export function StepTastes({
   onDone: (liked: ArtistRef[], hated: ArtistRef | null) => void;
 }) {
   const lang = usePartyStore((s) => s.party?.lang ?? "fr");
-  const [mode, setMode] = useState<"liked" | "hated">("liked");
-  const [liked, setLiked] = useState<ArtistRef[]>(guest?.liked ?? []);
   const [hated, setHated] = useState<ArtistRef | null>(guest?.hated ?? null);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<ArtistHit[] | null>(null);
-  const [suggested, setSuggested] = useState<ArtistHit[] | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [listening, setListening] = useState(false);
   const dict = useRef<DictationHandle | null>(null);
-
-  useEffect(() => {
-    api
-      .suggestedArtists(lang)
-      .then(setSuggested)
-      .catch(() => setSuggested([]));
-  }, [lang]);
 
   useEffect(() => {
     if (q.trim().length < 2) {
@@ -148,31 +142,14 @@ export function StepTastes({
     return () => clearTimeout(t);
   }, [q]);
 
-  const isLiked = (a: { id?: number | null; name: string }) =>
-    liked.some((l) => (a.id && l.id === a.id) || l.name.toLowerCase() === a.name.toLowerCase());
+  const pick = useCallback((a: ArtistHit | ArtistRef) => {
+    haptic();
+    const ref: ArtistRef = { id: a.id || null, name: a.name, picture: a.picture ?? null };
+    setHated((h) => (h?.name.toLowerCase() === ref.name.toLowerCase() ? null : ref));
+    setQ("");
+  }, []);
 
-  const pick = useCallback(
-    (a: ArtistHit | ArtistRef) => {
-      haptic();
-      const ref: ArtistRef = { id: a.id || null, name: a.name, picture: a.picture ?? null };
-      if (mode === "liked") {
-        if (isLiked(ref))
-          setLiked((l) => l.filter((x) => x.name.toLowerCase() !== ref.name.toLowerCase()));
-        else if (liked.length < 3) {
-          const next = [...liked, ref];
-          setLiked(next);
-          if (next.length === 3) setMode("hated");
-        }
-      } else {
-        setHated((h) => (h?.name.toLowerCase() === ref.name.toLowerCase() ? null : ref));
-      }
-      setQ("");
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mode, liked],
-  );
-
-  async function listen() {
+  function listen() {
     if (listening) {
       dict.current?.stop();
       return;
@@ -182,11 +159,10 @@ export function StepTastes({
       onPartial: (t) => setQ(t),
       onFinal: async (t) => {
         setQ("");
-        for (const name of splitArtists(t).slice(0, 3)) {
-          const r = await api.searchArtists(name).catch(() => []);
-          if (r[0]) pick(r[0]);
-          else pick({ id: 0, name, picture: null });
-        }
+        const name = splitArtists(t)[0];
+        if (!name) return;
+        const r = await api.searchArtists(name).catch(() => []);
+        pick(r[0] ?? { id: 0, name, picture: null });
       },
       onEnd: () => setListening(false),
       onError: () => setListening(false),
@@ -194,69 +170,30 @@ export function StepTastes({
     setListening(dict.current !== null);
   }
 
-  const list = hits ?? suggested;
-  const canSubmit = liked.length >= 1;
-
   return (
     <RemoteFrame
       code={code}
       step={2}
       total={TOTAL}
       action={
-        mode === "liked" ? (
-          <Button
-            size="xl"
-            className="w-full"
-            disabled={liked.length === 0}
-            onClick={() => setMode("hated")}
-          >
-            {liked.length === 0
-              ? "Choisis au moins un artiste"
-              : liked.length < 3
-                ? `Continuer avec ${liked.length}`
-                : "Continuer"}
-          </Button>
-        ) : (
-          <Button
-            size="xl"
-            className="w-full"
-            disabled={!canSubmit}
-            onClick={() => onDone(liked, hated)}
-          >
-            {hated ? "Valider mes goûts" : "Je n'ai pas d'ennemi musical"}
-          </Button>
-        )
+        <Button size="xl" className="w-full" onClick={() => onDone([], hated)}>
+          OK
+        </Button>
       }
     >
-      <StepTitle kicker="Tes goûts">
-        {mode === "liked" ? "3 artistes que tu adores" : "1 artiste que tu ne supportes pas"}
-      </StepTitle>
+      <StepTitle kicker="Tes goûts">Un artiste à bannir ce soir ?</StepTitle>
       <p className="mt-3 text-muted">
-        {mode === "liked"
-          ? "Le DJ mélange les goûts de tout le monde, sans sacrifier personne."
-          : "Il ne passera jamais ce soir. Promis."}
+        Deezy connaît déjà vos goûts grâce à votre compte Deezer. Si un artiste ne doit pas passer,
+        cherche-le : il ne passera jamais ce soir. Sinon, appuie sur OK.
       </p>
 
       <div className="mt-5 flex min-h-12 flex-wrap gap-2" aria-live="polite">
-        {liked.map((a) => (
-          <SelectedArtist
-            key={a.name}
-            a={a}
-            tone="purple"
-            onRemove={() => setLiked((l) => l.filter((x) => x !== a))}
-          />
-        ))}
         {hated && <SelectedArtist a={hated} tone="orange" onRemove={() => setHated(null)} />}
-        {liked.length === 0 && !hated && (
-          <p className="self-center text-sm text-muted">
-            Aucun artiste choisi pour l&apos;instant.
-          </p>
-        )}
       </div>
 
       <div className="mt-4 flex items-center gap-3">
         <label htmlFor="artist-q" className="sr-only">
-          Chercher un artiste
+          Chercher un artiste à bannir
         </label>
         <input
           id="artist-q"
@@ -268,31 +205,23 @@ export function StepTastes({
           className="h-14 min-w-0 flex-1 rounded-field bg-surface px-5 text-lg placeholder:text-muted/70"
         />
         {dictationAvailable() && (
-          <MicButton
-            listening={listening}
-            onClick={listen}
-            label="Dire mes artistes à voix haute"
-          />
+          <MicButton listening={listening} onClick={listen} label="Dire l'artiste à voix haute" />
         )}
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {list === null && state !== "error" && <Spinner label="Chargement des artistes" />}
         {state === "loading" && hits === null && <Spinner label="Recherche" />}
         {state === "error" && (
-          <p className="text-sm text-orange">
-            Recherche indisponible. Choisis dans les suggestions ou réessaie.
-          </p>
+          <p className="text-sm text-orange">Recherche indisponible. Réessaie ou appuie sur OK.</p>
         )}
         {hits && hits.length === 0 && (
           <p className="text-sm text-muted">Aucun artiste trouvé pour « {q} ».</p>
         )}
-        {list?.map((a) => (
+        {hits?.map((a) => (
           <Chip
             key={`${a.id}-${a.name}`}
-            tone={mode === "hated" ? "orange" : "purple"}
-            active={mode === "liked" ? isLiked(a) : hated?.name === a.name}
-            disabled={mode === "liked" && !isLiked(a) && liked.length >= 3}
+            tone="orange"
+            active={hated?.name === a.name}
             onClick={() => pick(a)}
           >
             {a.picture && (
@@ -307,15 +236,6 @@ export function StepTastes({
           </Chip>
         ))}
       </div>
-      {mode === "hated" && (
-        <button
-          type="button"
-          onClick={() => setMode("liked")}
-          className="mt-6 self-start text-sm font-semibold text-muted underline"
-        >
-          Revenir à mes artistes préférés
-        </button>
-      )}
     </RemoteFrame>
   );
 }

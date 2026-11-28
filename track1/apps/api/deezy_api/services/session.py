@@ -13,8 +13,8 @@ if TYPE_CHECKING:
 
 log = structlog.get_logger("session")
 
-# Pas de caractères ambigus (0/O, 1/I/L) : le code se lit sur une TV et se tape sur un téléphone.
-CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+# Chiffres uniquement : pavé numérique du téléphone, copier-coller sans ambiguïté.
+CODE_ALPHABET = "0123456789"
 CODE_LENGTH = 4
 
 

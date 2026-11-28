@@ -66,7 +66,7 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
   const initial = useMemo<Step>(() => {
     if (!guest) return "name";
     if (guest.onboarded && guest.deezy) return "live";
-    if (guest.liked?.length) return "deezy";
+    if (guest.onboarded || guest.liked?.length) return "deezy";
     return initialName ? "tastes" : "name";
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest?.id]);

@@ -6,9 +6,9 @@ import { BeatRow, type BeatItem } from "@/components/ui/BeatRow";
 import { Button, LinkButton, Signature, Spinner } from "@/components/ui/primitives";
 import { brand, purple, tertiary } from "@/design/tokens";
 import { api } from "@/lib/api";
+import { CODE_LENGTH, isCompleteCode, sanitizeCode } from "@/lib/partyCode";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
-const ALPHABET = /[^A-HJ-NP-Z2-9]/g;
 const BPM = 122;
 const CYCLE_BARS = 8; // désordre puis unisson, toutes les 8 mesures
 
@@ -26,6 +26,7 @@ const DEMO_GUESTS = [
 export default function Home() {
   const router = useRouter();
   const [code, setCode] = useState("");
+  const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState<"join" | "create" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reduced = useReducedMotion();
@@ -61,19 +62,20 @@ export default function Home() {
   );
   const index = Math.round(18 + unison * 76);
 
-  async function join(e: React.FormEvent) {
-    e.preventDefault();
-    if (code.length !== 4) {
-      setError("Le code de soirée a 4 caractères, affichés sur la Scène.");
+  async function join(e?: React.FormEvent, value: string = code) {
+    e?.preventDefault();
+    if (!isCompleteCode(value)) {
+      setError("Le code de soirée a 4 chiffres, affichés sur la Scène.");
       return;
     }
+    if (busy) return;
     setBusy("join");
     setError(null);
     try {
-      await api.getParty(code);
-      router.push(`/join/${code}`);
+      await api.getParty(value);
+      router.push(`/join/${value}`);
     } catch {
-      setError(`Aucune soirée « ${code} » en cours. Vérifiez le code sur l'écran de la Scène.`);
+      setError(`Aucune soirée « ${value} » en cours. Vérifiez le code sur l'écran de la Scène.`);
       setBusy(null);
     }
   }
@@ -116,19 +118,26 @@ export default function Home() {
               Rejoindre une soirée
             </label>
             <p id="code-help" className="text-sm text-muted">
-              Le code à 4 caractères s&apos;affiche sur l&apos;écran de la Scène.
+              Le code à 4 chiffres s&apos;affiche sur l&apos;écran de la Scène. Tu peux aussi le
+              coller.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <div className="relative flex gap-[clamp(5px,1.6vw,8px)]">
-                {[0, 1, 2, 3].map((i) => (
+                {Array.from({ length: CODE_LENGTH }, (_, i) => (
                   <span
                     key={i}
                     aria-hidden
+                    data-testid={`code-box-${i}`}
                     className={`beat-oval grid h-[clamp(64px,19vw,76px)] w-[clamp(44px,13vw,54px)] place-items-center font-display text-3xl font-extrabold tabular transition-colors ${
                       code[i] ? "bg-purple text-white" : "bg-surface text-muted"
-                    } ${i === code.length ? "ring-2 ring-inset ring-purple-200" : ""}`}
+                    } ${focused && i === Math.min(code.length, CODE_LENGTH - 1) ? "ring-2 ring-inset ring-purple-200" : ""}`}
                   >
-                    {code[i] ?? ""}
+                    {code[i] ??
+                      (focused && i === code.length ? (
+                        <span className="code-caret h-8 w-[3px] rounded-full bg-purple-200" />
+                      ) : (
+                        ""
+                      ))}
                   </span>
                 ))}
                 <input
@@ -136,14 +145,21 @@ export default function Home() {
                   name="code"
                   aria-describedby="code-help code-error"
                   autoComplete="off"
-                  autoCapitalize="characters"
+                  autoFocus
                   spellCheck={false}
-                  inputMode="text"
-                  maxLength={4}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  enterKeyHint="go"
                   value={code}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
                   onChange={(e) => {
+                    // pas de maxLength : un collage « Code : 4821 » doit arriver entier ici
                     setError(null);
-                    setCode(e.target.value.toUpperCase().replace(ALPHABET, "").slice(0, 4));
+                    const next = sanitizeCode(e.target.value);
+                    setCode(next);
+                    // code complet (tapé ou collé) : on rejoint tout de suite
+                    if (isCompleteCode(next) && next !== code) void join(undefined, next);
                   }}
                   className="absolute inset-0 h-full w-full cursor-text rounded-2xl bg-transparent text-[16px] text-transparent caret-transparent"
                 />

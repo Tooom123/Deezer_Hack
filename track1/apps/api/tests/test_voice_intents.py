@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import itertools
 from collections.abc import AsyncIterator
 
 import pytest
@@ -181,7 +182,9 @@ async def test_dj_say_uses_gradium_audio(monkeypatch: pytest.MonkeyPatch) -> Non
     dj: DjVoice = party.services["dj_voice"]
 
     class FakeTTS:
-        async def synthesize(self, text: str, lang: str = "fr") -> bytes:
+        async def synthesize(
+            self, text: str, lang: str = "fr", energy: float | None = None
+        ) -> bytes:
             return wav
 
     monkeypatch.setattr(dj, "gradium_tts", lambda: FakeTTS())
@@ -205,7 +208,9 @@ async def test_dj_say_falls_back_to_browser(monkeypatch: pytest.MonkeyPatch) -> 
     dj: DjVoice = party.services["dj_voice"]
 
     class BrokenTTS:
-        async def synthesize(self, text: str, lang: str = "fr") -> bytes:
+        async def synthesize(
+            self, text: str, lang: str = "fr", energy: float | None = None
+        ) -> bytes:
             raise GradiumError("HTTP 500")
 
     monkeypatch.setattr(dj, "gradium_tts", lambda: BrokenTTS())
@@ -372,3 +377,48 @@ def test_fix_brand(heard: str) -> None:
 def test_wake_word_variants() -> None:
     parsed = parse_intent("Hé Dizzy, lance un blind test")
     assert parsed is not None and parsed.name == "blindtest"
+
+
+def test_prosody_follows_energy() -> None:
+    from deezy_api.adapters.gradium import prosody_for
+
+    assert prosody_for(None) == {}
+    calm, hot = prosody_for(0.0), prosody_for(1.0)
+    assert calm["temp"] >= 0.85 + 0.45 * 0.35 - 1e-9  # plancher : jamais morne
+    assert hot["temp"] > calm["temp"]
+    assert hot["padding_bonus"] < calm["padding_bonus"] < 0  # plus vite quand ça chauffe
+
+
+@pytest.mark.asyncio
+async def test_dj_energy_follows_party() -> None:
+    party = Party("NRJ1")
+    dj: DjVoice = party.services["dj_voice"]
+
+    class FakeUnisson:
+        def __init__(self, u: float) -> None:
+            self.u = u
+
+        def u100(self) -> float:
+            return self.u
+
+    party.services["unisson"] = FakeUnisson(10)
+    party.ambiance = "apero"
+    low = dj.energy("track_start")
+    party.services["unisson"] = FakeUnisson(90)
+    party.ambiance = "piste"
+    high = dj.energy("track_start")
+    assert 0.35 <= low < high <= 1.0
+    assert dj.energy("unison_high") >= high  # moment fort : boost
+
+
+@pytest.mark.asyncio
+async def test_dj_hype_only_when_hot() -> None:
+    from deezy_api.services.dj_voice import HYPE_FR
+
+    party = Party("NRJ2")
+    dj: DjVoice = party.services["dj_voice"]
+    assert dj.hype("Bonsoir !", "fr", 0.5) == "Bonsoir !"
+    hyped = [dj.hype("On danse !", "fr", 1.0) for _ in range(30)]
+    assert any(h.split(" On")[0] in HYPE_FR for h in hyped if h != "On danse !")
+    prefixes = [h.replace(" On danse !", "") for h in hyped if h != "On danse !"]
+    assert all(a != b for a, b in itertools.pairwise(prefixes))
