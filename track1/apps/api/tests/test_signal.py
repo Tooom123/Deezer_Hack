@@ -359,3 +359,47 @@ def test_local_period_filter_rejects_mid_beat_rebounds_on_large_tempo_jump() -> 
     )
     assert mf is not None and mf.plv is not None
     assert mf.plv > 0.90, f"PLV trop bas avec rebonds sur 90→180 BPM : {mf.plv:.3f}"
+
+
+def test_motion_gate_ramps_between_thresholds() -> None:
+    assert S.motion_gate(0.05) == 0.0
+    assert 0.0 < S.motion_gate(0.3) < 1.0
+    assert S.motion_gate(1.5) == 1.0
+
+
+def test_still_phones_do_not_create_unisson() -> None:
+    """Téléphones posés : le bruit de capteur ne doit produire aucune synchronie."""
+    t = times()
+    envs, gates = {}, {}
+    for i in range(3):
+        rng = np.random.default_rng(100 + i)
+        still = np.column_stack([t, rng.normal(0, 0.03, (t.size, 3))])
+        f = S.motion_features(still, False, t[-1], GRID)
+        assert f is not None
+        envs[str(i)] = f.envelope
+        gates[str(i)] = S.motion_gate(f.energy_raw)
+    sync, per = S.group_sync(envs, gates=gates)
+    assert sync == 0.0
+    assert max(per.values()) == 0.0
+
+
+def test_gate_keeps_real_dancers_and_mutes_pairs_with_a_still_phone() -> None:
+    t = times()
+    envs, gates = {}, {}
+    for i in range(2):
+        f = S.motion_features(bounce(t, seed=i), False, t[-1], GRID)
+        assert f is not None
+        envs[str(i)] = f.envelope
+        gates[str(i)] = S.motion_gate(f.energy_raw)
+    assert min(gates.values()) == 1.0
+    both, _ = S.group_sync(envs, gates=gates)
+    assert both is not None and both > 0.8
+    rng = np.random.default_rng(7)
+    f = S.motion_features(
+        np.column_stack([t, rng.normal(0, 0.03, (t.size, 3))]), False, t[-1], GRID
+    )
+    assert f is not None
+    envs["still"], gates["still"] = f.envelope, S.motion_gate(f.energy_raw)
+    sync, per = S.group_sync(envs, gates=gates)
+    assert sync is not None and sync < both / 2
+    assert per["still"] == 0.0

@@ -90,6 +90,7 @@ class UnissonEngine:
         envs: dict[str, S.Arr] = {}
         plvs: dict[str, float] = {}
         energies: dict[str, float] = {}
+        gates: dict[str, float] = {}
         guests = [
             g for g in party.guests.values() if g.public.connected and g.public.kind != "radio"
         ]
@@ -111,14 +112,15 @@ class UnissonEngine:
                 )
                 if mf is not None:
                     envs[g.id] = mf.envelope
+                    gates[g.id] = S.motion_gate(mf.energy_raw)
                     if mf.plv is not None:
-                        plvs[g.id] = mf.plv
+                        plvs[g.id] = mf.plv * gates[g.id]
                     if mf.energy_raw > 0.05:
                         gs.rms_history.append(mf.energy_raw)
                     if len(gs.rms_history) >= 8:
                         gs.motion_baseline = float(median(gs.rms_history))
                     energies[g.id] = S.normalized_energy(mf.energy_raw, gs.motion_baseline)
-        sync, per_sync = S.group_sync(envs)
+        sync, per_sync = S.group_sync(envs, gates=gates)
         plv_mean = float(np.mean(list(plvs.values()))) if plvs else None
         self.m = S.motion_score(sync, plv_mean)
         self.h = None

@@ -35,6 +35,10 @@ MAX_LAG_S = 0.25
 HR_WINDOW_S = 25.0
 HR_BASELINE_S = 60.0
 ENERGY_FLOOR = 0.6  # m/s² : ligne de base minimale (invité immobile)
+# Porte de bruit : sous GATE_LOW (téléphone posé ou tenu sans bouger), l'enveloppe n'est que du
+# bruit de capteur et ne doit produire ni synchronie ni calage ; pleine contribution dès GATE_HIGH.
+GATE_LOW = 0.15  # m/s² RMS
+GATE_HIGH = 0.45  # m/s² RMS
 
 Arr = NDArray[np.float64]
 
@@ -174,10 +178,22 @@ def max_lag_corr(a: Arr, b: Arr, max_lag: int) -> float:
     return float(np.clip(best, -1.0, 1.0)) if best > -1.0 else 0.0
 
 
+def motion_gate(energy_raw: float) -> float:
+    """Poids 0..1 d'un invité selon son énergie de mouvement (0 = immobile, 1 = bouge vraiment)."""
+    return float(np.clip((energy_raw - GATE_LOW) / (GATE_HIGH - GATE_LOW), 0.0, 1.0))
+
+
 def group_sync(
-    envs: dict[str, Arr], fs: float = FS, max_lag_s: float = MAX_LAG_S
+    envs: dict[str, Arr],
+    fs: float = FS,
+    max_lag_s: float = MAX_LAG_S,
+    gates: dict[str, float] | None = None,
 ) -> tuple[float | None, dict[str, float]]:
-    """Moyenne des corrélations deux à deux (≥ 0) ; contribution de chacun = moyenne de ses paires."""
+    """Moyenne des corrélations deux à deux (≥ 0) ; contribution de chacun = moyenne de ses paires.
+
+    ``gates`` (poids 0..1 par invité, voir ``motion_gate``) : une paire compte au prorata du
+    moins actif des deux, pour que le bruit de téléphones immobiles ne crée pas d'unisson.
+    """
     ids = list(envs)
     if len(ids) < 2:
         return None, {}
@@ -186,6 +202,8 @@ def group_sync(
     pairs: list[float] = []
     for a, b in combinations(ids, 2):
         r = max(0.0, max_lag_corr(envs[a], envs[b], lag))
+        if gates is not None:
+            r *= min(gates.get(a, 1.0), gates.get(b, 1.0))
         pairs.append(r)
         per[a].append(r)
         per[b].append(r)

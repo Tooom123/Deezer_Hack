@@ -32,6 +32,7 @@ export async function requestMotionPermission(): Promise<MotionPermission> {
 
 export class MotionSampler {
   private latest: { x: number; y: number; z: number; gravity: boolean } | null = null;
+  private acc = { x: 0, y: 0, z: 0, n: 0, gravity: false };
   private buf: Sample[] = [];
   private sampleTimer: ReturnType<typeof setInterval> | null = null;
   private flushTimer: ReturnType<typeof setInterval> | null = null;
@@ -50,14 +51,23 @@ export class MotionSampler {
     this.receivedEvents++;
     const a = e.acceleration;
     if (a && a.x != null && a.y != null && a.z != null) {
-      this.latest = { x: a.x, y: a.y, z: a.z, gravity: false };
+      this.accumulate(a.x, a.y, a.z, false);
       return;
     }
     const g = e.accelerationIncludingGravity;
     if (g && g.x != null && g.y != null && g.z != null) {
-      this.latest = { x: g.x, y: g.y, z: g.z, gravity: true };
+      this.accumulate(g.x, g.y, g.z, true);
     }
   };
+
+  /** Moyenne des événements (60 Hz sur iPhone) reçus entre deux échantillons à 20 Hz : évite le repliement. */
+  private accumulate(x: number, y: number, z: number, gravity: boolean): void {
+    if (this.acc.gravity !== gravity) this.acc = { x: 0, y: 0, z: 0, n: 0, gravity };
+    this.acc.x += x;
+    this.acc.y += y;
+    this.acc.z += z;
+    this.acc.n++;
+  }
 
   start(): void {
     window.addEventListener("devicemotion", this.onMotion);
@@ -73,6 +83,11 @@ export class MotionSampler {
   }
 
   private sample(): void {
+    if (this.acc.n > 0) {
+      const { x, y, z, n, gravity } = this.acc;
+      this.latest = { x: x / n, y: y / n, z: z / n, gravity };
+      this.acc = { x: 0, y: 0, z: 0, n: 0, gravity };
+    }
     const l = this.latest;
     if (!l) return;
     this.buf.push([Math.round(this.now()), +l.x.toFixed(3), +l.y.toFixed(3), +l.z.toFixed(3)]);
