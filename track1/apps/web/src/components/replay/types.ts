@@ -31,6 +31,26 @@ export interface ReplayGuest {
   energy?: number | null;
 }
 
+export interface ReplayGenre {
+  genre: string;
+  label: string;
+  /** part du temps joué, en % */
+  share: number;
+}
+
+export interface ReplayPodiumGuest {
+  guestId: string;
+  name: string;
+  rank: number;
+  /** implication : moyenne synchro avec le groupe + mouvement, sur 100 */
+  score: number;
+  sync?: number | null;
+  energy?: number | null;
+  primary: string;
+  shape: string;
+  dna?: DeezyDNA | null;
+}
+
 export interface ReplayCurvePoint {
   ts: number;
   u: number;
@@ -76,4 +96,8 @@ export interface ReplayData {
   curve: ReplayCurvePoint[];
   /** Playlist enregistrée sur le compte Deezer de la Scène (une fois créée) */
   deezerPlaylist?: { id: string; url: string; added: number } | null;
+  /** top 3 des genres (absent des replays antérieurs au 28/11) */
+  topGenres?: ReplayGenre[];
+  /** podium des 3 invités les plus impliqués */
+  podium?: ReplayPodiumGuest[];
 }

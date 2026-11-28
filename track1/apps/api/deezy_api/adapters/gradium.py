@@ -114,12 +114,13 @@ def prosody_for(energy: float | None) -> dict[str, float]:
 
     - ``padding_bonus`` négatif = débit plus rapide (-2 → environ 10 % plus court) ;
     - ``temp`` plus haut = intonation plus variée (Armand : σ 3,2 demi-tons à 0,7 → 4,3 à 1,2).
-    Le DJ reste toujours un peu excité (énergie plancher 0,35) : jamais de voix « morne ».
+    Le DJ reste toujours plein d'énergie (plancher 0,7) : jamais de voix « morne ».
     """
     if energy is None:
         return {}
-    e = max(0.35, min(1.0, float(energy)))
-    return {"temp": round(0.85 + 0.45 * e, 2), "padding_bonus": round(-0.5 - 1.5 * e, 2)}
+    e = max(0.7, min(1.0, float(energy)))
+    # 0,7 → temp 1,10 / padding -1,46 (apéro déjà pêchu) ; 1,0 → temp 1,25 / padding -2,0
+    return {"temp": round(0.75 + 0.5 * e, 2), "padding_bonus": round(-0.2 - 1.8 * e, 2)}
 
 
 class GradiumTTS:

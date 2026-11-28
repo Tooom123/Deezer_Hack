@@ -9,6 +9,7 @@ import { Cover } from "@/components/stage/NowPlaying";
 import { brand } from "@/design/tokens";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { formatPartyDate, sampleEqualizer, StoryCard } from "./StoryCard";
+import { GenreBars, Podium } from "./Wrapped";
 import type { ReplayData, ReplayMoment } from "./types";
 
 function formatElapsed(ts: number, startTs: number): string {
@@ -84,7 +85,12 @@ export function ReplayScreen({ id }: { id: string }) {
     if (!storyRef.current || !data) return;
     setExporting(true);
     try {
-      const url = await toPng(storyRef.current, { canvasWidth: 1080, canvasHeight: 1920, pixelRatio: 1, cacheBust: true });
+      const url = await toPng(storyRef.current, {
+        canvasWidth: 1080,
+        canvasHeight: 1920,
+        pixelRatio: 1,
+        cacheBust: true,
+      });
       const a = document.createElement("a");
       a.download = `my-deezer-night-${data.code.toLowerCase()}.png`;
       a.href = url;
@@ -126,7 +132,8 @@ export function ReplayScreen({ id }: { id: string }) {
         added?: number;
         detail?: string;
       };
-      if (!res.ok || !body.url || !body.id) throw new Error(body.detail ?? "Enregistrement impossible");
+      if (!res.ok || !body.url || !body.id)
+        throw new Error(body.detail ?? "Enregistrement impossible");
       setData({ ...data, deezerPlaylist: { id: body.id, url: body.url, added: body.added ?? 0 } });
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : "Enregistrement impossible");
@@ -354,6 +361,34 @@ export function ReplayScreen({ id }: { id: string }) {
               })}
             </div>
           </section>
+        )}
+
+        {/* Wrapped : top 3 des genres et podium des plus impliqués */}
+        {((data.topGenres?.length ?? 0) > 0 || (data.podium?.length ?? 0) > 0) && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {(data.topGenres?.length ?? 0) > 0 && (
+              <section
+                aria-label="Top 3 des genres"
+                className="rounded-3xl border border-black/10 bg-white p-6 shadow-sm"
+              >
+                <h2 className="font-display text-xl font-black">Le son de la soirée</h2>
+                <p className="mb-4 text-xs text-[#6B6578]">Part du temps joué par genre</p>
+                <GenreBars genres={data.topGenres ?? []} tone="page" />
+              </section>
+            )}
+            {(data.podium?.length ?? 0) > 0 && (
+              <section
+                aria-label="Podium des plus impliqués"
+                className="rounded-3xl border border-black/10 bg-white p-6 shadow-sm"
+              >
+                <h2 className="font-display text-xl font-black">Les plus impliqués</h2>
+                <p className="mb-4 text-xs text-[#6B6578]">
+                  Synchro avec le groupe et mouvement, à parts égales
+                </p>
+                <Podium podium={data.podium ?? []} tone="page" />
+              </section>
+            )}
+          </div>
         )}
 
         {/* Courbe complète de l'indice sur toute la soirée — « L'égaliseur des corps » */}
