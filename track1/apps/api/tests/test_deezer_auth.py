@@ -132,6 +132,12 @@ def test_party_query_without_login(fake: FakeDeezer) -> None:
     [
         ("https://cdnt-stream.dzcdn.net/media/1/abc_def.mp3?hdnea=sig", "", True),
         ("https://cdnt-stream.dzcdn.net/media/1/abc.mp3?hdnea=sig", "bytes=0-1023", True),
+        (
+            "https://f-cdnt-stream.dzcdn.net/media/1/1/4/c/d/39/4cd7.mp3?hdnea=exp=1~acl=x~hmac=y",
+            "",
+            True,
+        ),
+        ("https://x-cdnt-stream.dzcdn.net/media/1/abc.mp3?hdnea=sig", "", False),
         ("https://evil.example/media/1/abc.mp3?hdnea=sig", "", False),
         ("http://cdnt-stream.dzcdn.net/media/1/abc.mp3?hdnea=sig", "", False),
         ("https://cdnt-stream.dzcdn.net/media/1/abc.mp3", "", False),
@@ -142,3 +148,32 @@ def test_party_query_without_login(fake: FakeDeezer) -> None:
 )
 def test_valid_media(url: str, rng: str, ok: bool) -> None:
     assert da.valid_media(url, rng) is ok
+
+
+def test_track_duration_with_sdk_player() -> None:
+    from deezy_api.adapters.catalog_base import Track
+    from deezy_api.services.catalog import CatalogService
+    from deezy_api.settings import get_settings
+
+    t = Track(id=1, title="t", artist_id=1, artist_name="a", duration=245)
+    base = get_settings()
+    preview = CatalogService(base.model_copy(update={"player": "preview"}))
+    assert preview.track_info(t).duration_ms == 30_000
+    sdk = CatalogService(base.model_copy(update={"player": "sdk", "sdk_track_seconds": 90.0}))
+    assert sdk.track_info(t).duration_ms == 90_000
+    full = CatalogService(base.model_copy(update={"player": "sdk", "sdk_track_seconds": 0.0}))
+    assert full.track_info(t).duration_ms == 245_000
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("/stage/ABCD?rendu=2d", "/stage/ABCD?rendu=2d"),
+        ("https://evil.example", "/"),
+        ("//evil.example", "/"),
+        ("/stage/<script>", "/"),
+        (None, "/"),
+    ],
+)
+def test_safe_return_path(value: object, expected: str) -> None:
+    assert da.safe_return_path(value) == expected

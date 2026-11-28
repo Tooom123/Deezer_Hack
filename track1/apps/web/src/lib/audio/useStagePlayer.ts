@@ -66,6 +66,10 @@ export function useStagePlayer(): {
     if (!conn) return;
     const player: StagePlayer = useSdk ? new SdkPlayer(conn.clock) : new PreviewPlayer(conn.clock);
     shared = player;
+    // Débogage (dev uniquement) : état du lecteur lisible depuis les tests de bout en bout
+    if (process.env.NODE_ENV !== "production") {
+      (window as unknown as { __deezyPlayer?: StagePlayer }).__deezyPlayer = player;
+    }
     setUnlocked(false);
     const schedule = () => {
       const s = usePartyStore.getState();
