@@ -94,6 +94,20 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 - [ ] ~~Entrer dans un titre au bon moment~~ : impossible sans accès à l'audio du titre complet (ni SDK ni GraphQL).
 - [x] Voix PT : 3 voix Voice Design testées, aucune meilleure que Caio → Caio gardé.
 
+## Fait le 28/11 (soir) : Souvenirs (profil, historique des soirées, Space)
+
+- [x] Historique : chaque invité réel est inscrit à la soirée (`night_id` stable), bilan sauvegardé chaque minute et à l'arrêt.
+- [x] Écrans : profil (`/deezy`, `/u/[id]`), page d'une soirée (`/night/[id]`), fil (`/deezy/feed`), amis, soirées, Wrapped en stories.
+- [x] Space : photos (appareil photo ou galerie), titres épinglés, mots, stickers, réactions, mode édition.
+- [x] Moment photo : pic d'Unisson ou bouton Console → compte à rebours sur la Télécommande et la Scène, photo affichée sur la Scène.
+- [x] `/deezy` et la Télécommande partagent enfin le même profil (une seule clé de stockage).
+- [ ] À vérifier sur iPhone : ouverture de l'appareil photo depuis la Télécommande, reconnexion au retour.
+- [ ] `mypy` non lancé sur ces fichiers (absent du venv Windows) : à passer avec `make lint`.
+
+**Fichiers partagés touchés (Tom, à relire) :** `protocol.py` (`photo.prompt`, `photo.added`, commande `photo.prompt`, `PartyInfo.nightId`, `StateSnapshot.photoPrompt`), `wiring.py`, `main.py`, `store/party.ts`. Le protocole est régénéré.
+
+Pour donner un historique à un téléphone de l'équipe avant la démo : `cd apps/api && uv run python scripts/seed_memories.py <deezyId>`.
+
 ### Relancer les tests
 
 | Test | Commande (serveur `make dev` lancé quand il le faut) |

@@ -297,8 +297,9 @@ export function StepSensors({
         />
       </div>
       <p className="mt-4 text-sm text-muted">
-        Rien n&apos;est enregistré : le mouvement est calculé en direct, seuls des indices de groupe
-        vont dans le replay. Tu peux tout couper à tout moment.
+        Ton mouvement n&apos;est pas enregistré : il est calculé en direct, seuls des indices de
+        groupe vont dans le replay. Ta présence à la soirée, tes photos et tes réactions sont
+        gardées dans ton profil. Tu peux tout couper à tout moment.
       </p>
     </RemoteFrame>
   );

@@ -132,6 +132,20 @@ class PartyInfo(Msg):
     flags: dict[str, bool] = Field(default_factory=dict)
     adapters: list[AdapterInfo] = Field(default_factory=list)
     demo_mode: bool = True
+    night_id: str | None = Field(
+        default=None, description="identifiant stable de la soirée dans l'historique"
+    )
+
+
+class PhotoPrompt(Msg):
+    """Moment photo : chaque téléphone a jusqu'à ``deadline_ts`` pour prendre une photo."""
+
+    id: str
+    deadline_ts: int
+    reason: Literal["peak", "console", "dj"] = "console"
+    track_title: str | None = None
+    artist: str | None = None
+    unisson: int | None = None
 
 
 class ScoreLine(Msg):
@@ -330,6 +344,7 @@ ConsoleCmd = Literal[
     "replay.build",
     "dj.say",
     "guest.kick",
+    "photo.prompt",
 ]
 
 
@@ -370,6 +385,7 @@ class StateSnapshot(Msg):
     log: list[LogEntry] = Field(default_factory=list)
     scenario: str | None = None
     recording: bool = False
+    photo_prompt: PhotoPrompt | None = None
 
 
 class StateTick(Msg):
@@ -498,6 +514,18 @@ class Reaction(Msg):
     emoji: str
 
 
+class PhotoAdded(Msg):
+    """Une photo vient d'entrer dans le Space de la soirée (affichée sur la Scène)."""
+
+    card_id: str
+    night_id: str
+    guest_id: str | None = None
+    name: str
+    url: str
+    late: bool = False
+    track_title: str | None = None
+
+
 class ConsoleLog(Msg):
     entries: list[LogEntry]
 
@@ -568,6 +596,8 @@ SERVER_MESSAGES: dict[str, type[Msg]] = {
     "dropout.alert": DropoutAlert,
     "replay.ready": ReplayReady,
     "reaction": Reaction,
+    "photo.prompt": PhotoPrompt,
+    "photo.added": PhotoAdded,
     "console.log": ConsoleLog,
     "flags.update": FlagsUpdate,
     "lang.change": LangChange,

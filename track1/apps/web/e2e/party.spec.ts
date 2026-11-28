@@ -48,12 +48,11 @@ test.describe("Parcours Deezy de bout en bout", () => {
     });
     await expect(page.getByRole("button", { name: /Story 9:16/i })).toBeVisible();
 
-    // 5. Vérifier Mon Deezy (/deezy) en responsive mobile 390px
+    // 5. Vérifier le profil (/deezy) en responsive mobile 390px : onglets RÉCENT / SPACE
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/deezy");
-    await expect(page.getByRole("heading", { name: /Mon Deezy/i, level: 1 })).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(page.getByRole("tab", { name: "Space" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("navigation", { name: "Navigation principale" })).toBeVisible();
 
     // 6. Vérifier Radio Deezy (/radio/[code])
     await page.goto(`/radio/${code}`);

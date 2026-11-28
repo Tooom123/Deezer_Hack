@@ -18,6 +18,7 @@ import { guestSensors, useSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
 import { RemoteFrame, fieldBase } from "./ui";
 import { BlindtestRemote } from "./BlindtestRemote";
+import { PhotoMoment } from "./PhotoMoment";
 
 const DeezySolo3D = dynamic(() => import("@/components/deezy3d/DeezySolo3D"), {
   ssr: false,
@@ -443,6 +444,8 @@ export function RemoteLive({
           fill={mine?.sync ?? 0}
         />
       </div>
+
+      <PhotoMoment code={code} />
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button tone="ghost" onClick={onSensors}>

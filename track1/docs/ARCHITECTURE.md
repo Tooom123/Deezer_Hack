@@ -37,8 +37,11 @@ Les services sont branchés dans un ordre déterministe par `wiring.py` :
 15. `intents.py` — parseur d'intentions vocales/texte FR & PT (`blindtest`, `skip`, `calmer`, `danser`, `dedicace`, `statues`, `langue`, `replay`, `veto`).
 16. `simulator.py` & `recorder.py` — oscillateurs couplés, 5 scénarios YAML, enregistrement et rejeu.
 17. `voice_input.py` — bouton « parler au DJ » et buzzer : `voice.audio` → Gradium ASR (file de 3 sessions) → `intent.text` / `game.answer`.
+18. `memories.py` — souvenirs de soirée (branché juste après `replay.py`) : inscrit chaque invité réel à la soirée sous un `night_id` stable, diffuse et compte les réactions emoji, lance le « moment photo » (pic d'Unisson ≥ 75 tenu 3 s, ou commande Console `photo.prompt`), sauvegarde le bilan chaque minute et à l'arrêt.
 
 Hors `services/` : `deezer_auth.py` (connexion PKCE, relais Pipe / CDN, sessions persistées), `adapters/elevenlabs.py`, `adapters/gradium.py`, `adapters/llm.py`.
+
+Persistance des souvenirs : `memories_db.py` (tables `night`, `nightattendance`, `spacecard`, `cardreaction`, `profileextra`, créées au démarrage sans migration) et photos dans `data/media/photos/` (hors git). Routes REST dans `routes_memories.py` : `GET /api/deezy/{id}/feed`, `GET /api/nights/{id}`, `POST /api/parties/{code}/photos` (JPEG, PNG ou WebP brut, 6 Mo au plus), `POST /api/cards`, `PATCH`/`DELETE /api/cards/{id}`, `POST /api/cards/{id}/reactions`, `PUT /api/deezy/{id}/stickers`. Pas de comptes : l'identité est le `deezyId` gardé par le téléphone ; écrire dans une soirée exige d'y avoir participé.
 
 ## Écrans front-end (`apps/web/src/app/`)
 
@@ -50,5 +53,9 @@ Hors `services/` : `deezer_auth.py` (connexion PKCE, relais Pipe / CDN, sessions
 | `/console/[code]` | Sombre | Régie : scénarios, courbe de soirée, lecteur, adaptateurs actifs, interrupteurs bonus, logs |
 | `/radio/[code]` | Sombre | Radio Deezy synchronisée (`startAtServerTs`), réactions emoji |
 | `/replay/[id]` | Clair | My Deezer Night : story « Wrapped » 9:16 (PNG 1080×1920) avec genres et podium, top 5 moments, distinctions, playlist (enregistrable sur Deezer) |
-| `/deezy` | Clair | Mon Deezy : profil persistant, 3D, XP, niveau, accessoires |
+| `/deezy`, `/u/[id]` | Sombre | Profil : Deezy et stickers, titre en écoute, RÉCENT (soirées, favoris), SPACE (photos, titres, mots), réglages du Deezy |
+| `/night/[id]` | Sombre | Page d'une soirée : participants, titres écoutés, Space commun, invitation |
+| `/night/[id]/wrapped` | Sombre | Wrapped de la soirée en stories, carte 9:16 et playlist Deezer |
+| `/deezy/feed` | Sombre | Fil des moments (cartes empilées Titre / Le mot / Photo, roue de réactions) |
+| `/deezy/friends`, `/deezy/nights` | Sombre | Amis croisés en soirée, historique des soirées |
 | `/artist-report/[trackId]` | Clair | Rapport Artiste : courbe d'Unisson agrégée, pic, vetos |

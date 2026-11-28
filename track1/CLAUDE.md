@@ -307,6 +307,13 @@ Deux étages : une **règle de score** de départ, affinée en direct par **le F
 - **Story « Wrapped »** 9:16 (PNG 1080×1920 via `html-to-image`) : pic d'unisson, genres, podium, titres ; et **playlist « Notre soirée »** enregistrée sur Deezer depuis le replay (`createPlaylist` + `addTracksToPlaylist`).
 - Récap vocal du DJ. Dans la lignée de My Deezer Month, avec un côté social et viral.
 
+#### F4 bis. Souvenirs : profil, historique des soirées et Space (ajouté le 28/11 au soir)
+- **Profil** (`/deezy`, `/u/[id]` pour un ami) : son Deezy et trois stickers, le titre en écoute, onglet RÉCENT (soirées récentes, titres favoris) et onglet SPACE (ses photos, titres épinglés et mots).
+- **Page d'une soirée** (`/night/[id]`), sur le même gabarit : participants, titres écoutés, Space commun, invitation, Wrapped en stories (`/night/[id]/wrapped`).
+- **Moment photo** : au pic d'Unisson (ou depuis la Console), chaque téléphone a une minute pour prendre une photo. Elle garde le titre qui passait et l'Unisson de l'instant, s'affiche sur la Scène et entre dans le Space.
+- **Fil** (`/deezy/feed`) : les derniers moments, un par un, avec la roue de réactions et la feuille de stickers. **Amis** (`/deezy/friends`) : les personnes avec qui on a partagé une soirée.
+- Pas de comptes : l'identité est le `deezyId` gardé par le téléphone. Détail technique en §7.3.
+
 #### F5. Repérer qui décroche
 - Mouvement d'un invité sous le reste du groupe (z-score inférieur à -1) pendant plus de 2 titres → « décroché ».
 - Le titre suivant est choisi en maximisant **son** goût (avec un plancher pour le groupe). Le DJ le dit (« celui-là, c'est pour Inès »).
@@ -348,7 +355,7 @@ Garder une **session enregistrée rejouable** (mode `--replay session.jsonl`) su
 | Salle bruyante pour la voix | Bouton « parler au DJ » (micro proche) ; mots-clés boostés ; seuil de VAD calibré sur place |
 | Lecture Deezer sans accès à l'audio brut | Transitions par fondu de volume calé sur les sections (cf. F3) |
 | Trop de features | Rien de la feuille de route avant que F1 à F5 tournent en démo |
-| Données personnelles | Calcul en direct, rien de persistant sauf l'indice agrégé ; consentement à l'écran |
+| Données personnelles | Mouvement calculé en direct, jamais stocké. Sont gardés : la présence à une soirée, les photos, mots et réactions que l'invité ajoute lui-même (`data/deezy.db`, `data/media/`, hors git). Le texte de consentement de l'onboarding le dit |
 
 ---
 
@@ -418,6 +425,9 @@ Depuis Windows natif (PowerShell, sans WSL) :
 - Lancer : `corepack pnpm exec concurrently -k "apps\api\.venv\Scripts\uvicorn.exe deezy_api.main:app --app-dir apps/api --host 0.0.0.0 --port 8000" "corepack pnpm --filter web exec next dev --port 3000" "node scripts/edge-proxy.mjs"`.
 - Tunnel : `powershell -ExecutionPolicy Bypass -File scripts/tunnel.ps1` (cloudflared via `winget install --id Cloudflare.cloudflared`).
 - Tests : `$env:STT="browser"; $env:TTS="browser"; $env:LLM="rules"` puis `apps\api\.venv\Scripts\pytest.exe -q` (depuis `apps/api`), `corepack pnpm --filter web exec tsc --noEmit`, `corepack pnpm --filter web test` (`tokens.test.ts` échoue sous Windows à cause des fins de ligne CRLF, sans gravité).
+- Soirées de test : une soirée créée par `POST /api/parties` continue de jouer et de synthétiser les répliques du DJ (Gradium) jusqu'au redémarrage du back, même sans invité. Couper la voix dès la fin du test : commande Console `flag.set` avec `{flag: "dj_voice", value: false}`.
+- Captures Playwright : écrire dans un dossier `track1/.tmp-*` (ignoré par git, disque H:), pas dans `%TEMP%` : le disque C: de ce poste est plein.
+- Télécommande : le contenu de `RemoteFrame` est dans un bloc `.rise-in`, qui sert de repère aux éléments `position: fixed`. Un calque plein écran passe par les props `backdrop` ou `overlay` de `RemoteFrame`.
 
 ### 7.3 Architecture du code
 
@@ -426,8 +436,13 @@ apps/api/deezy_api/   FastAPI + WebSocket. protocol.py = source de vérité des 
   party.py            une soirée : clients, invités, dispatch des messages, tick 4 Hz
   services/*.py       un module par service ; chacun expose attach(party) branché par services/wiring.py
   adapters/*.py       catalogue, TTS, STT, LLM (factice + réel)
+  services/memories.py  souvenirs : présence, réactions, moment photo, archivage du bilan (night_id stable)
+  memories_db.py      tables des souvenirs (soirées, présences, cartes du Space, réactions, stickers)
+  routes_memories.py  REST : /api/deezy/{id}/feed, /api/nights/{id}, photos, cartes, réactions
 apps/web/src/
-  app/                routes : / · /stage/[code] · /join/[code] · /console/[code] · /radio/[code] · /replay/[id] · /deezy
+  app/                routes : / · /stage/[code] · /join/[code] · /console/[code] · /radio/[code] · /replay/[id]
+                      souvenirs : /deezy · /deezy/feed · /deezy/friends · /deezy/nights · /u/[id] · /night/[id] · /night/[id]/wrapped
+  components/memories/  écrans Souvenirs (gabarit commun, Space, moment, feuille de stickers)
   design/tokens.ts    tokens uniques (→ app/tokens.css via `pnpm gen:tokens`, et import direct en 3D)
   lib/                ws.ts (connexion + synchro horloge), clock.ts, beatclock.ts, api.ts
   store/party.ts      état temps réel (Zustand) alimenté par la connexion

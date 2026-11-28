@@ -272,7 +272,8 @@
             "lang.set",
             "replay.build",
             "dj.say",
-            "guest.kick"
+            "guest.kick",
+            "photo.prompt"
           ],
           "title": "Cmd",
           "type": "string"
@@ -1309,6 +1310,19 @@
           "default": true,
           "title": "Demomode",
           "type": "boolean"
+        },
+        "nightId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "identifiant stable de la soirée dans l'historique",
+          "title": "Nightid"
         }
       },
       "required": [
@@ -1316,6 +1330,129 @@
         "createdAt"
       ],
       "title": "PartyInfo",
+      "type": "object"
+    },
+    "PhotoAdded": {
+      "description": "Une photo vient d'entrer dans le Space de la soirée (affichée sur la Scène).",
+      "properties": {
+        "cardId": {
+          "title": "Cardid",
+          "type": "string"
+        },
+        "nightId": {
+          "title": "Nightid",
+          "type": "string"
+        },
+        "guestId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Guestid"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "late": {
+          "default": false,
+          "title": "Late",
+          "type": "boolean"
+        },
+        "trackTitle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tracktitle"
+        }
+      },
+      "required": [
+        "cardId",
+        "nightId",
+        "name",
+        "url"
+      ],
+      "title": "PhotoAdded",
+      "type": "object"
+    },
+    "PhotoPrompt": {
+      "description": "Moment photo : chaque téléphone a jusqu'à ``deadline_ts`` pour prendre une photo.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "deadlineTs": {
+          "title": "Deadlinets",
+          "type": "integer"
+        },
+        "reason": {
+          "default": "console",
+          "enum": [
+            "peak",
+            "console",
+            "dj"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "trackTitle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tracktitle"
+        },
+        "artist": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Artist"
+        },
+        "unisson": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unisson"
+        }
+      },
+      "required": [
+        "id",
+        "deadlineTs"
+      ],
+      "title": "PhotoPrompt",
       "type": "object"
     },
     "PlayerControl": {
@@ -1879,6 +2016,17 @@
           "default": false,
           "title": "Recording",
           "type": "boolean"
+        },
+        "photoPrompt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhotoPrompt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2519,6 +2667,8 @@
     "dropout.alert": "DropoutAlert",
     "replay.ready": "ReplayReady",
     "reaction": "Reaction",
+    "photo.prompt": "PhotoPrompt",
+    "photo.added": "PhotoAdded",
     "console.log": "ConsoleLog",
     "flags.update": "FlagsUpdate",
     "lang.change": "LangChange",
@@ -2660,6 +2810,16 @@
       "guestId",
       "name",
       "emoji"
+    ],
+    "photo.prompt": [
+      "id",
+      "deadlineTs"
+    ],
+    "photo.added": [
+      "cardId",
+      "nightId",
+      "name",
+      "url"
     ],
     "console.log": [
       "entries"

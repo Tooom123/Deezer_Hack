@@ -107,7 +107,8 @@ export interface ConsoleCommand {
     | "lang.set"
     | "replay.build"
     | "dj.say"
-    | "guest.kick";
+    | "guest.kick"
+    | "photo.prompt";
   args?: {
     [k: string]: unknown;
   };
@@ -454,6 +455,39 @@ export interface PartyInfo {
   };
   adapters?: AdapterInfo[];
   demoMode?: boolean;
+  /**
+   * identifiant stable de la soirée dans l'historique
+   */
+  nightId?: string | null;
+}
+/**
+ * Une photo vient d'entrer dans le Space de la soirée (affichée sur la Scène).
+ *
+ * This interface was referenced by `ProtocolRoot`'s JSON-Schema
+ * via the `definition` "PhotoAdded".
+ */
+export interface PhotoAdded {
+  cardId: string;
+  nightId: string;
+  guestId?: string | null;
+  name: string;
+  url: string;
+  late?: boolean;
+  trackTitle?: string | null;
+}
+/**
+ * Moment photo : chaque téléphone a jusqu'à ``deadline_ts`` pour prendre une photo.
+ *
+ * This interface was referenced by `ProtocolRoot`'s JSON-Schema
+ * via the `definition` "PhotoPrompt".
+ */
+export interface PhotoPrompt {
+  id: string;
+  deadlineTs: number;
+  reason?: "peak" | "console" | "dj";
+  trackTitle?: string | null;
+  artist?: string | null;
+  unisson?: number | null;
 }
 /**
  * This interface was referenced by `ProtocolRoot`'s JSON-Schema
@@ -597,6 +631,7 @@ export interface StateSnapshot {
   log?: LogEntry[];
   scenario?: string | null;
   recording?: boolean;
+  photoPrompt?: PhotoPrompt | null;
 }
 /**
  * This interface was referenced by `ProtocolRoot`'s JSON-Schema
@@ -731,6 +766,8 @@ export interface ServerMessages {
   "dropout.alert": DropoutAlert;
   "replay.ready": ReplayReady;
   "reaction": Reaction;
+  "photo.prompt": PhotoPrompt;
+  "photo.added": PhotoAdded;
   "console.log": ConsoleLog;
   "flags.update": FlagsUpdate;
   "lang.change": LangChange;
@@ -742,7 +779,7 @@ export type ClientType = keyof ClientMessages;
 export type ServerType = keyof ServerMessages;
 
 export const CLIENT_TYPES = ["hello","clock.ping","sensor.motion","sensor.hr","sensor.status","voice.vad","voice.audio","intent.text","taste.submit","deezy.update","game.buzz","game.answer","veto.use","reaction.emoji","dedication.submit","stage.audio","console.command"] as const;
-export const SERVER_TYPES = ["hello.ack","clock.pong","state.snapshot","state.tick","player.load","player.play","player.control","dj.say","dj.caption","mode.change","game.blindtest","game.statues","game.veto","game.dedication","guest.joined","guest.updated","guest.left","guest.self","dropout.alert","replay.ready","reaction","console.log","flags.update","lang.change","voice.transcript","error"] as const;
+export const SERVER_TYPES = ["hello.ack","clock.pong","state.snapshot","state.tick","player.load","player.play","player.control","dj.say","dj.caption","mode.change","game.blindtest","game.statues","game.veto","game.dedication","guest.joined","guest.updated","guest.left","guest.self","dropout.alert","replay.ready","reaction","photo.prompt","photo.added","console.log","flags.update","lang.change","voice.transcript","error"] as const;
 
 export const REQUIRED_KEYS: Record<string, readonly string[]> = {
   "hello": [
@@ -879,6 +916,16 @@ export const REQUIRED_KEYS: Record<string, readonly string[]> = {
     "guestId",
     "name",
     "emoji"
+  ],
+  "photo.prompt": [
+    "id",
+    "deadlineTs"
+  ],
+  "photo.added": [
+    "cardId",
+    "nightId",
+    "name",
+    "url"
   ],
   "console.log": [
     "entries"

@@ -124,9 +124,11 @@ async def ws_endpoint(
 def _include_routers() -> None:
     from .deezer_auth import router as deezer_router
     from .routes import router
+    from .routes_memories import router as memories_router
 
     app.include_router(router)
     app.include_router(deezer_router)
+    app.include_router(memories_router)
 
 
 _include_routers()

@@ -159,7 +159,12 @@ class ReplayService:
     def build_summary(self, replay_id: str | None = None) -> dict[str, Any]:
         rid = replay_id or self.last_replay_id or f"{self.party.code}-{secrets.token_hex(3)}"
         self.last_replay_id = rid
+        data = self.summarize(rid)
+        save_replay(rid, data)
+        return data
 
+    def summarize(self, rid: str) -> dict[str, Any]:
+        """Calcule le bilan sans l'écrire sur disque (page d'une soirée en cours)."""
         # Top 5 moments (par pic d'Unisson sur les titres joués)
         ranked = sorted(self.tracks, key=lambda t: t.peak_u, reverse=True)
         top_moments = [
@@ -274,6 +279,7 @@ class ReplayService:
                     "coverProxy": f"/api/cover/{st.track.id}",
                     "avgUnisson": avg_u,
                     "deezerUrl": f"https://www.deezer.com/track/{st.track.id}",
+                    "startedAt": st.started_at,
                 }
             )
 
@@ -303,6 +309,7 @@ class ReplayService:
                 f"Mention spéciale à {best_rhythm['name']}, métronome de la soirée ({best_rhythm['sync']} % de synchro)."
             )
 
+        memories = self.party.services.get("memories")
         data: dict[str, Any] = {
             "id": rid,
             "code": self.party.code,
@@ -313,6 +320,8 @@ class ReplayService:
             "guests": [
                 {
                     "id": g.id,
+                    "deezyId": g.public.deezy_id,
+                    "kind": g.public.kind,
                     "name": g.name,
                     "primary": g.public.deezy.primary if g.public.deezy else "#A238FF",
                     "shape": g.public.deezy.shape if g.public.deezy else "bulle",
@@ -343,8 +352,9 @@ class ReplayService:
             "curve": self.curve,
             "topGenres": top_genres,
             "podium": podium,
+            "nightId": memories.night_id if memories is not None else None,
+            "reactions": memories.top_reactions() if memories is not None else [],
         }
-        save_replay(rid, data)
         return data
 
 

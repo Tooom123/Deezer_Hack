@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { MyDeezyScreen } from "@/components/deezy/MyDeezyScreen";
+import { ProfileScreen } from "@/components/memories/ProfileScreen";
 
-export const metadata: Metadata = { title: "Mon Deezy" };
+export const metadata: Metadata = { title: "Mon profil" };
 
-export default function MyDeezyPage() {
-  return <MyDeezyScreen />;
+export default function MyProfilePage() {
+  return <ProfileScreen />;
 }

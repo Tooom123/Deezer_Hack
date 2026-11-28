@@ -71,15 +71,15 @@ Genres → palette des Deezy : pop → pink, rap/hip-hop → orange, électro �
 
 - Les contrôles suivent l'échelle de rayons de l'app : `tag` 4, `card` et `cover` 8, `button` 12, `field` 16, `beat` 24 (grands panneaux), plein pour les boutons-icônes et les avatars. Bouton : 44, 48 ou 56 px de haut. Champ : 56 px, rayon 16, bordure d'accent au focus.
 - L'**oval** (le beat) reste le motif des données : rangée-égaliseur, jauges, étapes de l'onboarding, invités présents. Il ne sert plus de forme de bouton ni de champ.
-- Le bouton Parler au DJ est un **rond de 128 px** ; quand on parle, deux ondes s'en échappent et le niveau réel du micro se dessine dessous (couleur de la voix).
-- Pas d'ombres portées en thème sombre : la profondeur vient des trois niveaux de neutre. Seule exception : le Mode Blindé (contour noir et ombre décalée, comme dans le blind test de Deezer).
+- Le bouton Parler au DJ est un **rond de 128 px** ; quand on parle, deux ondes s'en échappent et une lueur monte du bas de l'écran avec le niveau réel du micro (couleur de la voix, puis violets).
+- Pas d'ombres portées en thème sombre : la profondeur vient des trois niveaux de neutre. Exceptions : le Mode Blindé (contour noir et ombre décalée, comme dans le blind test de Deezer) et la Télécommande en direct (voir §7).
 
 ## 6. Mouvement
 
 - Pulsation sur le temps : l'échelle des ovals suit la phase de l'horloge de temps (`beatClock`), amplitude ∝ énergie.
 - Transitions d'écran : entrée verticale de 8 px en 300 ms, `cubic-bezier(.165,.84,.44,1)`, sans ressort ni déformation. Changements d'état : 150 à 200 ms.
 - Actions fréquentes (Console, boutons de la Télécommande) : retour à l'appui uniquement (échelle 0,98), retour haptique `navigator.vibrate(12)`.
-- Ce qui bouge dit quelque chose de vrai : la barre de la carte du titre suit la lecture (horloge du serveur), les barres du micro suivent la voix, l'anneau du buzzer suit le temps restant, le halo derrière son Deezy suit l'indice Unisson.
+- Ce qui bouge dit quelque chose de vrai : la barre de la carte du titre suit la lecture (horloge du serveur), la lueur du micro suit la voix, l'anneau du buzzer suit le temps restant, le halo derrière son Deezy suit l'indice Unisson.
 - `prefers-reduced-motion` : pas de pulsation, pas d'orbite caméra ; les ovals gardent leur hauteur (l'information reste), les Deezy prennent une pose fixe et changent de pose au changement de mesure.
 
 ## 7. Régimes par écran
@@ -91,4 +91,27 @@ Genres → palette des Deezy : pop → pink, rap/hip-hop → orange, électro �
 | `/join` Télécommande | outil | son Deezy, la carte du titre en cours et le bouton Parler au DJ dans la zone du pouce |
 | `/console` Console | outil quotidien | tout visible sans clic, raccourcis clavier |
 | `/replay` | entrée, thème clair | la carte 9:16 |
-| `/deezy` | entrée, thème clair | son Deezy en grand |
+| `/deezy`, `/u`, `/night` Souvenirs | entrée, thème sombre | la vignette de l'avatar et ses trois stickers, le titre en écoute, les onglets RÉCENT / SPACE |
+| `/deezy/feed` Fil | outil, thème sombre | un moment à la fois, la roue de réactions dans la zone du pouce |
+
+### Télécommande en direct
+
+Inspirée de l'écran de lecture d'Apple Music, aux couleurs de Deezy :
+
+- Fond : la pochette du titre en cours, très floutée et assombrie, en fondu d'un titre à l'autre, sous un voile qui retombe vers `bg` (les contrôles restent sur du sombre). Sans titre, et sur les étapes d'accueil : halo violet en haut d'écran.
+- Grain de pellicule sur tout l'écran (`.grain`, fusion `overlay`), au-dessus du contenu.
+- Surfaces en blanc translucide (8 %) avec un liseré clair : carte du titre, champ, jauges, pastilles. Le flou d'arrière-plan réel est réservé à la réplique du DJ, qui se pose sur le bas de son Deezy sans déplacer le bouton.
+- Carte du titre : pochette, titre, artiste, barre de lecture blanche avec temps écoulé et temps restant.
+- Bouton Parler au DJ : sphère violette (dégradé, reflet, halo). Pendant l'appui, la lueur `voice-glow` (type `mobile`) suit le niveau du micro ; pendant la transcription, elle se rassemble en un faisceau qui balaie le bas de l'écran.
+- Texte non sélectionnable (un appui long ne surligne plus les textes voisins), sauf dans les champs.
+
+### Écrans Souvenirs (profil, soirée, fil)
+
+Maquettes de référence fournies par l'équipe (profil « RECENT / SPACE », mode édition, « space update », feuille de stickers), reprises aux couleurs de Deezy :
+
+- Fond `bg` avec un halo violet en haut d'écran (`purple-700` → `purple-900`), plus profond sur le fil (`purple-950`). Le mode édition se signale par un liseré violet autour de l'écran et la pastille « MODE ÉDITION ».
+- Surfaces en blanc translucide (7 à 14 %) plutôt qu'en aplats : pastille d'écoute, onglets, pastilles de temps. Verre dépoli réservé à ce qui flotte (barre du Space, barre d'onglets, feuilles).
+- Rayons : 30 px pour la vignette d'avatar, 28 px pour les cartes du Space, 34 px pour les cartes empilées d'un moment, plein pour les contrôles.
+- L'acid sert au mot géant « favoris » et au compte à rebours du moment photo (le temps) ; le violet au mot « unisson » de la page soirée.
+- Les cartes Titre et Mot prennent une couleur de la palette des Deezy ; le texte passe en noir sur les couleurs claires.
+- Mouvement : onglets et feuilles en 150 à 300 ms, sans ressort ; on glisse verticalement d'un moment à l'autre ; l'emoji choisi s'envole vers l'auteur. Rien ne bouge avec `prefers-reduced-motion`.

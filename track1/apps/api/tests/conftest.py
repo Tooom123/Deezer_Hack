@@ -4,6 +4,8 @@ import os
 import tempfile
 from pathlib import Path
 
+import pytest
+
 # Base SQLite jetable et aucun accès réseau pendant les tests.
 _tmp = Path(tempfile.mkdtemp(prefix="deezy-test-"))
 os.environ.setdefault("DB_PATH", str(_tmp / "test.db"))
@@ -25,3 +27,16 @@ for _key, _value in {
     "DJ_TAKES_CACHE": "0",
 }.items():
     os.environ[_key] = _value
+
+
+@pytest.fixture(autouse=True)
+def _isolated_data_dirs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Bilans et photos écrits pendant les tests : dans un dossier jetable, jamais dans ``data/``.
+
+    Depuis les souvenirs, toute soirée avec un invité réel archive son bilan à l'arrêt.
+    """
+    from deezy_api import routes_memories
+    from deezy_api.services import replay
+
+    monkeypatch.setattr(replay, "REPLAYS_DIR", _tmp / "replays")
+    monkeypatch.setattr(routes_memories, "PHOTOS_DIR", _tmp / "photos")
