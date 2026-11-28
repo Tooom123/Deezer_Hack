@@ -547,6 +547,47 @@ class BlindtestService:
             self.state.speaking = [g for g in self.state.speaking if g != guest_id]
             await self._broadcast()
 
+    def attribute_room_answer(self, text: str) -> tuple[str | None, str]:
+        """Réponse entendue par le micro de l'écran : qui l'a dite ?
+
+        Gradium n'identifie pas les voix (pas de reconnaissance du locuteur) : on prend
+        l'invité dont le prénom est prononcé (« Tom : Stromae »), sinon celui qui a buzzé en
+        dernier sur son téléphone pendant la manche. Renvoie (invité, réponse sans le prénom).
+        """
+
+        def n(x: str) -> str:
+            d = unicodedata.normalize("NFKD", x.lower())
+            return "".join(c for c in d if not unicodedata.combining(c))
+
+        words = re.findall(r"[\w'-]+", text)
+        norm_words = [n(w) for w in words]
+        for gid, g in self.party.guests.items():
+            if g.public.kind == "radio" or not g.name:
+                continue
+            first = n(g.name.split()[0])
+            if first in norm_words:
+                i = norm_words.index(first)
+                rest = " ".join(words[:i] + words[i + 1 :])
+                rest = re.sub(r"^(c'?est|dit|repond|:|,|\s)+", "", rest, flags=re.I).strip()
+                return gid, rest or text
+        if self.state.speaking:
+            return self.state.speaking[-1], text
+        return None, text
+
+    async def handle_room_answer(self, text: str, ts: float) -> bool:
+        """Réponse captée par le micro de la Scène (pas de téléphone) : attribuée puis jugée."""
+        if self.state.phase not in ("listening", "answering") or not self._round_track:
+            return False
+        gid, answer = self.attribute_room_answer(text)
+        if gid is None:
+            self.party.log("blindtest", f"Réponse de la salle sans prénom : « {text} »")
+            return False
+        self.party.log(
+            "blindtest", f"Micro de la Scène : « {text} » → {self.party.guests[gid].name}"
+        )
+        await self.handle_answer(gid, P.GameAnswer(text=answer, ts=ts, vad_start_ts=ts))
+        return True
+
     async def handle_answer(self, guest_id: str, msg: P.GameAnswer) -> None:
         if self.state.phase not in ("listening", "answering") or not self._round_track:
             return

@@ -58,8 +58,7 @@ function TabBar() {
   const current =
     TABS.slice()
       .reverse()
-      .find((t) => (t.href === "/app" ? path === "/app" : path.startsWith(t.href)))?.href ??
-    "/app";
+      .find((t) => (t.href === "/app" ? path === "/app" : path.startsWith(t.href)))?.href ?? "/app";
   return (
     <nav
       aria-label="Navigation principale"
@@ -119,7 +118,9 @@ function MiniPlayer() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-bold">{live.title}</span>
-          <span className="block truncate text-xs text-white/80">Soirée {live.code} · touche pour piloter</span>
+          <span className="block truncate text-xs text-white/80">
+            Soirée {live.code} · touche pour piloter
+          </span>
         </span>
         <span className="relative mr-1 flex h-2.5 w-2.5">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-acid opacity-75" />
@@ -136,7 +137,9 @@ function MiniPlayer() {
       </button>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold">{t?.title ?? "Flow"}</span>
-        <span className="block truncate text-xs text-white/80">{t?.artist ?? "Ta musique, sans fin"}</span>
+        <span className="block truncate text-xs text-white/80">
+          {t?.artist ?? "Ta musique, sans fin"}
+        </span>
       </span>
       <IconHeart size={22} />
       <IconNext size={22} />
@@ -204,7 +207,13 @@ export function Cover({
 }
 
 /** Mosaïque 2×2 (pochettes des playlists Deezer). */
-export function Mosaic({ covers, className = "" }: { covers: (string | null)[]; className?: string }) {
+export function Mosaic({
+  covers,
+  className = "",
+}: {
+  covers: (string | null)[];
+  className?: string;
+}) {
   const four = [...covers, null, null, null, null].slice(0, 4);
   return (
     <span className={`grid grid-cols-2 overflow-hidden rounded-cover bg-surface ${className}`}>
@@ -240,9 +249,17 @@ export function Avatar({
 }
 
 /** Mot-symbole Shaker (texte seul, aucun logo redessiné). */
-export function ShakerWord({ live = false, className = "" }: { live?: boolean; className?: string }) {
+export function ShakerWord({
+  live = false,
+  className = "",
+}: {
+  live?: boolean;
+  className?: string;
+}) {
   return (
-    <span className={`inline-flex items-baseline gap-1.5 font-display font-extrabold tracking-tight ${className}`}>
+    <span
+      className={`inline-flex items-baseline gap-1.5 font-display font-extrabold tracking-tight ${className}`}
+    >
       Shaker
       {live && (
         <span className="rounded-tag bg-acid px-1.5 py-0.5 text-[0.55em] font-extrabold uppercase leading-none tracking-wide text-black">

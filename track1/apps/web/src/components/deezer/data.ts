@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
  * Données de la maquette « app Deezer » : compte local, soirées enregistrées, titres réels du catalogue.
  */
 
-
 /** Bilan de soirée renvoyé par /api/replays/{code} (champs utilisés ici). */
 export interface NightReplay {
   id: string;
@@ -50,7 +49,10 @@ export function nightFromReplay(
     host: meta.host,
     title: `Notre soirée · ${meta.groupName}`,
     savedAt: Date.now(),
-    covers: data.playlist.slice(0, 4).map((t) => t.cover ?? null).filter((c): c is string => !!c),
+    covers: data.playlist
+      .slice(0, 4)
+      .map((t) => t.cover ?? null)
+      .filter((c): c is string => !!c),
     trackCount: data.playlist.length,
     peak: Math.round(data.peakUnisson),
   };

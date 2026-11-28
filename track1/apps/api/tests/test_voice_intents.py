@@ -514,3 +514,21 @@ def test_dj_text_helpers() -> None:
     assert starts_with_exclamation("Boum ! Toute la salle !")
     assert starts_with_exclamation("Hé Inès ! Celui-là !")
     assert not starts_with_exclamation("Toute la salle chante en chœur !")
+
+
+def test_demande_d_artiste_n_est_pas_un_blind_test() -> None:
+    from deezy_api.services.intents import parse_intent
+
+    for text, artist in [
+        ("mets du PNL", "pnl"),
+        ("tu peux mettre du PNL", "pnl"),
+        ("je veux du Stromae", "stromae"),
+        ("on veut du Jul s il te plait", "jul"),
+        ("passe du Ninho stp", "ninho"),
+    ]:
+        parsed = parse_intent(text)
+        assert parsed is not None and parsed.name == "jouer", text
+        assert parsed.args["artist"] == artist
+    assert parse_intent("passe au suivant").name == "skip"  # type: ignore[union-attr]
+    assert parse_intent("lance un blind test").name == "blindtest"  # type: ignore[union-attr]
+    assert parse_intent("mets un truc plus posé") is None  # → petit modèle local

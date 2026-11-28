@@ -73,6 +73,8 @@ class DeezerSession:
     tokens: Tokens | None = None
     last_login: float = 0.0
     return_to: str = "/"
+    # session d'un invité (ses goûts) : jamais utilisée pour la musique de la soirée
+    guest: bool = False
     lock: Any = field(default=None, repr=False)
 
 
@@ -178,6 +180,7 @@ class DeezerAuth:
                     refresh=tok.get("refresh"),
                 ),
                 last_login=float(s.get("last_login", 0)),
+                guest=bool(s.get("guest", False)),
             )
         if self.sessions:
             log.info("deezer.sessions_restored", count=len(self.sessions))
@@ -191,6 +194,7 @@ class DeezerAuth:
                     "csrf": s.csrf,
                     "deadline": s.deadline,
                     "last_login": s.last_login,
+                    "guest": s.guest,
                     "tokens": {
                         "access": s.tokens.access,
                         "expires_at": s.tokens.expires_at,
@@ -235,7 +239,11 @@ class DeezerAuth:
 
     def party_session(self) -> DeezerSession | None:
         """Dernière session connectée (le laptop de la Scène) pour les appels serveur."""
-        live = [s for s in self.sessions.values() if s.tokens and s.deadline >= self.now()]
+        live = [
+            s
+            for s in self.sessions.values()
+            if s.tokens and s.deadline >= self.now() and not s.guest
+        ]
         return max(live, key=lambda s: s.last_login) if live else None
 
     # ------------------------------------------------------------ OAuth
@@ -458,6 +466,7 @@ async def login(request: Request) -> Response:
         deezer_auth().check_csrf(sess, request.headers.get("x-csrf-token") or body.get("csrf"))
         url = deezer_auth().login_url(sess)
         sess.return_to = safe_return_path(body.get("return"))
+        sess.guest = body.get("role") == "guest"
     except DeezerError as exc:
         return _error(exc)
     return RedirectResponse(url, status_code=303)
@@ -487,6 +496,44 @@ async def callback(request: Request, state: str | None = None, code: str | None 
     _set_cookie(res, new_sid)
     log.info("deezer.connected")
     return res
+
+
+GUEST_FAVORITES_QUERY = (
+    "query Favorites { me { favorites { artists(first: 30) { edges { node { id name "
+    "picture { urls(pictureRequest: {width: 120, height: 120}) } } } } } } }"
+)
+
+
+@router.get("/favorites")
+async def favorites(request: Request) -> Response:
+    """Artistes favoris du compte Deezer connecté dans ce navigateur (un invité, ses goûts)."""
+    try:
+        _sid, sess = _session(request)
+        if sess.tokens is None:
+            raise DeezerError(401, "login_required")
+        data = await deezer_auth().pipe(sess, GUEST_FAVORITES_QUERY)
+        if data.get("errors"):
+            # schéma sans images : on redemande juste les noms
+            data = await deezer_auth().pipe(
+                sess,
+                "query Favorites { me { favorites { artists { edges { node { id name } } } } } }",
+            )
+    except DeezerError as exc:
+        return _error(exc)
+    edges = (((data.get("data") or {}).get("me") or {}).get("favorites") or {}).get("artists") or {}
+    out: list[dict[str, Any]] = []
+    for e in edges.get("edges") or []:
+        node = (e or {}).get("node") or {}
+        name = str(node.get("name") or "").strip()
+        if not name:
+            continue
+        urls = ((node.get("picture") or {}).get("urls")) or []
+        try:
+            aid: int | None = int(str(node.get("id")))
+        except ValueError:
+            aid = None
+        out.append({"id": aid, "name": name, "picture": urls[0] if urls else None})
+    return JSONResponse(out[:30])
 
 
 async def _authed(request: Request) -> tuple[DeezerSession, dict[str, Any]]:

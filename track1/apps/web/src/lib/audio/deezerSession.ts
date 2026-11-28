@@ -49,7 +49,10 @@ export function canLoginHere(info: DeezerSessionInfo | null): boolean {
 }
 
 /** Lance la connexion Deezer (formulaire POST, comme le kit : redirection 303 vers OAuth). */
-export function startDeezerLogin(info: DeezerSessionInfo): void {
+export function startDeezerLogin(
+  info: DeezerSessionInfo,
+  opts: { role?: "stage" | "guest"; returnTo?: string } = {},
+): void {
   const form = document.createElement("form");
   form.method = "POST";
   form.action = "/api/deezer/login";
@@ -60,8 +63,12 @@ export function startDeezerLogin(info: DeezerSessionInfo): void {
   const back = document.createElement("input");
   back.type = "hidden";
   back.name = "return";
-  back.value = window.location.pathname + window.location.search;
-  form.append(input, back);
+  back.value = opts.returnTo ?? window.location.pathname + window.location.search;
+  const role = document.createElement("input");
+  role.type = "hidden";
+  role.name = "role";
+  role.value = opts.role ?? "stage";
+  form.append(input, back, role);
   document.body.append(form);
   form.submit();
 }

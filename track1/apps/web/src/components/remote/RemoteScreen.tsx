@@ -68,6 +68,9 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
   // Étape initiale : un invité déjà accueilli (rechargement, retour) reprend sur la piste.
   const initial = useMemo<Step>(() => {
     if (!guest) return "name";
+    // retour de la connexion Deezer : on reprend à l'étape des goûts
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("deezer"))
+      return "tastes";
     if (guest.onboarded && guest.deezy) return "live";
     if (guest.onboarded || guest.liked?.length) return guest.deezy?.character ? "sensors" : "deezy";
     return "name";

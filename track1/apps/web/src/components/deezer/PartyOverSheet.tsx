@@ -28,8 +28,8 @@ export function PartyOverSheet({ code, name: bootName }: { code: string; name: s
           C&apos;est fini{name ? `, ${name}` : ""} !
         </p>
         <p className="mt-3 text-white/85">
-          Le wrap-up de la soirée{host ? ` chez ${host}` : ""} est prêt : le pic, le son de la soirée, le
-          podium. Et la playlist t&apos;attend.
+          Le wrap-up de la soirée{host ? ` chez ${host}` : ""} est prêt : le pic, le son de la
+          soirée, le podium. Et la playlist t&apos;attend.
         </p>
         <Link
           href={`/night/${nightId}/wrapped`}
@@ -43,7 +43,10 @@ export function PartyOverSheet({ code, name: bootName }: { code: string; name: s
         >
           Garder ma soirée sur Deezer
         </Link>
-        <button onClick={() => setHidden(nightId)} className="mt-2 w-full py-2 text-sm font-semibold text-white/70">
+        <button
+          onClick={() => setHidden(nightId)}
+          className="mt-2 w-full py-2 text-sm font-semibold text-white/70"
+        >
           Rester sur la piste
         </button>
       </div>

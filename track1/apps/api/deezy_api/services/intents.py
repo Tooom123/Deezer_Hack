@@ -21,6 +21,7 @@ from ..adapters.llm import LLMAdapter, LLMError, OllamaLLM, RulesLLM, make_llm
 log = structlog.get_logger()
 
 INTENT_NAMES = [
+    "jouer",
     "blindtest",
     "skip",
     "calmer",
@@ -40,8 +41,9 @@ INTENT_SCHEMA: dict[str, Any] = {
         "intent": {"type": "string", "enum": INTENT_NAMES},
         "to": {"type": "string", "description": "prénom du destinataire (dedicace), sinon vide"},
         "lang": {"type": "string", "enum": ["fr", "pt", ""]},
+        "artist": {"type": "string", "description": "artiste ou titre demandé (jouer), sinon vide"},
     },
-    "required": ["intent", "to", "lang"],
+    "required": ["intent", "to", "lang", "artist"],
     "additionalProperties": False,
 }
 
@@ -49,6 +51,7 @@ INTENT_SCHEMA: dict[str, Any] = {
 # appel à l'autre (cache de préfixe d'Ollama, réponse plus rapide sur le CPU du portable).
 INTENT_PROMPT = """Tu es le routeur de commandes de Deezy, un DJ de soirée. Un invité parle au DJ
 (transcription automatique, avec des fautes). Choisis UNE intention :
+- jouer : l'invité demande un artiste ou un titre précis ("artist" = ce qu'il demande)
 - blindtest : lancer un blind test, un quiz, un jeu où on devine les chansons
 - skip : passer au morceau suivant, changer de chanson
 - calmer : musique plus calme, baisser l'énergie
@@ -59,9 +62,11 @@ INTENT_PROMPT = """Tu es le routeur de commandes de Deezy, un DJ de soirée. Un 
 - replay : montrer le bilan, le récap de la soirée
 - veto : l'invité n'aime pas le morceau en cours
 - none : tout le reste (bavardage, question sans rapport avec la musique)
-"to" et "lang" restent vides quand ils ne servent pas.
+"to", "lang" et "artist" restent vides quand ils ne servent pas.
 
 Exemples :
+« mets du PNL » → jouer, artist = PNL
+« j'ai envie d'écouter Angèle » → jouer, artist = Angèle
 « mets un truc plus posé » → calmer
 « fais péter les basses » → danser
 « celle-là elle est nulle » → veto
@@ -92,6 +97,11 @@ async def route_with_llm(llm: LLMAdapter, text: str, guest_names: list[str]) -> 
         to = str(data.get("to", "")).strip()
         if to:
             args["to"] = to.split()[0].capitalize()
+    if name == "jouer":
+        artist = str(data.get("artist", "")).strip()
+        if not artist:
+            return None
+        args["artist"] = artist[:60]
     if name == "langue":
         lang = data.get("lang")
         # un petit modèle local voit parfois une langue partout : il faut un mot de langue
@@ -100,6 +110,21 @@ async def route_with_llm(llm: LLMAdapter, text: str, guest_names: list[str]) -> 
         args["lang"] = lang
     return ParsedIntent(name, args)
 
+
+# « mets du PNL », « tu peux mettre Angèle », « je veux du Stromae », « toca Anitta »
+PLAY_RE = re.compile(
+    r"(?:^|\b)(?:tu peux |peux tu |tu pourrais |on peut |stp |s'il te plait )?"
+    r"(?:mets|met|mettre|joue|jouer|lance|balance|envoie|passe|je veux|on veut|j'aimerais|"
+    r"j'ai envie d'ecouter|on a envie d'ecouter|ecouter|toca|coloca|bota|quero ouvir)\s+"
+    r"(?:nous |moi )?(?:un peu |un son |un titre |une chanson |quelque chose )?"
+    r"(?:du |de la |des |de l'|d'|de |le |la |les )?(.{2,60})$"
+)
+# ce qui suit « mets / passe / on veut… » n'est pas un artiste s'il contient un mot de commande
+NOT_AN_ARTIST = re.compile(
+    r"\b(suivant|suivante|prochain|prochaine|la suite|danser|danse|piste|calme|pose|"
+    r"plus fort|moins fort|le son|la musique|blind ?test|quiz|ambiance|portugais|francais|"
+    r"replay|bilan|veto|statues?|truc|quelque chose|un peu|next)\b"
+)
 
 LANG_WORDS = re.compile(
     r"(portug|bresil|brasil|franc|langue|lingua|idioma|anglais|english|parle|fala|falar)"
@@ -152,6 +177,13 @@ def parse_intent(text: str) -> ParsedIntent | None:
     if m and re.search(r"\b(dedicace|dedicatoria)\b", t):
         to = m.group(1).strip().split()[0].capitalize()
         return ParsedIntent("dedicace", {"to": to})
+    m = PLAY_RE.search(t)
+    if m:
+        what = re.sub(
+            r"\s+(stp|svp|s'?\s?il (?:te|vous) pla[iî]t|please|por favor|deezy)$", "", m.group(1)
+        ).strip(" .!?,")
+        if what and not NOT_AN_ARTIST.search(what):
+            return ParsedIntent("jouer", {"artist": what})
     if re.search(r"\b(passe|suivant|suivante|next|skip|zappe|pula|proxima)\b", t):
         return ParsedIntent("skip")
     if re.search(r"\b(calme|calmer|doucement|apero|chill|baisse|relaxa|mais calmo)\b", t):
@@ -161,6 +193,35 @@ def parse_intent(text: str) -> ParsedIntent | None:
     ):
         return ParsedIntent("danser")
     return None
+
+
+async def _play_request(party: Party, what: str, guest_id: str | None) -> None:
+    """« Mets du PNL » : un titre de l'artiste demandé, juste après le titre en cours."""
+    from .catalog import catalog
+
+    dj = party.services.get("dj_voice")
+    player = party.services.get("player")
+    cat = catalog()
+    hits = await cat.search_artists(what, limit=1) if what else []
+    if not hits or player is None:
+        if dj is not None:
+            await dj.say("request_unknown", priority=2)
+        return
+    artist = hits[0]
+    played = {p.track.id for p in player.timeline.played}
+    if player.timeline.current:
+        played.add(player.timeline.current.track.id)
+    tracks = [t for t in await cat.top_tracks(artist.id, limit=8) if t.id not in played]
+    if not tracks:
+        if dj is not None:
+            await dj.say("request_unknown", priority=2)
+        return
+    g = party.guests.get(guest_id or "")
+    who = g.name if g else "la salle"
+    await player.request_track(tracks[0], who)
+    party.log("intent", f"Demande de {who} : {artist.name} (« {tracks[0].title} ») juste après")
+    if dj is not None:
+        await dj.say("request_queued", priority=2, artist=artist.name)
 
 
 async def execute_intent(
@@ -177,6 +238,8 @@ async def execute_intent(
         if party.flags.get("blindtest", True):
             await party.bus.publish("intent.blindtest", {"guest_id": guest_id})
             await party.bus.publish("console.command", {"cmd": "blindtest.start", "args": {}})
+    elif intent.name == "jouer":
+        await _play_request(party, str(intent.args.get("artist", "")), guest_id)
     elif intent.name == "skip":
         # Demande d'invité : on ne coupe jamais un titre, le suivant arrive à sa fin
         player = party.services.get("player")

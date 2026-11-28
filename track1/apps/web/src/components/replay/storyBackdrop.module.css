@@ -28,20 +28,42 @@
   height: 100%;
   border-radius: 50%;
   background:
-    repeating-radial-gradient(ellipse closest-side, transparent 0 1.1%, rgb(255 255 255 / .18) 1.25%, transparent 1.55%),
-    conic-gradient(from 16deg, var(--shadow), var(--face) 15%, var(--rim) 25%, var(--face) 34%, var(--shadow) 51%, var(--face) 67%, var(--rim) 77%, var(--shadow) 95%);
+    repeating-radial-gradient(
+      ellipse closest-side,
+      transparent 0 1.1%,
+      rgb(255 255 255 / 0.18) 1.25%,
+      transparent 1.55%
+    ),
+    conic-gradient(
+      from 16deg,
+      var(--shadow),
+      var(--face) 15%,
+      var(--rim) 25%,
+      var(--face) 34%,
+      var(--shadow) 51%,
+      var(--face) 67%,
+      var(--rim) 77%,
+      var(--shadow) 95%
+    );
   mask-image: radial-gradient(ellipse 43% 40% at 50% 50%, transparent 67%, #000 70%);
   animation: float-disc 9s var(--ease-in-out) infinite alternate;
 }
-.shade, .texture {
+.shade,
+.texture {
   position: absolute;
   inset: 0;
 }
 .shade {
-  background: linear-gradient(to bottom, rgb(0 0 0 / .28), transparent 20%, transparent 78%, rgb(0 0 0 / .22));
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.28),
+    transparent 20%,
+    transparent 78%,
+    rgb(0 0 0 / 0.22)
+  );
 }
 .texture {
-  opacity: .19;
+  opacity: 0.19;
   mix-blend-mode: soft-light;
 }
 .backdrop[data-scene="peak"] {
@@ -59,7 +81,9 @@
   --x: 20%;
   --y: -36%;
 }
-.backdrop[data-scene="tracks"] .shade { opacity: .2; }
+.backdrop[data-scene="tracks"] .shade {
+  opacity: 0.2;
+}
 .backdrop[data-scene="genres"] {
   --rim: var(--color-teal);
   --face: #258780;
@@ -96,12 +120,23 @@
   --y: -39%;
   --bloom: var(--color-purple-950);
 }
-.backdrop[data-scene="final"]:not([data-still]) .disc { display: none; }
-.backdrop[data-still] .surface { opacity: .72; animation: none; }
+.backdrop[data-scene="final"]:not([data-still]) .disc {
+  display: none;
+}
+.backdrop[data-still] .surface {
+  opacity: 0.72;
+  animation: none;
+}
 @keyframes float-disc {
-  from { transform: translate(-1%, -1%) scale(1.01); }
-  to { transform: translate(2.5%, 3%) scale(1.065); }
+  from {
+    transform: translate(-1%, -1%) scale(1.01);
+  }
+  to {
+    transform: translate(2.5%, 3%) scale(1.065);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .surface { animation: none; }
+  .surface {
+    animation: none;
+  }
 }

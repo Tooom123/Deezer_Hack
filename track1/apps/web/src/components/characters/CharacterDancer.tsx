@@ -1,19 +1,41 @@
 "use client";
 
 /**
- * Un personnage GLB (pièces articulées, parfois un squelette) qui danse sur le tempo de la soirée.
- *
- * À chaque image, la position dans la boucle est recalculée depuis l'horloge de tempo (pas
- * d'accumulation, donc pas de dérive), avec le point bas du rebond pile sur chaque temps
- * (registre : `clipBeats`, `downbeat`). L'énergie de l'invité règle l'amplitude (poids de
- * l'action). La taille est mesurée sur le modèle, pour que tous les personnages aient la même.
+ * Un personnage GLB qui danse sur le tempo de la soirée, avec SA chorégraphie : chaque perso a
+ * une danse différente (lib/dances.ts), appliquée à ses articulations à chaque image (buste,
+ * tête, épaules, coudes, hanches, genoux, chevilles). La pose est recalculée depuis l'horloge
+ * de tempo (pas d'accumulation, donc pas de dérive). L'énergie de l'invité règle l'amplitude.
+ * La taille est mesurée sur le modèle, pour que tous les persos aient la même.
  */
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
-import { AnimationMixer, Box3, LoopRepeat, Mesh, Vector3, type Object3D } from "three";
+import { useMemo, useRef } from "react";
+import { Box3, Euler, Mesh, Quaternion, Vector3, type Group, type Object3D } from "three";
 import { clone as cloneWithSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { CHARACTERS, clipTime, type CharacterDef } from "./registry";
+import { dancePose, type Joint } from "@/lib/dances";
+import { CHARACTERS, type CharacterDef } from "./registry";
+
+/** nom de l'articulation dans les fichiers (espaces devenus « _ » au chargement) */
+const JOINT_NAMES: Record<Joint, string[]> = {
+  buste: ["Buste"],
+  tete: ["Tete et crete", "Tete nuage", "Tete"],
+  epauleG: ["Epaule G"],
+  epauleD: ["Epaule D"],
+  coudeG: ["Coude G"],
+  coudeD: ["Coude D"],
+  hancheG: ["Hanche G"],
+  hancheD: ["Hanche D"],
+  genouG: ["Genou G"],
+  genouD: ["Genou D"],
+  chevilleG: ["Cheville G", "Pied G"],
+  chevilleD: ["Cheville D", "Pied D"],
+};
+
+const norm = (s: string) => s.replace(/_/g, " ").trim();
+
+interface Rig {
+  joints: { joint: Joint; node: Object3D; rest: Quaternion }[];
+}
 
 export function CharacterDancer({
   def,
@@ -30,11 +52,11 @@ export function CharacterDancer({
   rotationY?: number;
   height?: number;
 }) {
-  const { scene, animations } = useGLTF(def.url);
+  const { scene } = useGLTF(def.url);
+  const body = useRef<Group>(null);
   // une copie par invité, géométries partagées. SkeletonUtils.clone rebranche les maillages à
-  // squelette (pantalon de Nuit) sur les os de la copie : un clone simple les laisserait
-  // attachés au modèle d'origine, immobile au centre de la piste.
-  const { model, scale, lift, root, rest } = useMemo(() => {
+  // squelette (pantalon de Nuit) sur les os de la copie.
+  const { model, scale, lift, rig } = useMemo(() => {
     const m = cloneWithSkeleton(scene);
     m.traverse((o: Object3D) => {
       if (o instanceof Mesh) {
@@ -45,43 +67,43 @@ export function CharacterDancer({
     const box = new Box3().setFromObject(m);
     const size = box.getSize(new Vector3());
     const s = size.y > 0 ? height / size.y : 1;
-    // nœud racine animé (même nom que le perso) et sa position de repos, pour `lockRoot`
-    const root = m.getObjectByName(def.name) ?? m.children[0] ?? null;
-    const rest = root ? root.position.clone() : null;
-    return { model: m, scale: s, lift: -box.min.y * s, root, rest };
-  }, [scene, height, def.name]);
-  const mixer = useMemo(() => new AnimationMixer(model), [model]);
-  const action = useMemo(() => {
-    const clip = animations[0];
-    if (!clip) return null;
-    const a = mixer.clipAction(clip);
-    a.setLoop(LoopRepeat, Infinity);
-    a.play();
-    return a;
-  }, [mixer, animations]);
+    // articulations : objets non maillés dont le nom correspond
+    const byName = new Map<string, Object3D>();
+    m.traverse((o) => {
+      if (!(o instanceof Mesh) && o.name) byName.set(norm(o.name), o);
+    });
+    const joints: Rig["joints"] = [];
+    for (const [joint, names] of Object.entries(JOINT_NAMES) as [Joint, string[]][]) {
+      const node = names.map((n) => byName.get(n)).find(Boolean);
+      if (node) joints.push({ joint, node, rest: node.quaternion.clone() });
+    }
+    return { model: m, scale: s, lift: -box.min.y * s, rig: { joints } };
+  }, [scene, height]);
 
-  useEffect(
-    () => () => {
-      mixer.stopAllAction();
-      mixer.uncacheRoot(model);
-    },
-    [mixer, model],
-  );
+  const tmp = useMemo(() => ({ e: new Euler(), q: new Quaternion() }), []);
 
   useFrame(() => {
-    if (!action) return;
-    action.time = clipTime(getBeats(), action.getClip().duration, def);
-    action.setEffectiveWeight(Math.max(0, Math.min(1, getWeight())));
-    mixer.update(0);
-    if (def.lockRoot && root && rest) {
-      root.position.x = rest.x;
-      root.position.z = rest.z;
+    const pose = dancePose(def.dance, getBeats(), Math.max(0, Math.min(1, getWeight())));
+    for (const { joint, node, rest } of rig.joints) {
+      const r = pose.joints[joint];
+      if (r) {
+        tmp.e.set(r[0], r[1], r[2], "XYZ");
+        node.quaternion.copy(rest).multiply(tmp.q.setFromEuler(tmp.e));
+      } else node.quaternion.copy(rest);
+    }
+    const g = body.current;
+    if (g) {
+      g.position.x = (pose.bodyX ?? 0) * height;
+      g.position.y = lift + pose.bodyY * height;
+      g.rotation.set(0, rotationY + pose.bodyRy, pose.bodyRz);
     }
   });
 
   return (
-    <group rotation={[0, rotationY, 0]} position={[0, lift, 0]} scale={scale}>
-      <primitive object={model} />
+    <group ref={body} rotation={[0, rotationY, 0]} position={[0, lift, 0]}>
+      <group scale={scale}>
+        <primitive object={model} />
+      </group>
     </group>
   );
 }

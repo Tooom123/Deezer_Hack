@@ -36,3 +36,17 @@ async def test_chaque_telephone_qui_scanne_a_un_perso_varie() -> None:
         persos.append(g.public.deezy.character)
     # cinq invités, cinq persos différents (le moins porté d'abord)
     assert sorted(persos) == sorted(P.CHARACTERS)
+
+
+def test_reponse_du_micro_de_la_scene_attribuee_par_le_prenom() -> None:
+    from deezy_api.party import Guest, Party
+
+    party = Party("4321")
+    bt = party.services["blindtest"]
+    for gid, name in [("g1", "Tom"), ("g2", "Inès")]:
+        party.guests[gid] = Guest(public=P.GuestPublic(id=gid, name=name))
+    assert bt.attribute_room_answer("Tom : c'est Stromae") == ("g1", "Stromae")
+    assert bt.attribute_room_answer("ines dit Angèle")[0] == "g2"
+    assert bt.attribute_room_answer("Stromae") == (None, "Stromae")
+    bt.state.speaking = ["g2"]
+    assert bt.attribute_room_answer("Stromae") == ("g2", "Stromae")

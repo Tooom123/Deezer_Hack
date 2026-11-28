@@ -3,15 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { AppleMusicLogo, SpotifyLogo } from "@/components/deezer/brands";
 import { Button, Spinner } from "@/components/ui/primitives";
-import { api, type ArtistHit, type DeezerProfile } from "@/lib/api";
-import { RemoteFrame, StepTitle, fieldClass, haptic } from "./ui";
+import { api, type ArtistHit } from "@/lib/api";
+import { loadDeezerSession, startDeezerLogin } from "@/lib/audio/deezerSession";
+import { RemoteFrame, StepTitle, haptic } from "./ui";
 
 /**
- * Étape « Tes goûts » : Deezer au centre. L'invité retrouve son profil Deezer (pseudo ou
- * lien de partage) et ses artistes favoris arrivent (API publique, sans mot de passe : un
- * téléphone ne peut pas utiliser la connexion Deezer, dont le seul callback est localhost).
- * Sinon : importer depuis une autre app (parcours de l'import officiel de Deezer, Tune My
- * Music ; simulé en démo), ou passer (le DJ prend les goûts du compte de la soirée).
+ * Étape « Tes goûts » : Deezer au centre. « Se connecter avec Deezer » ouvre la connexion
+ * Deezer (OAuth PKCE, session marquée « invité » : elle ne remplace jamais le compte de la
+ * Scène) ; au retour, les artistes favoris du compte arrivent tout seuls. Sinon : importer
+ * depuis une autre app (parcours Tune My Music, simulé en démo) ou passer.
+ * Limite : Deezer ne renvoie que vers l'adresse enregistrée (http://localhost:3000/callback).
  */
 export function StepTastes({
   code,
@@ -26,10 +27,48 @@ export function StepTastes({
   onDone: (liked: ArtistHit[]) => void;
   onBack?: () => void;
 }) {
-  const [mode, setMode] = useState<"choose" | "deezer">("choose");
   const [importFrom, setImportFrom] = useState<Platform | null>(null);
   const [picked, setPicked] = useState<ArtistHit[]>([]);
   const [source, setSource] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // retour de la connexion Deezer : on récupère les favoris du compte
+  const fetched = useRef(false);
+  useEffect(() => {
+    if (fetched.current) return;
+    if (!new URLSearchParams(window.location.search).has("deezer")) return;
+    fetched.current = true;
+    setBusy(true);
+    fetch("/api/deezer/favorites", { credentials: "same-origin" })
+      .then(async (r) => (r.ok ? ((await r.json()) as ArtistHit[]) : Promise.reject(r.status)))
+      .then((list) => {
+        if (list.length === 0) setError("Aucun artiste favori sur ce compte Deezer.");
+        else {
+          haptic(20);
+          setPicked(list);
+          setSource("Ton compte Deezer");
+        }
+      })
+      .catch(() => setError("La connexion Deezer n'a pas abouti. Réessaie ou importe ailleurs."))
+      .finally(() => {
+        setBusy(false);
+        window.history.replaceState(null, "", window.location.pathname);
+      });
+  }, []);
+
+  async function connectDeezer() {
+    haptic();
+    setBusy(true);
+    setError(null);
+    const info = await loadDeezerSession();
+    if (!info) {
+      setBusy(false);
+      setError("Connexion Deezer indisponible pour le moment.");
+      return;
+    }
+    startDeezerLogin(info, { role: "guest", returnTo: `/join/${code}?deezer=1` });
+  }
 
   const done = picked.length > 0;
   return (
@@ -37,7 +76,7 @@ export function StepTastes({
       code={code}
       step={step}
       total={total}
-      onBack={mode === "deezer" && !done ? () => setMode("choose") : onBack}
+      onBack={onBack}
       action={
         done ? (
           <Button size="xl" className="w-full" onClick={() => onDone(picked)}>
@@ -64,34 +103,22 @@ export function StepTastes({
           onReset={() => {
             setPicked([]);
             setSource(null);
-            setMode("choose");
-          }}
-        />
-      ) : mode === "deezer" ? (
-        <DeezerProfilePicker
-          onImported={(list, who) => {
-            haptic(20);
-            setPicked(list);
-            setSource(`Deezer · ${who}`);
           }}
         />
       ) : (
         <div className="mt-6 flex flex-1 flex-col justify-center gap-4">
           <button
             type="button"
-            onClick={() => {
-              haptic();
-              setMode("deezer");
-            }}
+            onClick={() => void connectDeezer()}
+            disabled={busy}
             className="beat-glow flex flex-col items-center gap-2 rounded-beat bg-purple px-6 py-8 text-center text-white transition-transform duration-quick active:scale-[0.98]"
           >
             <span className="font-display text-3xl font-extrabold leading-none">
-              Continuer avec Deezer
+              {busy ? <Spinner label="Connexion à Deezer" /> : "Se connecter avec Deezer"}
             </span>
-            <span className="text-sm text-white/85">
-              Tes artistes favoris arrivent en un geste, sans mot de passe
-            </span>
+            <span className="text-sm text-white/85">Tes artistes favoris arrivent tout seuls</span>
           </button>
+          {error && <p className="text-center text-sm font-semibold text-orange">{error}</p>}
           <p className="text-center text-xs font-semibold uppercase tracking-[0.16em] text-muted">
             ou importe depuis une autre app
           </p>
@@ -123,113 +150,6 @@ export function StepTastes({
         />
       )}
     </RemoteFrame>
-  );
-}
-
-/** Retrouver son profil Deezer public (pseudo ou lien de partage), puis ses favoris. */
-function DeezerProfilePicker({
-  onImported,
-}: {
-  onImported: (list: ArtistHit[], who: string) => void;
-}) {
-  const [q, setQ] = useState("");
-  const [hits, setHits] = useState<DeezerProfile[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const seq = useRef(0);
-
-  useEffect(() => {
-    const term = q.trim();
-    setError(null);
-    if (term.length < 2) {
-      setHits([]);
-      setBusy(false);
-      return;
-    }
-    const id = ++seq.current;
-    setBusy(true);
-    const t = window.setTimeout(() => {
-      api
-        .deezerProfiles(term)
-        .then((r) => id === seq.current && setHits(r))
-        .catch(() => id === seq.current && setHits([]))
-        .finally(() => id === seq.current && setBusy(false));
-    }, 300);
-    return () => window.clearTimeout(t);
-  }, [q]);
-
-  async function choose(p: DeezerProfile) {
-    setLoading(p.id);
-    setError(null);
-    try {
-      const list = await api.deezerProfileArtists(p.id);
-      if (list.length === 0) {
-        setError("Ce profil n'a pas d'artistes favoris publics. Essaie une autre option.");
-      } else {
-        onImported(list, p.name);
-      }
-    } catch {
-      setError("Profil privé ou introuvable.");
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  return (
-    <div className="mt-5 flex min-h-0 flex-1 flex-col">
-      <label htmlFor="deezer-q" className="text-sm font-semibold">
-        Ton pseudo Deezer, ou le lien de ton profil
-      </label>
-      <input
-        id="deezer-q"
-        autoFocus
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="ex. Inès, ou deezer.com/profile/…"
-        autoComplete="off"
-        enterKeyHint="search"
-        className={`${fieldClass} mt-2 text-lg`}
-      />
-      <p className="mt-2 text-xs text-muted">
-        Dans l&apos;app Deezer : Profil → Partager → Copier le lien.
-      </p>
-      <ul className="mt-3 min-h-0 flex-1 divide-y divide-line overflow-hidden">
-        {busy && hits.length === 0 && (
-          <li className="py-3 text-sm text-muted">
-            <Spinner label="Recherche" />
-          </li>
-        )}
-        {!busy && q.trim().length >= 2 && hits.length === 0 && (
-          <li className="py-3 text-sm text-muted">
-            Aucun profil trouvé. Colle plutôt le lien de ton profil.
-          </li>
-        )}
-        {hits.slice(0, 5).map((p) => (
-          <li key={p.id}>
-            <button
-              type="button"
-              onClick={() => void choose(p)}
-              disabled={loading !== null}
-              className="flex w-full items-center gap-3 py-2.5 text-left"
-            >
-              {p.picture ? (
-                <img src={p.picture} alt="" className="h-10 w-10 rounded-full object-cover" />
-              ) : (
-                <span className="h-10 w-10 rounded-full bg-surface" />
-              )}
-              <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-              {loading === p.id ? (
-                <Spinner label="Import des favoris" />
-              ) : (
-                <span className="text-sm font-bold text-accent-text">C&apos;est moi</span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {error && <p className="mt-2 text-sm font-semibold text-orange">{error}</p>}
-    </div>
   );
 }
 

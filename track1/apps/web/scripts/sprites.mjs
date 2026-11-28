@@ -8,14 +8,8 @@ import { chromium } from "playwright";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "characters");
-// période de la danse (temps), mesurée dans les images clés de chaque GLB
-const SHEETS = [
-  { id: "brume", beats: 2 },
-  { id: "rouge", beats: 4 },
-  { id: "jaune", beats: 4 },
-  { id: "vert", beats: 2 },
-  { id: "nuit", beats: 2 },
-];
+// toutes les chorégraphies (lib/dances.ts) se répètent tous les 4 temps
+const SHEETS = ["brume", "rouge", "jaune", "vert", "nuit"].map((id) => ({ id, beats: 4 }));
 const PER_BEAT = 8;
 const COLS = 8;
 const W = 240;

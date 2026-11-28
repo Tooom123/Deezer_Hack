@@ -24,7 +24,12 @@ function safe<T>(fn: () => T, fallback: T): T {
 export const guestStorage = {
   guestId: (code: string): string | null => safe(() => localStorage.getItem(guestKey(code)), null),
   setGuestId: (code: string, id: string) =>
-    safe(() => localStorage.setItem(guestKey(code), id), undefined),
+    safe(() => {
+      localStorage.setItem(guestKey(code), id);
+      localStorage.setItem("deezy.lastParty", code);
+    }, undefined),
+  /** dernière soirée rejointe sur ce téléphone (onglet « Ma soirée » des Souvenirs) */
+  lastParty: (): string | null => safe(() => localStorage.getItem("deezy.lastParty"), null),
   profile: (): StoredProfile | null =>
     safe(() => {
       const raw = localStorage.getItem(PROFILE_KEY);

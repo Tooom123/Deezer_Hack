@@ -17,7 +17,7 @@ export function CharacterSprite({
   title,
   dim = false,
   still = false,
-  groove = 1,
+  groove = 0.35,
 }: {
   def: CharacterDef;
   /** temps écoulés (par défaut : l'horloge de tempo de la soirée, 120 BPM sinon) */

@@ -63,13 +63,10 @@ test.describe("Rejoindre une soirée", () => {
     // Deezer au centre, import d'une autre app en second, pas de recherche d'artistes
     await expect(page.getByRole("button", { name: "Spotify" })).toBeVisible();
     await expect(page.locator("#taste-q")).toHaveCount(0);
-    await page.getByRole("button", { name: /Continuer avec Deezer/ }).click();
-    await page.locator("#deezer-q").fill("dadbond");
-    await page
-      .getByRole("button", { name: /C'est moi/ })
-      .first()
-      .click({ timeout: 15_000 });
-    await page.getByRole("button", { name: /C'est parti/ }).click({ timeout: 15_000 });
+    await expect(page.locator("#deezer-q")).toHaveCount(0);
+    // « Se connecter avec Deezer » : un bouton qui part vers la connexion Deezer
+    await expect(page.getByRole("button", { name: /Se connecter avec Deezer/ })).toBeVisible();
+    await page.getByRole("button", { name: /Passer/ }).click();
     // les personnages GLB (planches animées), plus les anciennes silhouettes SVG
     await expect(page.getByRole("heading", { name: /Choisis ton perso/ })).toBeVisible();
     await expect(page.getByRole("radio", { name: /Brume/ })).toBeVisible();
