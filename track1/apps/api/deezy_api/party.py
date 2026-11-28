@@ -40,6 +40,8 @@ DEFAULT_FLAGS: dict[str, bool] = {
     "artist_report": True,
     "dj_voice": True,
     "hr": False,
+    # mix vivant : la salle pilote les couches du morceau (extraits seulement) ; coupé par défaut
+    "live_mix": False,
 }
 
 SendFn = Callable[[str], Awaitable[None]]
