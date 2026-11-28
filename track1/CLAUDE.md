@@ -6,6 +6,32 @@
 
 ---
 
+## 0. À lire après ton pull : note de Talal pour Tom et son agent (28/11, 17 h)
+
+> Section temporaire : supprime-la une fois les points traités.
+
+**Modifié dans tes fichiers ou dans des fichiers partagés (à ne pas écraser en réécrivant) :**
+- `services/dj_voice.py`, `attach()` : nouvel abonné `dj.request` (`on_request`). Sans lui, les répliques `blindtest_start`, `blindtest_win`, `blindtest_wrong`, `statues_start`, `veto` et `dedication` n'étaient jamais dites. La réplique part en tâche de fond, pour ne pas bloquer le jeu pendant la synthèse Gradium. Tests : `tests/test_dj_requests.py`.
+- `party.py`, `_on_hello` : l'invité est repris avec l'identifiant passé dans l'URL de la WebSocket (`data.guest_id or client.guest_id`). Avant, chaque reconnexion (téléphone verrouillé, page rechargée) créait un nouvel « Invité ». Côté téléphone, `lib/ws.ts` mémorise l'identifiant reçu dans `hello.ack`. Tests : `tests/test_reconnect.py`, `src/lib/ws.test.ts`.
+- Scène : la réplique du DJ s'efface à `until_ts` (avant, elle restait affichée jusqu'à la suivante).
+- Indice d'unisson : porte de bruit et correction du hasard dans `signal.py`. Une salle qui discute reste vers 5 à 15, une salle en rythme monte à 85-94 : le seuil `u100 >= 74` de `unison_high` reste atteignable.
+
+**Ce qui marche maintenant (vérifié le 28/11) :**
+- F2 de bout en bout : en appui maintenu, le buzzer du téléphone (`components/remote/BlindtestRemote.tsx`) envoie `voice.audio` avec `purpose: "answer"` ; ton `voice_input.py` transcrit avec Gradium et injecte `game.answer`. Ta ligne F2 de `TASKS.md` peut être cochée.
+- Le Flair est dit par le DJ : `recommender.py` appelle `dj.say("generic", text="Mon flair me dit que …")` quand la phrase change, et publie `flair.insight` (`text`, `feature`, `updates`, `changed`). Si tu préfères une réplique à toi, abonne-toi à `flair.insight` et préviens Talal, qui retirera l'appel direct.
+
+**À corriger de ton côté (Talal n'y a pas touché) :**
+- `dj_lines.py` : les répliques `blindtest_wrong` disent « Moins vingt ! », mais `blindtest.py` ne retire aucun point sur une mauvaise réponse. Retirer la mention, ou retirer 20 points.
+- `match_answer` : un nom d'artiste mal transcrit est refusé (« Mister You », entendu « Mysterio » par Gradium).
+- Intro éclair : `clip_seconds` (1 s, 3 s, 5 s) n'est qu'affiché sur la Scène, le lecteur ne coupe pas l'extrait. À chaque manche, le titre mystère devient audible 2 à 3 s après le début (fondu de 4 s).
+- `tests/test_deezer_auth.py::test_sessions_survive_restart` échoue sous Windows : les droits `0600` n'y existent pas (mode lu : `0o666`).
+
+**À décider ensemble :**
+- `data/cache/catalog.json` est suivi par git et réécrit par le serveur sur nos deux machines : chaque merge bloque dessus. Proposition : ne plus le suivre (`git rm --cached`, puis `.gitignore`).
+- Démo : mettre `PARTY_CURVE_MINUTES=8` dans `.env` (à 30, une démo de 5 min reste en « échauffement »).
+
+---
+
 ## 1. Accès et ressources
 
 ### 1.1 Piste 1 : API, SDK, compte Premium (portail Unaite × Deezer)
