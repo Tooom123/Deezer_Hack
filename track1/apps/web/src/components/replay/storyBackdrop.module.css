@@ -1,0 +1,107 @@
+.backdrop {
+  --base: var(--color-bg);
+  --bloom: var(--color-purple-900);
+  --rim: var(--color-purple-200);
+  --face: var(--color-purple);
+  --shadow: var(--color-purple-950);
+  --x: -22%;
+  --y: -24%;
+  --tilt: -28deg;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 75% 18%, var(--bloom), transparent 63%), var(--base);
+}
+.disc {
+  position: absolute;
+  width: 156%;
+  height: 53%;
+  left: var(--x);
+  top: var(--y);
+  transform: rotate(var(--tilt));
+}
+.surface {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(ellipse closest-side, transparent 0 1.1%, rgb(255 255 255 / .18) 1.25%, transparent 1.55%),
+    conic-gradient(from 16deg, var(--shadow), var(--face) 15%, var(--rim) 25%, var(--face) 34%, var(--shadow) 51%, var(--face) 67%, var(--rim) 77%, var(--shadow) 95%);
+  mask-image: radial-gradient(ellipse 43% 40% at 50% 50%, transparent 67%, #000 70%);
+  animation: float-disc 9s var(--ease-in-out) infinite alternate;
+}
+.shade, .texture {
+  position: absolute;
+  inset: 0;
+}
+.shade {
+  background: linear-gradient(to bottom, rgb(0 0 0 / .28), transparent 20%, transparent 78%, rgb(0 0 0 / .22));
+}
+.texture {
+  opacity: .19;
+  mix-blend-mode: soft-light;
+}
+.backdrop[data-scene="peak"] {
+  --rim: var(--color-acid);
+  --face: #96992a;
+  --shadow: #272616;
+  --bloom: #45451b;
+  --tilt: 27deg;
+  --x: 5%;
+  --y: -32%;
+}
+.backdrop[data-scene="tracks"] {
+  --base: var(--color-purple-100);
+  --bloom: var(--color-purple-200);
+  --x: 20%;
+  --y: -36%;
+}
+.backdrop[data-scene="tracks"] .shade { opacity: .2; }
+.backdrop[data-scene="genres"] {
+  --rim: var(--color-teal);
+  --face: #258780;
+  --shadow: #102c30;
+  --bloom: #154244;
+  --tilt: 32deg;
+  --x: 0%;
+  --y: 76%;
+}
+.backdrop[data-scene="podium"] {
+  --x: -44%;
+  --y: 71%;
+  --tilt: -17deg;
+}
+.backdrop[data-scene="photos"] {
+  --rim: var(--color-pink);
+  --face: #a84186;
+  --bloom: #42223b;
+  --tilt: -42deg;
+  --x: 30%;
+  --y: -35%;
+}
+.backdrop[data-scene="reactions"] {
+  --rim: var(--color-pink);
+  --face: var(--color-orange);
+  --shadow: #552238;
+  --bloom: #572640;
+  --x: -50%;
+  --y: -30%;
+  --tilt: 21deg;
+}
+.backdrop[data-scene="final"] {
+  --x: 18%;
+  --y: -39%;
+  --bloom: var(--color-purple-950);
+}
+.backdrop[data-scene="final"]:not([data-still]) .disc { display: none; }
+.backdrop[data-still] .surface { opacity: .72; animation: none; }
+@keyframes float-disc {
+  from { transform: translate(-1%, -1%) scale(1.01); }
+  to { transform: translate(2.5%, 3%) scale(1.065); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .surface { animation: none; }
+}

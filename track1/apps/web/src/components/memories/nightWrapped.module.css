@@ -1,0 +1,147 @@
+.reader {
+  container-type: inline-size;
+  isolation: isolate;
+  color: var(--color-white);
+}
+.reader[data-scene="tracks"] { color: var(--color-purple-950); }
+.reader header, .footer { color: inherit; }
+.frame {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.composition {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  min-height: 100%;
+  padding: clamp(1rem, 5dvh, 3rem) clamp(1.2rem, 6cqw, 1.75rem);
+}
+.label {
+  margin-bottom: 1rem;
+  font: 700 .72rem/1.3 var(--font-text);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.title, .code, .score {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 78;
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: .94;
+  overflow-wrap: anywhere;
+}
+.title { font-size: clamp(2.6rem, 15.6cqw, 4.6rem); }
+.title em { color: var(--color-purple-200); font-style: normal; }
+[data-scene="genres"] .title em { color: var(--color-teal); }
+[data-scene="reactions"] .title em, [data-scene="photos"] .title em { color: var(--color-pink); }
+.code {
+  display: block;
+  font-size: clamp(5.25rem, 28cqw, 8rem);
+  color: var(--color-purple-200);
+  font-variant-numeric: tabular-nums;
+}
+.detail { margin-top: .85rem; font-size: .95rem; color: rgb(255 255 255 / .82); }
+.guests {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 3.25rem));
+  gap: .65rem .4rem;
+  margin-top: clamp(1rem, 4dvh, 2.25rem);
+}
+.score {
+  white-space: nowrap;
+  font-size: clamp(5.2rem, 33cqw, 9.25rem);
+  color: var(--color-acid);
+  font-variant-numeric: tabular-nums;
+}
+.score > span:last-child {
+  margin-left: .15em;
+  font-size: .24em;
+  letter-spacing: -.025em;
+  color: rgb(255 255 255 / .8);
+}
+.peakTrack {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: clamp(1.5rem, 6dvh, 3rem);
+  border-top: 1px solid rgb(255 255 255 / .25);
+  padding-top: 1rem;
+}
+.tracks { margin-top: clamp(.9rem, 3.6dvh, 2rem); }
+.tracks li {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  border-top: 1px solid rgb(30 0 57 / .22);
+  padding: clamp(.3rem, 1.05dvh, .7rem) 0;
+}
+.rank {
+  font: 800 1.2rem/1 var(--font-display);
+  letter-spacing: -.06em;
+  color: var(--color-purple-800);
+}
+.genres { margin-top: 1.75rem; display: grid; gap: 1.1rem; }
+.meter {
+  height: .38rem;
+  margin-top: .38rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / .16);
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-teal);
+  animation: fill-meter .72s var(--ease-out-quart) both;
+  transform-origin: left;
+}
+.genres li:not(:first-child) .meter > span { background: rgb(150 249 243 / .62); }
+.podium { margin: clamp(1.5rem, 6dvh, 3rem) 0 .8rem; }
+.podiumNote { max-width: 17rem; color: rgb(255 255 255 / .76); font-size: .85rem; }
+.prints {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-self: center;
+  width: min(100%, 45dvh);
+  gap: .45rem;
+  transform: rotate(-3deg);
+  margin-top: clamp(1.2rem, 3.5dvh, 2rem);
+}
+.prints li { aspect-ratio: 1.14; overflow: hidden; border: .22rem solid var(--color-purple-50); }
+.prints img { width: 100%; height: 100%; object-fit: cover; animation: pan-print 7s ease-out both; }
+.prints[data-count="1"] { width: min(78%, 32dvh); grid-template-columns: 1fr; }
+.prints[data-count="1"] li { aspect-ratio: .9; }
+.prints[data-count="2"] li { aspect-ratio: .77; }
+.stickers {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin-top: 2rem;
+}
+.stickers li { display: grid; justify-items: center; gap: .35rem; }
+.footer {
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-inline: clamp(1.2rem, 6cqw, 1.75rem);
+  border-top: 1px solid currentColor;
+  padding-top: .65rem;
+  font-size: .72rem;
+}
+.reveal { animation: rise .48s var(--ease-out-quart) both; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(.7rem) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fill-meter { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pan-print { from { transform: scale(1); } to { transform: scale(1.055); } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .meter > span, .prints img { animation: none; }
+}
