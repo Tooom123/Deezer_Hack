@@ -2,8 +2,9 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { BrumeDancer } from "@/components/deezy3d/BrumeDancer";
 import { Deezy3D } from "@/components/deezy3d/Deezy3D";
 import { brand, purple, tertiary } from "@/design/tokens";
 import { stagePlayer } from "@/lib/audio/useStagePlayer";
@@ -21,6 +22,32 @@ interface Props {
 
 /** Valeurs partagées par image (lues une fois par frame, pas de rendu React). */
 const live = { u: 0, together: 0, beat: { beats: 0, phase: 0, bar: 0, pulse: 0 }, level: 0 };
+
+/** Personnage de la Scène : Brume (GLB) pour l'instant ; `?perso=deezy` pour les anciens Deezy. */
+function useBrume(): boolean {
+  return useMemo(
+    () =>
+      typeof window === "undefined" ||
+      new URLSearchParams(window.location.search).get("perso") !== "deezy",
+    [],
+  );
+}
+
+/** Temps musicaux d'un danseur Brume : en phase à l'unisson, décalé selon sa synchro sinon. */
+function brumeBeats(guestId: string, index: number, reduced: boolean): number {
+  const s = usePartyStore.getState();
+  const pg = s.tick?.perGuest?.[guestId];
+  const b = reduced ? Math.floor(live.beat.beats / 4) * 4 : live.beat.beats;
+  if (pg?.dropped) return b / 2; // décroché : au ralenti
+  return live.together > 0.5 ? b : b + phaseOffset(pg?.sync, index);
+}
+
+/** Amplitude 0..1 : l'énergie de l'invité ; presque immobile quand il décroche. */
+function brumeWeight(guestId: string): number {
+  const pg = usePartyStore.getState().tick?.perGuest?.[guestId];
+  if (pg?.dropped) return 0.2;
+  return 0.55 + 0.45 * Math.max(0, Math.min(1, pg?.energy ?? 0.35));
+}
 
 function useLiveFrame(reduced: boolean) {
   useFrame((_, dt) => {
@@ -359,6 +386,7 @@ function Dancer({
   reduced: boolean;
 }) {
   const dimRef = useRef(0);
+  const brume = useBrume();
   const dropped = usePartyStore((s) => !!s.tick?.perGuest?.[guest.id]?.dropped);
   const pose = useCallback(() => {
     const s = usePartyStore.getState();
@@ -383,7 +411,19 @@ function Dancer({
   }, [guest.id]);
   return (
     <group position={[x, 0, z]}>
-      <Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />
+      {brume ? (
+        <Suspense
+          fallback={<Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />}
+        >
+          <BrumeDancer
+            getBeats={() => brumeBeats(guest.id, index, reduced)}
+            getWeight={() => brumeWeight(guest.id)}
+            rotationY={ry}
+          />
+        </Suspense>
+      ) : (
+        <Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />
+      )}
       <Nameplate name={guest.name} dropped={dropped} />
     </group>
   );
@@ -420,6 +460,7 @@ function Crowd({
 /** Le cercle « en ligne » : les auditeurs de la Radio Deezy, au fond, en petit. */
 function OnlineCircle({ guests, lod }: { guests: GuestPublic[]; lod: "high" | "low" }) {
   const R = 5.6;
+  const brume = useBrume();
   return (
     <>
       {guests.slice(0, 12).map((g, i, arr) => {
@@ -437,7 +478,20 @@ function OnlineCircle({ guests, lod }: { guests: GuestPublic[]; lod: "high" | "l
           }).pose;
         return (
           <group key={g.id} position={[Math.sin(a) * R, 0.4, Math.cos(a) * R]} scale={0.5}>
-            <Deezy3D dna={g.deezy} pose={pose} dim={() => 0} lod={lod} rotationY={0} />
+            {brume ? (
+              <Suspense
+                fallback={
+                  <Deezy3D dna={g.deezy} pose={pose} dim={() => 0} lod={lod} rotationY={0} />
+                }
+              >
+                <BrumeDancer
+                  getBeats={() => live.beat.beats + phaseOffset(0.6, i + 20)}
+                  getWeight={() => 0.6}
+                />
+              </Suspense>
+            ) : (
+              <Deezy3D dna={g.deezy} pose={pose} dim={() => 0} lod={lod} rotationY={0} />
+            )}
           </group>
         );
       })}
