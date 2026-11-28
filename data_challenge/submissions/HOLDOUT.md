@@ -3,3 +3,4 @@
 - 28/11 16:44 · `holdout` ouvert · `f3b` contre `f2` — finaliste fige f3b = moyenne des rangs lgb_lr_v3 (features v3) + lgb_lr_v2h, reference sur titre seul, creneau de 17 h
 - 28/11 17:36 · `holdout` ouvert · `f5a` contre `f3b` — finaliste fige f5a = lgb_lr_v5 (57 features, quasi-doublons + prefixes) + reference sur titre seul, creneau de 18 h
 - 28/11 18:15 · `holdout` ouvert · `f6b` contre `f5a` — finaliste fige f6b = moyenne des rangs lgb_lr_v6 + lgb_lr_v5, reference sur titre seul, creneau de 19 h
+- 28/11 18:50 · `holdout` ouvert · `f8b` contre `f5a` — finaliste fige f8b = moyenne des rangs lgb_lr_v8 x2 + v6 + v5, reference sur titre seul, creneau de 19 h (remplace f6b, non soumis)

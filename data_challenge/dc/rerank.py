@@ -43,6 +43,10 @@ def main():
     global FEATURES
     if a.ver.startswith("v2"):
         from dc.feats2 import FEATURES
+    elif a.ver.startswith("v8"):
+        from dc.feats8 import FEATURES
+    elif a.ver.startswith("v7"):
+        from dc.feats7 import FEATURES
     elif a.ver.startswith("v6"):
         from dc.feats6 import FEATURES
     elif a.ver.startswith("v5"):

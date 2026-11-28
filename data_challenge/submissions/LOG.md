@@ -19,6 +19,9 @@
 | 15:58 | `lgb_lr_v2h` (lr 0,05, 255 feuilles, min 100, troncature 120 ; 407 itérations) | `lgb_lr_v2` | +0,0006 [+0,0002 ; +0,0009] | | petit gain réel |
 | 16:15 | `ens_lgb2` = moyenne des rangs `lgb_lr_v2` + `lgb_lr_v2h` | `lgb_lr_v2h` | +0,0002 [−0,0000 ; +0,0004] | +0,0001 | n. s. : deux LightGBM trop semblables |
 | 16:21 | générateur `knn_next` (voisines, morceaux **après** le dernier visible retrouvé, décroissance τ = 20) : plafond réel @500 de l'union avec `knn_ref` | `knn_ref` seul | 0,3676 contre 0,3483 (+0,019) ; @50 0,162 contre 0,142 | | **corrigé à 16:30** : l'écart vient surtout du nombre de candidats (union des deux top 500 = 648 par requête). À taille égale, union 400 + 400 (521 candidats) : 0,3470 contre 0,3483 pour `knn_ref` @500. `knn_next` n'apporte pas de nouveaux candidats ; seulement testé comme feature (v3) |
+| 18:34 | lgb_lr_v7 (v6 + score FAISS cf de Devin + second voisinage K1000) | lgb_lr_v6 | +0,0003 [−0,0001 ; +0,0006] | +0,0004 | n. s., écarté |
+| 18:50 | lgb_lr_v8 (v6 + co-occurrences morceau-à-morceau) | lgb_lr_v6 | +0,0012 [+0,0008 ; +0,0016] | +0,0015 | gain réel |
+| 17:25 | « titre seul » : 8 variantes (titre normalisé, favoris, longueur, position ; dc/title_var.py) | comptage brut | au mieux +0,001 (n. s.) | | on garde le comptage brut |
 | 15:36 | « titre seul » : comptage / freq^β, β ∈ [−0,3 ; 0,5] (`dc/title_beta.py`) | β = 0 | β = 0 est le meilleur sur `dev` et `dev_uniform` | | on garde le comptage brut |
 
 ## Organisation depuis 14 h 40
@@ -30,7 +33,7 @@
 | 28/11 17:02 — `f3b` déposé, **public 0,191** (NDCG 0,231 / rappel 0,162) ; Double track à 0,199 | | | | |
 | 28/11 18:02 — **à déposer à l'ouverture** | `2026-11-28_f5a_rerank_v5.csv` : run `f5a` = `lgb_lr_v5` (57 features = v4 [v3 + score/rang du générateur `prefix` de Devin] + `dc/feats5.py` : quasi-doublons, transitions normalisées, cosinus avec les 3 derniers visibles ; 290 itérations) ; « titre seul » = référence. | `dev` : **0,1919** ; contre `f3b` (soumis, rejoué) Δ +0,0038 [+0,0031 ; +0,0045] ; `dev_uniform` +0,0041. **`holdout`** (ouverture n° 4, `f5a` contre `f3b`) : 0,1972 contre 0,1921, Δ +0,0051 [+0,0044 ; +0,0059] ✔. Écarté : `f5b` (v5×2 + v3 + v2h) +0,0025 seulement. | | Validé. Public attendu ≈ 0,195. |
 | 28/11 18:04 — `f5a` déposé, **public 0,195** (NDCG 0,237 / rappel 0,166), 2ᵉ derrière Double track 0,199 ; public − `dev` = +0,003, constant depuis `f1` | | | | |
-| 28/11 19:04 — **à déposer à l'ouverture** | `2026-11-28_f6b_blend_v6.csv` : run `f6b` = moyenne des rangs `lgb_lr_v6` (77 features = v5 + 20 features d'alignement de préfixe de Devin, `dc/pairfeats_prefix.py` ; 20 889 requêtes, 230 itérations) + `lgb_lr_v5` ; « titre seul » = référence. | `dev` : **0,1933** ; contre `f5a` (soumis, rejoué) Δ +0,0014 [+0,0012 ; +0,0017] ; `dev_uniform` +0,0011. **`holdout`** (ouverture n° 5) : 0,1983 contre 0,1972, Δ +0,0010 [+0,0008 ; +0,0013] ✔. | | Validé. Public attendu ≈ 0,196–0,197. |
+| 28/11 19:04 — **à déposer à l'ouverture** | 2026-11-28_f8b_blend_v8.csv : run 8b = moyenne des rangs lgb_lr_v8 ×2 (84 features = v6 + co-occurrences morceau-à-morceau dc/feats8.py) + lgb_lr_v6 + lgb_lr_v5 ; « titre seul » = référence. Remplace 6b (v6 + v5 ; dev 0,1933, holdout ouverture n° 5 : +0,0010), prêt mais jamais soumis. | dev : **0,1944** ; contre 5a (soumis, rejoué) Δ +0,0025 [+0,0021 ; +0,0028] ; dev_uniform +0,0025. **holdout** (ouverture n° 6) : 0,1993 contre 0,1972, Δ +0,0021 [+0,0017 ; +0,0024] ✔. | | Validé. Public attendu ≈ 0,197–0,198. |
 
 ## Référence à battre (règle 1)
 

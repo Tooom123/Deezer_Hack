@@ -224,6 +224,7 @@ def run_generator(name, make_worker, sets=None, procs=6, chunk=200):
     Workers are forked after make_worker ran, so whatever it builds is shared copy-on-write.
     """
     global _FN
+    procs = int(os.environ.get("DC_PROCS", procs))
     sets = list(sets or ALL_SETS)
     out_dir = CANDS / name
     out_dir.mkdir(parents=True, exist_ok=True)
