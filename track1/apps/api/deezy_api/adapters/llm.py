@@ -73,9 +73,13 @@ class AnthropicLLM:
         except anthropic.RateLimitError as exc:
             raise LLMError("quota Anthropic atteint") from exc
         except anthropic.APIStatusError as exc:
-            raise LLMError(f"API Anthropic HTTP {exc.status_code}") from exc
+            detail = str(getattr(exc, "message", "") or "")
+            hint = " : crédit insuffisant" if "credit balance" in detail.lower() else ""
+            raise LLMError(f"API Anthropic HTTP {exc.status_code}{hint}") from exc
         except (anthropic.APIConnectionError, anthropic.APITimeoutError) as exc:
             raise LLMError("API Anthropic injoignable") from exc
+        except TypeError as exc:  # aucune clé ni profil : le SDK refuse avant l'appel
+            raise LLMError("clé Anthropic absente") from exc
 
         if response.stop_reason == "refusal":
             raise LLMError("requête refusée par le modèle")

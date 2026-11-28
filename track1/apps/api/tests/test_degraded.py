@@ -141,3 +141,15 @@ async def test_llm_down_command_ignored_cleanly() -> None:
     )  # ne lève pas
     await party.dispatch(None, "intent.text", P.IntentText(text="lance un blind test"))  # regex OK
     assert "blindtest.start" in published
+
+
+@pytest.mark.asyncio
+async def test_llm_without_credentials_is_clean_error() -> None:
+    class NoAuthClient:
+        class messages:
+            @staticmethod
+            async def create(**_: Any) -> Any:
+                raise TypeError("Could not resolve authentication method")
+
+    with pytest.raises(LLMError, match="absente"):
+        await AnthropicLLM("", "m", client=NoAuthClient()).complete_json({}, "x")
