@@ -14,11 +14,13 @@
 | 14:42 | `lgb_lr_v1` (lambdarank, 30 features, top 500 `knn_ref`) | `ref_v0` | +0,0158 [+0,0148 ; +0,0167] | +0,0170 | gain réel ; « titre seul » −0,001 → on y garde la référence (`f1`) |
 | 15:00 | `lgb_bin_v1` (objectif `binary`, mêmes features) | `lgb_lr_v1` | −0,0014 [−0,0019 ; −0,0008] | −0,0012 | perte réelle : on garde `lambdarank` |
 | 15:10 | `lgb_lr_v1b` (tout `rr_train` : 25 637 requêtes d'entraînement au lieu de 14 267) | `lgb_lr_v1` | +0,0006 [+0,0003 ; +0,0010] | +0,0007 | petit gain réel |
+| 15:20 | `lgb_lr_v2` (features v2 : + 9 colonnes) | `lgb_lr_v1b` | +0,0018 [+0,0014 ; +0,0022] | +0,0021 | gain réel → finaliste `f2` |
 
 ## Organisation depuis 14 h 40
 
 - Code poussé sur `origin/data-challenge` (accord donné le 28/11 vers 14 h 35). Quatre sessions Devin en mode Ultra codent les chantiers (transitions, titre, FAISS + préfixes, re-ranker v2) sur des **données synthétiques** (`dc/synth.py`) : aucune donnée Deezer ne quitte le portable (choix de l'équipe). Brief commun : `prompts/devin_brief.md`. Chaque session ouvre une PR vers `data-challenge` ; l'orchestrateur relit, fusionne, lance sur les vraies données et renote.
 - GPU : aucun disponible. Portable AMD RX 6500M (pas de CUDA) ; la clé AWS `murmell-gpu-compute` n'a ni `ec2:RunInstances` ni `ec2:StartInstances` (vérifié à blanc, toutes régions et types testés) ; VM Devin sans GPU.
+| 28/11 16:00 — **à déposer à l'ouverture** | `2026-11-28_f2_rerank_v2.csv` : run `f2` = re-ranker LightGBM `lambdarank` v2 (`data/models/lgb_lr_v2.txt`, 39 features = v1 + `dc/feats2.py` : transitions depuis les derniers visibles, position habituelle, masse d'artiste et d'album ; 25 637 requêtes de `rr_train`, 222 itérations) ; « titre seul » = référence. Commit `cf8095f`. | `dev` : **0,1861** (NDCG 0,2277 / rappel 0,1574) ; contre `f1` (meilleure soumission, rejouée) Δ +0,0025 [+0,0020 ; +0,0029]. `dev_uniform` Δ +0,0028 [+0,0023 ; +0,0033]. **`holdout`** (ouverture n° 2, `f2` contre `f1`) : 0,1906 contre 0,1879, Δ +0,0027 [+0,0023 ; +0,0032], même signe ✔. Tous les scénarios ≥ 0. | | Validé par `validate_submission.py`. Public attendu ≈ 0,188 à 0,189. |
 
 ## Référence à battre (règle 1)
 
