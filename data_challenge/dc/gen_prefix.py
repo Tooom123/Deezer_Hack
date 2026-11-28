@@ -14,6 +14,10 @@ Scores are NOT rescaled per query: an identical prefix of 10 tracks gives its fo
 a 3-in-10 overlap about 0.3^alpha, so the absolute score says how strong the match was.
 
 `title+25rand` (visible tracks = random draw, no order): bo = bp = 0, pd = 0, back = 1 -> pure superset matching.
+Default back = 0 for the ordered scenarios (followers only): weaker alone than back = 0.3 but it adds more to the
+neighbourhood (dev, 2,000 queries: ceiling of knn_ref@500 + prefix@500 +0.021 against +0.018).
+Grid worth a full-size sweep: back in {0, 0.1, 0.3}, pd in {0.5, 1}, alpha in {2, 4}
+  (e.g. --set back=0.3 --set title+25rand.back=1 ; a global `k=v` also hits title+25rand, so restore it after).
 No track x track matrix, no base.M(): base.seq / base.indptr / base.inv() (memmaps) + per-worker scratch
 (two arrays over the tids, six small ones over the base rows: about 90 MB per worker).
 
@@ -31,7 +35,7 @@ from dc.common import SCEN, SCEN_NAMES, TOPN, log, run_generator
 
 EMPTY = (np.zeros(0, np.int32), np.zeros(0, np.float32))
 
-PREFIX = dict(alpha=4.0, rho=0.4, a=0.25, bo=1.0, bp=1.0, K=2000, pd=0.5, back=0.3, cap=100000, minm=1)
+PREFIX = dict(alpha=4.0, rho=0.4, a=0.25, bo=1.0, bp=1.0, K=2000, pd=0.5, back=0.0, cap=100000, minm=1)
 RANDOM = dict(PREFIX, bo=0.0, bp=0.0, pd=0.0, back=1.0)
 CONFIG = {name: dict(RANDOM if rand else PREFIX) for name, _, _, rand, _ in SCEN}
 CONFIG["control"] = dict(PREFIX)
@@ -77,10 +81,8 @@ def _match(seeds, sw, iptr, irow, ipos, cap, wsum, cnt, nord, ali, last, prev, r
 
 
 @njit(cache=True, nogil=True)
-def _score(nr, rtouched, wsum, cnt, nord, ali, last, wtot, n, alpha, bo, bp, minm, K, rownorm, seq, indptr,
-           decf, back, acc, touched):
-    """Row weights, top-K rows, then the tracks of those rows into acc; returns the number of touched tids."""
-    sims = np.empty(nr, np.float32)
+def _weights(nr, rtouched, wsum, cnt, nord, ali, wtot, n, alpha, bo, bp, minm, rownorm, sims, cnts):
+    """Weight (sims) and number of matched visible tracks (cnts) of every touched row; resets cnt; returns the max weight."""
     mx = 0.0
     for x in range(nr):
         r = rtouched[x]
@@ -91,9 +93,20 @@ def _score(nr, rtouched, wsum, cnt, nord, ali, last, wtot, n, alpha, bo, bp, min
                 w *= 1.0 + bo * nord[r] / (n - 1)
             w *= 1.0 + bp * ali[r] / n
         sims[x] = w
+        cnts[x] = cnt[r]
         cnt[r] = 0                                         # reset the row scratch
         if w > mx:
             mx = w
+    return mx
+
+
+@njit(cache=True, nogil=True)
+def _score(nr, rtouched, wsum, cnt, nord, ali, last, wtot, n, alpha, bo, bp, minm, K, rownorm, seq, indptr,
+           decf, back, acc, touched):
+    """Row weights, top-K rows, then the tracks of those rows into acc; returns the number of touched tids."""
+    sims = np.empty(nr, np.float32)
+    cnts = np.empty(nr, np.int16)
+    mx = _weights(nr, rtouched, wsum, cnt, nord, ali, wtot, n, alpha, bo, bp, minm, rownorm, sims, cnts)
     if mx <= 0.0:
         return 0
     thr = 0.0

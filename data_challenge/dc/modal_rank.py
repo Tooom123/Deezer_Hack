@@ -33,10 +33,33 @@ def groups(ptr, label, q0, q1):
     return ptr[q0] + np.where(rows)[0], cnt[has]
 
 
+def load_matrix(ver, s, extra=()):
+    """Feature matrix of a set: the single .X.npy when present, else its chunked column blocks (dc.modal_push);
+    `extra` blocks (ver, c0, c1) are appended on the right."""
+    import glob
+    import os
+
+    import numpy as np
+
+    def block(v, tag):
+        parts = sorted(glob.glob(f"/vol/feats/{v}/{s}.{tag}/part_*.npz"))
+        return np.concatenate([np.load(p)["x"] for p in parts])
+    f = f"/vol/feats/{ver}/{s}.X.npy"
+    if os.path.exists(f):
+        X = np.load(f)
+    else:
+        tags = sorted(os.path.basename(d).split(".")[-1] for d in glob.glob(f"/vol/feats/{ver}/{s}.c*-*"))
+        X = np.concatenate([block(ver, t) for t in tags], axis=1)
+    for v, c0, c1 in extra:
+        X = np.concatenate([X, block(v, f"c{c0}-{c1}")], axis=1)
+    return X
+
+
 def train_and_predict(name, kind, ver, n_train, n_valid, seed, params):
     import numpy as np
     t0 = time.time()
-    X = np.load(f"/vol/feats/{ver}/rr_train.X.npy", mmap_mode="r")
+    extra = [tuple(e) for e in params.pop("extra", [])]
+    X = load_matrix(ver, "rr_train", extra)
     k = np.load(f"/vol/feats/{ver}/rr_train.keys.npz")
     ptr, label = k["ptr"], k["label"]
     nq = len(ptr) - 1
@@ -84,7 +107,7 @@ def train_and_predict(name, kind, ver, n_train, n_valid, seed, params):
     import os
     os.makedirs(f"/vol/preds/{name}", exist_ok=True)
     for s in SETS:
-        A = np.load(f"/vol/feats/{ver}/{s}.X.npy", mmap_mode="r")
+        A = load_matrix(ver, s, extra)
         out = np.concatenate([predict(np.asarray(A[i:i + 2_000_000])) for i in range(0, len(A), 2_000_000)]).astype(np.float32)
         np.save(f"/vol/preds/{name}/{s}.npy", out)
     info["total_seconds"] = round(time.time() - t0)
