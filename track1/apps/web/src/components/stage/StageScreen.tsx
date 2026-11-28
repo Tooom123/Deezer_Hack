@@ -1,0 +1,331 @@
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import { QRCodeSVG } from "qrcode.react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
+import { ConnectionGate, LiveBadge } from "@/components/ui/ConnectionState";
+import { PartyCurve } from "@/components/ui/PartyCurve";
+import { Signature } from "@/components/ui/primitives";
+import { joinUrl } from "@/lib/joinUrl";
+import { useConnection } from "@/lib/useConnection";
+import { usePartyStore } from "@/store/party";
+import { useStagePlayer } from "@/lib/audio/useStagePlayer";
+import { useStageVoice } from "@/lib/voice/tts";
+import { useWakeWord } from "@/lib/voice/wakeWord";
+import { NowPlaying } from "./NowPlaying";
+import { BlindtestOverlay } from "./BlindtestOverlay";
+import { BonusOverlays } from "./BonusOverlays";
+import { Stage2D } from "./Stage2D";
+import { useReducedMotion } from "@/lib/useReducedMotion";
+
+// Le canevas 3D est chargé à la demande (pas de rendu serveur, bundle séparé).
+const Stage3D = dynamic(() => import("./Stage3D"), { ssr: false, loading: () => null });
+
+export function StageScreen({ code }: { code: string }) {
+  useConnection(code, "stage");
+  const audio = useStagePlayer();
+  useStageVoice(audio.unlocked);
+  return (
+    <ConnectionGate code={code}>
+      <Stage code={code} />
+      <SoundGate unlocked={audio.unlocked} unlock={audio.unlock} error={audio.error} />
+    </ConnectionGate>
+  );
+}
+
+/** Les navigateurs exigent un geste avant de jouer du son : un clic n'importe où suffit. */
+function SoundGate({
+  unlocked,
+  unlock,
+  error,
+}: {
+  unlocked: boolean;
+  unlock: () => Promise<void>;
+  error: string | null;
+}) {
+  useEffect(() => {
+    if (unlocked) return;
+    const go = () => void unlock();
+    window.addEventListener("pointerdown", go, { once: true });
+    window.addEventListener("keydown", go, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", go);
+      window.removeEventListener("keydown", go);
+    };
+  }, [unlocked, unlock]);
+  if (unlocked && !error) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[3vh] z-40 flex justify-center px-4">
+      {!unlocked ? (
+        <button
+          type="button"
+          onClick={() => void unlock()}
+          className="pointer-events-auto flex min-h-[48px] items-center gap-3 rounded-full bg-white px-6 py-2.5 font-display text-sm font-extrabold text-black shadow-[0_0_0_8px_rgba(162,56,255,0.35)] md:h-[6.5vh] md:px-[2.2vw] md:text-[2.3vh]"
+        >
+          <span
+            aria-hidden
+            className="beat-oval inline-block h-5 w-2.5 bg-purple md:h-[3vh] md:w-[1.5vh]"
+          />
+          Toucher pour lancer le son
+        </button>
+      ) : (
+        <p
+          role="status"
+          className="rounded-full bg-orange px-6 py-2 text-sm font-bold text-black md:text-[2vh]"
+        >
+          Extrait indisponible ({error}) — la soirée continue en silence
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Stage({ code }: { code: string }) {
+  const guests = usePartyStore((s) => s.guests);
+  const tick = usePartyStore((s) => s.tick);
+  const party = usePartyStore((s) => s.party);
+  const blindtest = usePartyStore((s) => s.blindtest);
+  const reduced = useReducedMotion();
+  const inBlindtest = blindtest !== null && blindtest.phase !== "idle";
+  const { url, reachable } = joinUrl(code, party?.publicUrl);
+  const [render, setRender] = useState<"3d" | "2d" | null>(null);
+  const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+  const [wakeOn, setWakeOn] = useState(false);
+  const wakeEnabled = wakeOn && (party?.flags?.wake_word ?? true);
+  const wake = useWakeWord(wakeEnabled);
+
+  useEffect(() => {
+    const forced = new URLSearchParams(window.location.search).get("rendu");
+    if (forced === "2d") setRender("2d");
+    else {
+      import("./Stage3D").then((m) => {
+        if (m.webglAvailable()) setRender("3d");
+        else {
+          setFallbackReason("WebGL indisponible");
+          setRender("2d");
+        }
+      });
+    }
+  }, []);
+
+  const list = useMemo(
+    () => Object.values(guests).filter((g) => g.kind !== "radio" && g.connected),
+    [guests],
+  );
+  const online = useMemo(
+    () => Object.values(guests).filter((g) => g.kind === "radio" && g.connected),
+    [guests],
+  );
+  const u = Math.round(tick?.u ?? 0);
+  const together = u >= 70;
+
+  if (list.length === 0) return <EmptyStage code={code} url={url} reachable={reachable} />;
+
+  return (
+    <main className="theme-night relative h-dvh overflow-hidden bg-black">
+      <LiveBadge />
+      {render === "3d" && (
+        <div className="absolute inset-0">
+          <Stage3D
+            guests={list}
+            online={online}
+            reduced={reduced}
+            onFallback={(r) => {
+              // ?rendu=3d force la 3D (captures, machines lentes assumées)
+              if (new URLSearchParams(window.location.search).get("rendu") === "3d") return;
+              setFallbackReason(r);
+              setRender("2d");
+            }}
+          />
+        </div>
+      )}
+      {/* dégradés de lisibilité des surimpressions */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[34vh] bg-gradient-to-b from-black/80 to-transparent"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[26vh] bg-gradient-to-t from-black/90 to-transparent"
+      />
+      <div className="relative grid h-full w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-[1vh] p-[3vh_3vw]">
+        <header className="flex items-start justify-between">
+          <div>
+            <p className="font-display text-[2.2vh] font-bold uppercase tracking-[0.14em] text-muted">
+              Indice Unisson{" "}
+              {together && (
+                <span className="ml-[0.6vw] rounded-full bg-acid px-[0.8vw] py-[0.2vh] text-black">
+                  à l&apos;unisson
+                </span>
+              )}
+            </p>
+            <p
+              className={`tabular font-display font-extrabold leading-[0.82] transition-colors duration-scene ${together ? "text-acid" : "text-white"}`}
+              style={{ fontSize: "clamp(5rem, 22vh, 18rem)" }}
+              aria-live="off"
+            >
+              {u}
+            </p>
+          </div>
+          {inBlindtest ? (
+            <div className="rounded-full border border-teal/40 bg-black/70 px-4 py-1.5 text-right backdrop-blur-sm">
+              <span className="font-mono text-xs font-bold tracking-[0.2em] text-teal md:text-[1.8vh]">
+                CODE {code}
+              </span>
+            </div>
+          ) : (
+            <JoinCard url={url} code={code} reachable={reachable} big={false} />
+          )}
+        </header>
+
+        <section className="relative min-h-0" aria-label="Les invités">
+          {render === "2d" && <Stage2D guests={list} />}
+          <DjSubtitles reduced={reduced} />
+        </section>
+
+        <footer className="flex items-end justify-between gap-[3vw]">
+          <NowPlaying />
+          <div className="shrink-0 space-y-1 text-right">
+            {wake.supported && (party?.flags?.wake_word ?? true) && (
+              <button
+                type="button"
+                onClick={() => setWakeOn((v) => !v)}
+                className={`mb-1 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[1.6vh] font-bold transition-colors ${
+                  wake.listening ? "bg-teal text-black" : "bg-surface/80 text-teal hover:bg-surface"
+                }`}
+              >
+                <span aria-hidden className="inline-block h-2 w-2 rounded-full bg-current" />
+                {wake.listening ? "« Hé Deezy » actif" : "Activer « Hé Deezy »"}
+              </button>
+            )}
+            <PartyCurve compact />
+            {fallbackReason && (
+              <p className="text-[1.5vh] text-muted">Rendu 2D ({fallbackReason})</p>
+            )}
+            <Signature className="text-[1.8vh]" />
+          </div>
+        </footer>
+      </div>
+      <BlindtestOverlay />
+      <BonusOverlays />
+    </main>
+  );
+}
+
+function EmptyStage({ code, url, reachable }: { code: string; url: string; reachable: boolean }) {
+  return (
+    <main className="theme-night relative grid h-dvh grid-rows-[1fr_auto] overflow-hidden bg-black p-[4vh_4vw]">
+      <LiveBadge />
+      <div className="grid grid-cols-[1.2fr_auto] items-center gap-[5vw]">
+        <div className="warp-in">
+          <p className="font-display text-[2.4vh] font-bold uppercase tracking-[0.14em] text-acid">
+            La soirée est ouverte
+          </p>
+          <h1 className="mt-[2vh] text-[8.5vh] font-extrabold leading-[0.95]">
+            Scannez pour entrer dans la soirée
+          </h1>
+          <p className="mt-[3vh] max-w-[40ch] text-[2.8vh] leading-snug text-muted">
+            Chaque invité crée son Deezy en 20 secondes. La musique démarre dès le premier arrivé.
+          </p>
+          <p className="mt-[5vh] text-[2.2vh] font-semibold uppercase tracking-[0.14em] text-muted">
+            ou tapez le code sur deezy
+          </p>
+          <p className="tabular font-display text-[16vh] font-extrabold leading-none tracking-[0.04em] text-purple">
+            {code}
+          </p>
+        </div>
+        <div className="flex flex-col items-center gap-[2vh]">
+          <div
+            className="rounded-[3vh] bg-white p-[2.4vh]"
+            style={{ width: "min(52vh, 38vw)", height: "min(52vh, 38vw)" }}
+          >
+            <QRCodeSVG
+              value={url}
+              size={720}
+              style={{ width: "100%", height: "100%" }}
+              title={`Rejoindre ${url}`}
+            />
+          </div>
+          <p className="max-w-[38vw] truncate text-[2vh] text-muted">
+            {url.replace(/^https?:\/\//, "")}
+          </p>
+          {!reachable && (
+            <p className="max-w-[38vw] text-center text-[1.9vh] font-semibold text-orange">
+              Adresse locale, injoignable par un téléphone : lancez « make tunnel »
+            </p>
+          )}
+        </div>
+      </div>
+      <footer className="flex justify-end">
+        <Signature className="text-[1.8vh]" />
+      </footer>
+    </main>
+  );
+}
+
+function JoinCard({
+  url,
+  code,
+  reachable,
+  big,
+}: {
+  url: string;
+  code: string;
+  reachable: boolean;
+  big: boolean;
+}) {
+  const size = big ? "min(26vh, 22vw)" : "min(15vh, 12vw)";
+  return (
+    <div className="flex items-center gap-[1.6vw] rounded-beat bg-raised p-[1.6vh]">
+      <div className="rounded-[18px] bg-white p-[1vh]" style={{ width: size, height: size }}>
+        <QRCodeSVG
+          value={url}
+          size={512}
+          style={{ width: "100%", height: "100%" }}
+          title={`Rejoindre ${url}`}
+        />
+      </div>
+      <div className="pr-[1vw]">
+        <p className="text-[1.8vh] font-semibold uppercase tracking-[0.12em] text-muted">Code</p>
+        <p className="tabular font-display text-[6vh] font-extrabold leading-none tracking-[0.06em]">
+          {code}
+        </p>
+        <p className="mt-[0.6vh] max-w-[22vw] truncate text-[1.7vh] text-muted">
+          {url.replace(/^https?:\/\//, "")}
+        </p>
+        {!reachable && (
+          <p className="mt-[0.6vh] max-w-[22vw] text-[1.6vh] font-semibold text-orange">
+            Adresse locale : lancez « make tunnel » pour les téléphones
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Sous-titres du DJ en teal (#96F9F3), lisibles à 4 m. */
+function DjSubtitles({ reduced }: { reduced: boolean }) {
+  const caption = usePartyStore((s) => s.caption);
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none absolute inset-x-0 bottom-[2vh] z-30 flex justify-center px-[4vw]"
+    >
+      <AnimatePresence mode="wait">
+        {caption && (
+          <motion.p
+            key={caption.id}
+            initial={reduced ? false : { opacity: 0, y: 14, scaleY: 1.06 }}
+            animate={{ opacity: 1, y: 0, scaleY: 1 }}
+            exit={reduced ? undefined : { opacity: 0, y: -8 }}
+            transition={{ type: "spring", stiffness: 420, damping: 28 }}
+            className="max-w-[78vw] rounded-full border border-teal/40 bg-black/85 px-[2.4vw] py-[1.2vh] text-center font-display text-[3.4vh] font-extrabold leading-tight text-teal"
+          >
+            {caption.text}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

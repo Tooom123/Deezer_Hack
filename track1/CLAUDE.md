@@ -172,7 +172,7 @@ Deezy est un DJ de soirée vocal. Il mesure en direct à quel point les invités
                  Gradium STT/TTS (wss)   API/SDK Deezer   LLM (routage d'intention, commentaires)
 ```
 
-Stack (base existante : **Deezy**, dossier `deezy/` local, à intégrer) :
+Stack (base de code **Deezy**, intégrée dans `track1/`, détails en §7) :
 - **Backend** : Python 3.11+, FastAPI, `websockets` / `uvicorn`, `numpy`, `scipy`, `librosa`, `rapidfuzz`, client `gradium`, un SDK LLM.
 - **Front** : Next.js / React, courbes en canvas ou Recharts, `qrcode`. HTTPS via `mkcert` ou tunnel (cloudflared).
 - **Audio** : lecture complète via le compte Premium. ⚠️ **À vérifier dans les kits** : le SDK donne-t-il accès au **flux audio brut** (nécessaire pour caler les temps et étirer le tempo) ou seulement à un lecteur (contrôle play/pause/volume) ? Voir F3.
@@ -343,4 +343,69 @@ Garder une **session enregistrée rejouable** (mode `--replay session.jsonl`) su
 - [ ] Création de playlist via l'API ou le SDK (pour le replay) ?
 - [ ] Quotas et clé Gradium : 3 à 6 flux STT simultanés + TTS ?
 - [ ] **Critères du jury de la piste 1** (innovation, usage de Gradium, faisabilité, pitch ?) et durée de la démo : à demander aux organisateurs.
-- [ ] Base de code Deezy (dossier `deezy/` local, non versionné) : quels modules reprendre ? (Nom final tranché : **Deezy**.)
+- [x] Base de code Deezy intégrée dans `track1/` (nom final : **Deezy**). Voir §7.
+- [ ] Brancher les vrais adaptateurs : `TTS=gradium`, `STT=gradium`, `LLM=anthropic`, `PLAYER=sdk` (aujourd'hui factices ou squelettes, cf. `docs/INTEGRATIONS.md`).
+- [ ] Retirer ou masquer ce qui touche au pouls (`HR=ble`, couleur orange « pouls ») : pas de capteur.
+
+---
+
+## 7. Code Deezy : commandes, architecture, conventions
+
+> Repris du CLAUDE.md du dépôt d'origine de Deezy (commit `d04fcd2`). En cas de conflit avec les sections 1 à 6 (périmètre, capteurs, voix), **les sections 1 à 6 gagnent** : pas de pouls (pas de capteur), bouton « parler au DJ » en mode principal, « Hé Deezy » en bonus. Les commandes se lancent depuis `track1/`.
+
+**Deezy** est un DJ de soirée vocal « imaginé pour Deezer » : il mesure à quel point les invités bougent ensemble (indice **Unisson** : mouvement, pouls, voix), choisit la suite avec les goûts de tous, se pilote en disant « Hé Deezy », et donne à chaque invité un **Deezy** (avatar 3D procédural) qui danse sur la Scène.
+Cahier des charges complet : [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md). Direction artistique : [`docs/DESIGN.md`](docs/DESIGN.md).
+
+### 7.1 Règles du projet (code)
+
+- **Tout tourne sans clé API.** Chaque intégration externe a un adaptateur factice réaliste + un adaptateur réel (squelette), choisi par `.env` (`CATALOG, PLAYER, TTS, STT, LLM, HR, MOTION`). L'API publique Deezer est réelle (cache disque + fixtures hors ligne).
+- **N'invente pas une API externe** : `NotImplementedError` qui cite la doc + note dans `docs/INTEGRATIONS.md`.
+- **Pas de lorem ipsum ni de « TODO » à l'écran.** Le mode factice n'est signalé que dans la Console.
+- Ne jamais prétendre que le cœur se cale sur le tempo : on mesure la **synchronie entre invités**.
+- Logo Deezer interdit (ni utilisé, ni redessiné, ni évoqué — pas de rangée d'ovals en cœur). Signature : « Deezy — imaginé pour Deezer ».
+- UI : invoquer le skill `art-direct-frontend` avant tout nouvel écran ; critique en navigateur (390/1440, Scène à 1920).
+- Code et identifiants en anglais ; UI, répliques du DJ, docs et commits en français.
+
+### 7.2 Commandes (depuis `track1/`, Linux, WSL ou macOS)
+
+```bash
+make install        # uv sync + pnpm install
+make dev            # API :8000 + Next :3000 + proxy unique :8080 → ouvrir http://localhost:8080
+make test           # pytest + vitest       |  make e2e   # Playwright de bout en bout
+make lint           # ruff + mypy + eslint + tsc + prettier  |  make fmt
+make gen-protocol   # Pydantic → packages/protocol/schema.json → apps/web/src/protocol/messages.ts
+make precompute     # catalogue Deezer + analyse librosa → data/cache/
+make tunnel         # URL HTTPS publique (cloudflared) affichée dans le QR de la Scène
+```
+
+Depuis Windows (Git Bash) : `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu --cd /home/wass/deezy -- bash -l -s <<'EOF' … EOF` (pnpm est dans `~/.local/bin`). Python 3.12 via uv (`apps/api/.python-version`).
+Captures de dev : `node apps/web/scripts/shot.mjs <url> <png> [largeur] [hauteur] [attente]`.
+
+### 7.3 Architecture du code
+
+```
+apps/api/deezy_api/   FastAPI + WebSocket. protocol.py = source de vérité des messages.
+  party.py            une soirée : clients, invités, dispatch des messages, tick 4 Hz
+  services/*.py       un module par service ; chacun expose attach(party) branché par services/wiring.py
+  adapters/*.py       catalogue, TTS, STT, LLM (factice + réel)
+apps/web/src/
+  app/                routes : / · /stage/[code] · /join/[code] · /console/[code] · /radio/[code] · /replay/[id] · /deezy
+  design/tokens.ts    tokens uniques (→ app/tokens.css via `pnpm gen:tokens`, et import direct en 3D)
+  lib/                ws.ts (connexion + synchro horloge), clock.ts, beatclock.ts, api.ts
+  store/party.ts      état temps réel (Zustand) alimenté par la connexion
+  protocol/messages.ts  GÉNÉRÉ — ne pas modifier
+scripts/edge-proxy.mjs  proxy unique /api,/ws → :8000, reste → :3000
+```
+
+- Enveloppe WS : `{v:1, type, ts, data}` en camelCase ; validée par Pydantic côté back, garde de type générée côté front.
+- Horodatage métier en **temps serveur** (synchro NTP : 8 pings, médiane des 4 meilleurs RTT, toutes les 30 s).
+- Vrais téléphones, invités simulés et sessions rejouées passent tous par `Party.dispatch` (même chemin d'ingestion).
+- Les hooks de tick s'exécutent dans l'ordre d'attache : signal → indice → décrochage → ambiance → courbe.
+
+### 7.4 Conventions
+
+- Python : typage strict (mypy), ruff (lint + format), structlog. Tests dans `apps/api/tests` avec signaux synthétiques.
+- TS : strict + `noUncheckedIndexedAccess`, ESLint, Prettier. Tests unitaires `*.test.ts` (vitest).
+- Après toute modif de `protocol.py` : `make gen-protocol`. Après toute modif de `tokens.ts` : `pnpm --filter web gen:tokens`.
+- Couleurs : chaque couleur désigne une chose (violet = Unisson, acid = le temps / mouvement, orange = pouls / décrochage, teal = voix / DJ). Secondaires ≤ 30 % de surface.
+- Jalons (MASTER_PROMPT §13) : tests verts + lint propre + commit en français par jalon.

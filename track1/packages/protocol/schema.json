@@ -1,0 +1,2579 @@
+{
+  "version": 1,
+  "$defs": {
+    "AdapterInfo": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "impl": {
+          "title": "Impl",
+          "type": "string"
+        },
+        "mock": {
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "ready": {
+          "default": true,
+          "title": "Ready",
+          "type": "boolean"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "impl",
+        "mock"
+      ],
+      "title": "AdapterInfo",
+      "type": "object"
+    },
+    "ArtistRef": {
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "picture": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Picture"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ArtistRef",
+      "type": "object"
+    },
+    "BlindtestState": {
+      "properties": {
+        "phase": {
+          "default": "idle",
+          "enum": [
+            "intro",
+            "listening",
+            "answering",
+            "reveal",
+            "final",
+            "idle"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "round": {
+          "default": 0,
+          "title": "Round",
+          "type": "integer"
+        },
+        "totalRounds": {
+          "default": 5,
+          "title": "Totalrounds",
+          "type": "integer"
+        },
+        "roundType": {
+          "default": "classique",
+          "enum": [
+            "classique",
+            "intro_eclair",
+            "a_qui",
+            "annee",
+            "duel",
+            "fredonne"
+          ],
+          "title": "Roundtype",
+          "type": "string"
+        },
+        "roundLabel": {
+          "default": "",
+          "title": "Roundlabel",
+          "type": "string"
+        },
+        "question": {
+          "default": "",
+          "title": "Question",
+          "type": "string"
+        },
+        "clipSeconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clipseconds"
+        },
+        "deadlineTs": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deadlinets"
+        },
+        "scores": {
+          "items": {
+            "$ref": "#/$defs/ScoreLine"
+          },
+          "title": "Scores",
+          "type": "array"
+        },
+        "eligible": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eligible"
+        },
+        "speaking": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Speaking",
+          "type": "array"
+        },
+        "winnerId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Winnerid"
+        },
+        "reveal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reveal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lastWrong": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lastwrong"
+        }
+      },
+      "title": "BlindtestState",
+      "type": "object"
+    },
+    "ClockPing": {
+      "properties": {
+        "t0": {
+          "title": "T0",
+          "type": "number"
+        }
+      },
+      "required": [
+        "t0"
+      ],
+      "title": "ClockPing",
+      "type": "object"
+    },
+    "ClockPong": {
+      "properties": {
+        "t0": {
+          "title": "T0",
+          "type": "number"
+        },
+        "t1": {
+          "title": "T1",
+          "type": "number"
+        },
+        "t2": {
+          "title": "T2",
+          "type": "number"
+        }
+      },
+      "required": [
+        "t0",
+        "t1",
+        "t2"
+      ],
+      "title": "ClockPong",
+      "type": "object"
+    },
+    "ConsoleCommand": {
+      "properties": {
+        "cmd": {
+          "enum": [
+            "sim.add",
+            "sim.remove",
+            "sim.clear",
+            "sim.params",
+            "scenario.run",
+            "scenario.stop",
+            "flag.set",
+            "mode.force",
+            "ambiance.force",
+            "track.force",
+            "track.skip",
+            "blindtest.start",
+            "blindtest.stop",
+            "statues.start",
+            "statues.stop",
+            "record.start",
+            "record.stop",
+            "session.replay",
+            "lang.set",
+            "replay.build",
+            "dj.say",
+            "guest.kick"
+          ],
+          "title": "Cmd",
+          "type": "string"
+        },
+        "args": {
+          "additionalProperties": true,
+          "title": "Args",
+          "type": "object"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "title": "ConsoleCommand",
+      "type": "object"
+    },
+    "ConsoleLog": {
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/LogEntry"
+          },
+          "title": "Entries",
+          "type": "array"
+        }
+      },
+      "required": [
+        "entries"
+      ],
+      "title": "ConsoleLog",
+      "type": "object"
+    },
+    "CurvePoint": {
+      "properties": {
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "target": {
+          "title": "Target",
+          "type": "number"
+        },
+        "u": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "U"
+        },
+        "phase": {
+          "default": "echauffement",
+          "enum": [
+            "echauffement",
+            "montee",
+            "pic",
+            "redescente"
+          ],
+          "title": "Phase",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "target"
+      ],
+      "title": "CurvePoint",
+      "type": "object"
+    },
+    "DedicationInfo": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "fromId": {
+          "title": "Fromid",
+          "type": "string"
+        },
+        "fromName": {
+          "title": "Fromname",
+          "type": "string"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "status": {
+          "default": "queued",
+          "enum": [
+            "queued",
+            "playing",
+            "done"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "fromId",
+        "fromName",
+        "to",
+        "message"
+      ],
+      "title": "DedicationInfo",
+      "type": "object"
+    },
+    "DedicationSubmit": {
+      "properties": {
+        "to": {
+          "title": "To",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "message"
+      ],
+      "title": "DedicationSubmit",
+      "type": "object"
+    },
+    "DeezyDNA": {
+      "properties": {
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "shape": {
+          "default": "bulle",
+          "enum": [
+            "bulle",
+            "haricot",
+            "goutte"
+          ],
+          "title": "Shape",
+          "type": "string"
+        },
+        "primary": {
+          "default": "#A238FF",
+          "title": "Primary",
+          "type": "string"
+        },
+        "palette": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Palette",
+          "type": "array"
+        },
+        "genres": {
+          "description": "familles de genres → palette (tokens)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Genres",
+          "type": "array"
+        },
+        "roundness": {
+          "default": 0.7,
+          "title": "Roundness",
+          "type": "number"
+        },
+        "height": {
+          "default": 1.0,
+          "title": "Height",
+          "type": "number"
+        },
+        "bounce": {
+          "default": 0.6,
+          "title": "Bounce",
+          "type": "number"
+        },
+        "moves": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Moves",
+          "type": "object"
+        },
+        "eye": {
+          "default": "rond",
+          "enum": [
+            "rond",
+            "amande",
+            "endormi"
+          ],
+          "title": "Eye",
+          "type": "string"
+        },
+        "accessories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Accessories",
+          "type": "array"
+        },
+        "level": {
+          "default": 1,
+          "title": "Level",
+          "type": "integer"
+        },
+        "xp": {
+          "default": 0,
+          "title": "Xp",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seed"
+      ],
+      "title": "DeezyDNA",
+      "type": "object"
+    },
+    "DeezyUpdate": {
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "shape": {
+          "anyOf": [
+            {
+              "enum": [
+                "bulle",
+                "haricot",
+                "goutte"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shape"
+        },
+        "primary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary"
+        },
+        "deezyId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deezyid"
+        }
+      },
+      "title": "DeezyUpdate",
+      "type": "object"
+    },
+    "DjCaption": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "untilTs": {
+          "title": "Untilts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "untilTs"
+      ],
+      "title": "DjCaption",
+      "type": "object"
+    },
+    "DjSay": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "lang": {
+          "default": "fr",
+          "enum": [
+            "fr",
+            "pt"
+          ],
+          "title": "Lang",
+          "type": "string"
+        },
+        "event": {
+          "title": "Event",
+          "type": "string"
+        },
+        "durationMs": {
+          "title": "Durationms",
+          "type": "integer"
+        },
+        "priority": {
+          "default": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "audioUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audiourl"
+        },
+        "tts": {
+          "$ref": "#/$defs/TtsInstruction"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "event",
+        "durationMs"
+      ],
+      "title": "DjSay",
+      "type": "object"
+    },
+    "DropoutAlert": {
+      "properties": {
+        "guestId": {
+          "title": "Guestid",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "active": {
+          "title": "Active",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "guestId",
+        "name",
+        "active"
+      ],
+      "title": "DropoutAlert",
+      "type": "object"
+    },
+    "ErrorMsg": {
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorMsg",
+      "type": "object"
+    },
+    "FlagsUpdate": {
+      "properties": {
+        "flags": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "title": "Flags",
+          "type": "object"
+        }
+      },
+      "required": [
+        "flags"
+      ],
+      "title": "FlagsUpdate",
+      "type": "object"
+    },
+    "GameAnswer": {
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        },
+        "vadStartTs": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vadstartts"
+        }
+      },
+      "required": [
+        "text",
+        "ts"
+      ],
+      "title": "GameAnswer",
+      "type": "object"
+    },
+    "GameBlindtest": {
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/BlindtestState"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "GameBlindtest",
+      "type": "object"
+    },
+    "GameBuzz": {
+      "properties": {
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ts"
+      ],
+      "title": "GameBuzz",
+      "type": "object"
+    },
+    "GameDedication": {
+      "properties": {
+        "dedication": {
+          "$ref": "#/$defs/DedicationInfo"
+        }
+      },
+      "required": [
+        "dedication"
+      ],
+      "title": "GameDedication",
+      "type": "object"
+    },
+    "GameStatues": {
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/StatuesState"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "GameStatues",
+      "type": "object"
+    },
+    "GameVeto": {
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/VetoState"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "GameVeto",
+      "type": "object"
+    },
+    "GuestJoined": {
+      "properties": {
+        "guest": {
+          "$ref": "#/$defs/GuestPublic"
+        }
+      },
+      "required": [
+        "guest"
+      ],
+      "title": "GuestJoined",
+      "type": "object"
+    },
+    "GuestLeft": {
+      "properties": {
+        "guestId": {
+          "title": "Guestid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "guestId"
+      ],
+      "title": "GuestLeft",
+      "type": "object"
+    },
+    "GuestPublic": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "default": "real",
+          "enum": [
+            "real",
+            "sim",
+            "radio",
+            "replay"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "deezyId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deezyid"
+        },
+        "deezy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeezyDNA"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "liked": {
+          "items": {
+            "$ref": "#/$defs/ArtistRef"
+          },
+          "title": "Liked",
+          "type": "array"
+        },
+        "hated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtistRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "connected": {
+          "default": true,
+          "title": "Connected",
+          "type": "boolean"
+        },
+        "onboarded": {
+          "default": false,
+          "title": "Onboarded",
+          "type": "boolean"
+        },
+        "sensors": {
+          "$ref": "#/$defs/SensorState"
+        },
+        "joinedAt": {
+          "default": 0,
+          "title": "Joinedat",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "GuestPublic",
+      "type": "object"
+    },
+    "GuestSelf": {
+      "properties": {
+        "guestId": {
+          "title": "Guestid",
+          "type": "string"
+        },
+        "jokers": {
+          "default": 2,
+          "title": "Jokers",
+          "type": "integer"
+        },
+        "score": {
+          "default": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "prompt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt"
+        },
+        "canAnswer": {
+          "default": false,
+          "title": "Cananswer",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "guestId"
+      ],
+      "title": "GuestSelf",
+      "type": "object"
+    },
+    "GuestTick": {
+      "properties": {
+        "u": {
+          "default": 0.0,
+          "title": "U",
+          "type": "number"
+        },
+        "energy": {
+          "default": 0.0,
+          "title": "Energy",
+          "type": "number"
+        },
+        "sync": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sync"
+        },
+        "plv": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Plv"
+        },
+        "bpm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bpm"
+        },
+        "dropped": {
+          "default": false,
+          "title": "Dropped",
+          "type": "boolean"
+        },
+        "engagement": {
+          "default": 1.0,
+          "title": "Engagement",
+          "type": "number"
+        }
+      },
+      "title": "GuestTick",
+      "type": "object"
+    },
+    "GuestUpdated": {
+      "properties": {
+        "guest": {
+          "$ref": "#/$defs/GuestPublic"
+        }
+      },
+      "required": [
+        "guest"
+      ],
+      "title": "GuestUpdated",
+      "type": "object"
+    },
+    "Hello": {
+      "properties": {
+        "role": {
+          "enum": [
+            "stage",
+            "guest",
+            "console",
+            "radio"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "guestId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Guestid"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "deezyId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deezyid"
+        },
+        "lang": {
+          "anyOf": [
+            {
+              "enum": [
+                "fr",
+                "pt"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lang"
+        },
+        "clientVersion": {
+          "default": "1",
+          "title": "Clientversion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "title": "Hello",
+      "type": "object"
+    },
+    "HelloAck": {
+      "properties": {
+        "clientId": {
+          "title": "Clientid",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "stage",
+            "guest",
+            "console",
+            "radio"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "guestId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Guestid"
+        },
+        "serverTs": {
+          "title": "Serverts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "clientId",
+        "role",
+        "serverTs"
+      ],
+      "title": "HelloAck",
+      "type": "object"
+    },
+    "IntentText": {
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "source": {
+          "default": "text",
+          "enum": [
+            "ptt",
+            "wake",
+            "text",
+            "console"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "ts": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ts"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "IntentText",
+      "type": "object"
+    },
+    "LangChange": {
+      "properties": {
+        "lang": {
+          "enum": [
+            "fr",
+            "pt"
+          ],
+          "title": "Lang",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lang"
+      ],
+      "title": "LangChange",
+      "type": "object"
+    },
+    "LogEntry": {
+      "properties": {
+        "ts": {
+          "title": "Ts",
+          "type": "integer"
+        },
+        "level": {
+          "default": "info",
+          "enum": [
+            "info",
+            "warn",
+            "error"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ts",
+        "kind",
+        "text"
+      ],
+      "title": "LogEntry",
+      "type": "object"
+    },
+    "ModeChange": {
+      "properties": {
+        "mode": {
+          "enum": [
+            "party",
+            "blindtest",
+            "statues"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "ambiance": {
+          "enum": [
+            "apero",
+            "piste"
+          ],
+          "title": "Ambiance",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "ambiance"
+      ],
+      "title": "ModeChange",
+      "type": "object"
+    },
+    "PartyInfo": {
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "createdAt": {
+          "title": "Createdat",
+          "type": "integer"
+        },
+        "lang": {
+          "default": "fr",
+          "enum": [
+            "fr",
+            "pt"
+          ],
+          "title": "Lang",
+          "type": "string"
+        },
+        "hostName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hostname"
+        },
+        "publicUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publicurl"
+        },
+        "flags": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "title": "Flags",
+          "type": "object"
+        },
+        "adapters": {
+          "items": {
+            "$ref": "#/$defs/AdapterInfo"
+          },
+          "title": "Adapters",
+          "type": "array"
+        },
+        "demoMode": {
+          "default": true,
+          "title": "Demomode",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "createdAt"
+      ],
+      "title": "PartyInfo",
+      "type": "object"
+    },
+    "PlayerControl": {
+      "properties": {
+        "action": {
+          "enum": [
+            "pause",
+            "resume",
+            "stop",
+            "volume",
+            "clip"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "atServerTs": {
+          "title": "Atserverts",
+          "type": "integer"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "action",
+        "atServerTs"
+      ],
+      "title": "PlayerControl",
+      "type": "object"
+    },
+    "PlayerLoad": {
+      "properties": {
+        "track": {
+          "$ref": "#/$defs/TrackInfo"
+        },
+        "startAtServerTs": {
+          "title": "Startatserverts",
+          "type": "integer"
+        },
+        "fadeMs": {
+          "default": 4000,
+          "title": "Fadems",
+          "type": "integer"
+        },
+        "rate": {
+          "default": 1.0,
+          "title": "Rate",
+          "type": "number"
+        },
+        "offsetMs": {
+          "default": 0,
+          "title": "Offsetms",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "track",
+        "startAtServerTs"
+      ],
+      "title": "PlayerLoad",
+      "type": "object"
+    },
+    "PlayerPlay": {
+      "properties": {
+        "trackId": {
+          "title": "Trackid",
+          "type": "integer"
+        },
+        "startAtServerTs": {
+          "title": "Startatserverts",
+          "type": "integer"
+        },
+        "fadeMs": {
+          "default": 4000,
+          "title": "Fadems",
+          "type": "integer"
+        },
+        "rate": {
+          "default": 1.0,
+          "title": "Rate",
+          "type": "number"
+        },
+        "offsetMs": {
+          "default": 0,
+          "title": "Offsetms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "trackId",
+        "startAtServerTs"
+      ],
+      "title": "PlayerPlay",
+      "type": "object"
+    },
+    "Reaction": {
+      "properties": {
+        "guestId": {
+          "title": "Guestid",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "emoji": {
+          "title": "Emoji",
+          "type": "string"
+        }
+      },
+      "required": [
+        "guestId",
+        "name",
+        "emoji"
+      ],
+      "title": "Reaction",
+      "type": "object"
+    },
+    "ReactionEmoji": {
+      "properties": {
+        "emoji": {
+          "title": "Emoji",
+          "type": "string"
+        }
+      },
+      "required": [
+        "emoji"
+      ],
+      "title": "ReactionEmoji",
+      "type": "object"
+    },
+    "ReplayReady": {
+      "properties": {
+        "replayId": {
+          "title": "Replayid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "replayId"
+      ],
+      "title": "ReplayReady",
+      "type": "object"
+    },
+    "Reveal": {
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "artist": {
+          "title": "Artist",
+          "type": "string"
+        },
+        "cover": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cover"
+        },
+        "year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Year"
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Answer"
+        },
+        "ownerName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ownername"
+        }
+      },
+      "required": [
+        "title",
+        "artist"
+      ],
+      "title": "Reveal",
+      "type": "object"
+    },
+    "ScoreLine": {
+      "properties": {
+        "guestId": {
+          "title": "Guestid",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "score": {
+          "default": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "streak": {
+          "default": 0,
+          "title": "Streak",
+          "type": "integer"
+        },
+        "delta": {
+          "default": 0,
+          "title": "Delta",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "guestId",
+        "name"
+      ],
+      "title": "ScoreLine",
+      "type": "object"
+    },
+    "SensorHr": {
+      "properties": {
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        },
+        "bpm": {
+          "title": "Bpm",
+          "type": "number"
+        },
+        "rr": {
+          "description": "intervalles RR en ms",
+          "items": {
+            "type": "number"
+          },
+          "title": "Rr",
+          "type": "array"
+        },
+        "source": {
+          "default": "ble",
+          "enum": [
+            "ble",
+            "sim"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ts",
+        "bpm"
+      ],
+      "title": "SensorHr",
+      "type": "object"
+    },
+    "SensorMotion": {
+      "properties": {
+        "hz": {
+          "default": 20,
+          "title": "Hz",
+          "type": "integer"
+        },
+        "gravity": {
+          "default": false,
+          "title": "Gravity",
+          "type": "boolean"
+        },
+        "samples": {
+          "description": "[tsServeurMs, x, y, z] en m/s²",
+          "items": {
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Samples",
+          "type": "array"
+        }
+      },
+      "required": [
+        "samples"
+      ],
+      "title": "SensorMotion",
+      "type": "object"
+    },
+    "SensorState": {
+      "properties": {
+        "motion": {
+          "default": false,
+          "title": "Motion",
+          "type": "boolean"
+        },
+        "hr": {
+          "default": false,
+          "title": "Hr",
+          "type": "boolean"
+        },
+        "mic": {
+          "default": false,
+          "title": "Mic",
+          "type": "boolean"
+        },
+        "motionSource": {
+          "default": "none",
+          "enum": [
+            "device",
+            "sim",
+            "none"
+          ],
+          "title": "Motionsource",
+          "type": "string"
+        },
+        "hrSource": {
+          "default": "none",
+          "enum": [
+            "ble",
+            "sim",
+            "none"
+          ],
+          "title": "Hrsource",
+          "type": "string"
+        }
+      },
+      "title": "SensorState",
+      "type": "object"
+    },
+    "SensorStatus": {
+      "properties": {
+        "sensors": {
+          "$ref": "#/$defs/SensorState"
+        }
+      },
+      "required": [
+        "sensors"
+      ],
+      "title": "SensorStatus",
+      "type": "object"
+    },
+    "StageAudio": {
+      "properties": {
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        },
+        "level": {
+          "title": "Level",
+          "type": "number"
+        },
+        "speechRatio": {
+          "title": "Speechratio",
+          "type": "number"
+        },
+        "chorus": {
+          "default": 0.0,
+          "title": "Chorus",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ts",
+        "level",
+        "speechRatio"
+      ],
+      "title": "StageAudio",
+      "type": "object"
+    },
+    "StateSnapshot": {
+      "properties": {
+        "party": {
+          "$ref": "#/$defs/PartyInfo"
+        },
+        "guests": {
+          "items": {
+            "$ref": "#/$defs/GuestPublic"
+          },
+          "title": "Guests",
+          "type": "array"
+        },
+        "mode": {
+          "default": "party",
+          "enum": [
+            "party",
+            "blindtest",
+            "statues"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "ambiance": {
+          "default": "apero",
+          "enum": [
+            "apero",
+            "piste"
+          ],
+          "title": "Ambiance",
+          "type": "string"
+        },
+        "track": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TrackInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "trackStartTs": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trackstartts"
+        },
+        "nextTrack": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TrackInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "queueReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Queuereason"
+        },
+        "blindtest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlindtestState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "statues": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StatuesState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "veto": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VetoState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "curve": {
+          "items": {
+            "$ref": "#/$defs/CurvePoint"
+          },
+          "title": "Curve",
+          "type": "array"
+        },
+        "log": {
+          "items": {
+            "$ref": "#/$defs/LogEntry"
+          },
+          "title": "Log",
+          "type": "array"
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scenario"
+        },
+        "recording": {
+          "default": false,
+          "title": "Recording",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "party",
+        "guests"
+      ],
+      "title": "StateSnapshot",
+      "type": "object"
+    },
+    "StateTick": {
+      "properties": {
+        "ts": {
+          "title": "Ts",
+          "type": "integer"
+        },
+        "u": {
+          "title": "U",
+          "type": "number"
+        },
+        "m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "M"
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H"
+        },
+        "v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "V"
+        },
+        "hWarming": {
+          "default": false,
+          "title": "Hwarming",
+          "type": "boolean"
+        },
+        "perGuest": {
+          "additionalProperties": {
+            "$ref": "#/$defs/GuestTick"
+          },
+          "title": "Perguest",
+          "type": "object"
+        },
+        "mode": {
+          "default": "party",
+          "enum": [
+            "party",
+            "blindtest",
+            "statues"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "ambiance": {
+          "default": "apero",
+          "enum": [
+            "apero",
+            "piste"
+          ],
+          "title": "Ambiance",
+          "type": "string"
+        },
+        "trackId": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trackid"
+        },
+        "positionMs": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Positionms"
+        },
+        "targetEnergy": {
+          "default": 0.5,
+          "title": "Targetenergy",
+          "type": "number"
+        },
+        "curvePhase": {
+          "default": "echauffement",
+          "enum": [
+            "echauffement",
+            "montee",
+            "pic",
+            "redescente"
+          ],
+          "title": "Curvephase",
+          "type": "string"
+        },
+        "volume": {
+          "default": 1.0,
+          "title": "Volume",
+          "type": "number"
+        },
+        "speechRatio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speechratio"
+        },
+        "chorus": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chorus"
+        }
+      },
+      "required": [
+        "ts",
+        "u"
+      ],
+      "title": "StateTick",
+      "type": "object"
+    },
+    "StatuesState": {
+      "properties": {
+        "phase": {
+          "default": "idle",
+          "enum": [
+            "dancing",
+            "frozen",
+            "result",
+            "idle"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "round": {
+          "default": 0,
+          "title": "Round",
+          "type": "integer"
+        },
+        "alive": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Alive",
+          "type": "array"
+        },
+        "out": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Out",
+          "type": "array"
+        },
+        "caught": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Caught",
+          "type": "array"
+        },
+        "winnerId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Winnerid"
+        },
+        "deadlineTs": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deadlinets"
+        }
+      },
+      "title": "StatuesState",
+      "type": "object"
+    },
+    "TasteSubmit": {
+      "properties": {
+        "liked": {
+          "items": {
+            "$ref": "#/$defs/ArtistRef"
+          },
+          "title": "Liked",
+          "type": "array"
+        },
+        "hated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtistRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "liked"
+      ],
+      "title": "TasteSubmit",
+      "type": "object"
+    },
+    "TrackInfo": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "artist": {
+          "title": "Artist",
+          "type": "string"
+        },
+        "artistId": {
+          "title": "Artistid",
+          "type": "integer"
+        },
+        "album": {
+          "default": "",
+          "title": "Album",
+          "type": "string"
+        },
+        "cover": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cover"
+        },
+        "audioUrl": {
+          "description": "URL relative du proxy audio (même origine)",
+          "title": "Audiourl",
+          "type": "string"
+        },
+        "durationMs": {
+          "default": 30000,
+          "title": "Durationms",
+          "type": "integer"
+        },
+        "bpm": {
+          "default": 120.0,
+          "title": "Bpm",
+          "type": "number"
+        },
+        "energy": {
+          "default": 0.5,
+          "title": "Energy",
+          "type": "number"
+        },
+        "releaseYear": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Releaseyear"
+        },
+        "firstBeat": {
+          "default": 0.0,
+          "title": "Firstbeat",
+          "type": "number"
+        },
+        "beatPeriod": {
+          "default": 0.5,
+          "title": "Beatperiod",
+          "type": "number"
+        },
+        "beatTimes": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Beattimes",
+          "type": "array"
+        },
+        "sections": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Sections",
+          "type": "array"
+        },
+        "chorusAt": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chorusat"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "artist",
+        "artistId",
+        "audioUrl"
+      ],
+      "title": "TrackInfo",
+      "type": "object"
+    },
+    "TtsInstruction": {
+      "properties": {
+        "engine": {
+          "default": "browser",
+          "enum": [
+            "browser",
+            "gradium"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "lang": {
+          "default": "fr-FR",
+          "title": "Lang",
+          "type": "string"
+        },
+        "rate": {
+          "default": 1.08,
+          "title": "Rate",
+          "type": "number"
+        },
+        "pitch": {
+          "default": 1.05,
+          "title": "Pitch",
+          "type": "number"
+        },
+        "voiceHint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Voicehint"
+        }
+      },
+      "title": "TtsInstruction",
+      "type": "object"
+    },
+    "VetoState": {
+      "properties": {
+        "votes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Votes",
+          "type": "array"
+        },
+        "needed": {
+          "default": 2,
+          "title": "Needed",
+          "type": "integer"
+        },
+        "trackId": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trackid"
+        }
+      },
+      "title": "VetoState",
+      "type": "object"
+    },
+    "VetoUse": {
+      "properties": {},
+      "title": "VetoUse",
+      "type": "object"
+    },
+    "VoiceAudio": {
+      "properties": {
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        },
+        "sampleRate": {
+          "default": 24000,
+          "title": "Samplerate",
+          "type": "integer"
+        },
+        "pcm": {
+          "description": "PCM 16 bits LE mono, base64",
+          "title": "Pcm",
+          "type": "string"
+        },
+        "final": {
+          "default": false,
+          "title": "Final",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "seq",
+        "pcm"
+      ],
+      "title": "VoiceAudio",
+      "type": "object"
+    },
+    "VoiceVad": {
+      "properties": {
+        "event": {
+          "enum": [
+            "start",
+            "end"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "event",
+        "ts"
+      ],
+      "title": "VoiceVad",
+      "type": "object"
+    }
+  },
+  "client": {
+    "hello": "Hello",
+    "clock.ping": "ClockPing",
+    "sensor.motion": "SensorMotion",
+    "sensor.hr": "SensorHr",
+    "sensor.status": "SensorStatus",
+    "voice.vad": "VoiceVad",
+    "voice.audio": "VoiceAudio",
+    "intent.text": "IntentText",
+    "taste.submit": "TasteSubmit",
+    "deezy.update": "DeezyUpdate",
+    "game.buzz": "GameBuzz",
+    "game.answer": "GameAnswer",
+    "veto.use": "VetoUse",
+    "reaction.emoji": "ReactionEmoji",
+    "dedication.submit": "DedicationSubmit",
+    "stage.audio": "StageAudio",
+    "console.command": "ConsoleCommand"
+  },
+  "server": {
+    "hello.ack": "HelloAck",
+    "clock.pong": "ClockPong",
+    "state.snapshot": "StateSnapshot",
+    "state.tick": "StateTick",
+    "player.load": "PlayerLoad",
+    "player.play": "PlayerPlay",
+    "player.control": "PlayerControl",
+    "dj.say": "DjSay",
+    "dj.caption": "DjCaption",
+    "mode.change": "ModeChange",
+    "game.blindtest": "GameBlindtest",
+    "game.statues": "GameStatues",
+    "game.veto": "GameVeto",
+    "game.dedication": "GameDedication",
+    "guest.joined": "GuestJoined",
+    "guest.updated": "GuestUpdated",
+    "guest.left": "GuestLeft",
+    "guest.self": "GuestSelf",
+    "dropout.alert": "DropoutAlert",
+    "replay.ready": "ReplayReady",
+    "reaction": "Reaction",
+    "console.log": "ConsoleLog",
+    "flags.update": "FlagsUpdate",
+    "lang.change": "LangChange",
+    "error": "ErrorMsg"
+  },
+  "required": {
+    "hello": [
+      "role"
+    ],
+    "clock.ping": [
+      "t0"
+    ],
+    "sensor.motion": [
+      "samples"
+    ],
+    "sensor.hr": [
+      "ts",
+      "bpm"
+    ],
+    "sensor.status": [
+      "sensors"
+    ],
+    "voice.vad": [
+      "event",
+      "ts"
+    ],
+    "voice.audio": [
+      "seq",
+      "pcm"
+    ],
+    "intent.text": [
+      "text"
+    ],
+    "taste.submit": [
+      "liked"
+    ],
+    "deezy.update": [],
+    "game.buzz": [
+      "ts"
+    ],
+    "game.answer": [
+      "text",
+      "ts"
+    ],
+    "veto.use": [],
+    "reaction.emoji": [
+      "emoji"
+    ],
+    "dedication.submit": [
+      "to",
+      "message"
+    ],
+    "stage.audio": [
+      "ts",
+      "level",
+      "speechRatio"
+    ],
+    "console.command": [
+      "cmd"
+    ],
+    "hello.ack": [
+      "clientId",
+      "role",
+      "serverTs"
+    ],
+    "clock.pong": [
+      "t0",
+      "t1",
+      "t2"
+    ],
+    "state.snapshot": [
+      "party",
+      "guests"
+    ],
+    "state.tick": [
+      "ts",
+      "u"
+    ],
+    "player.load": [
+      "track",
+      "startAtServerTs"
+    ],
+    "player.play": [
+      "trackId",
+      "startAtServerTs"
+    ],
+    "player.control": [
+      "action",
+      "atServerTs"
+    ],
+    "dj.say": [
+      "id",
+      "text",
+      "event",
+      "durationMs"
+    ],
+    "dj.caption": [
+      "id",
+      "text",
+      "untilTs"
+    ],
+    "mode.change": [
+      "mode",
+      "ambiance"
+    ],
+    "game.blindtest": [
+      "state"
+    ],
+    "game.statues": [
+      "state"
+    ],
+    "game.veto": [
+      "state"
+    ],
+    "game.dedication": [
+      "dedication"
+    ],
+    "guest.joined": [
+      "guest"
+    ],
+    "guest.updated": [
+      "guest"
+    ],
+    "guest.left": [
+      "guestId"
+    ],
+    "guest.self": [
+      "guestId"
+    ],
+    "dropout.alert": [
+      "guestId",
+      "name",
+      "active"
+    ],
+    "replay.ready": [
+      "replayId"
+    ],
+    "reaction": [
+      "guestId",
+      "name",
+      "emoji"
+    ],
+    "console.log": [
+      "entries"
+    ],
+    "flags.update": [
+      "flags"
+    ],
+    "lang.change": [
+      "lang"
+    ],
+    "error": [
+      "code",
+      "message"
+    ]
+  }
+}

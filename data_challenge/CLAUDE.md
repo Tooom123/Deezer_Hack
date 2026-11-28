@@ -9,7 +9,21 @@
 
 - Dataset (portail Unaite, même dataset) : `https://unaite.deezer.events/dataset`.
 - Plateforme Data Challenge : **9,9 Gio au total**, 34 fichiers Parquet : playlists d'entraînement (8 fichiers, 2,3 Gio), test-input (2 fichiers, 1,4 Mio), métadonnées des morceaux (6 fichiers, 1,9 Gio), embeddings audio (18 fichiers, 5,8 Gio).
-- Embeddings audio : optionnels, **5,8 Gio** (le portail affichait 9,53 Go + 43,38 Go : chiffres à ne pas utiliser). **Téléchargés dans `data_challenge/dataset/`.**
+- Embeddings audio : optionnels, **5,8 Gio** (le portail affichait 9,53 Go + 43,38 Go : chiffres à ne pas utiliser).
+
+### 1.0 ✅ Dataset téléchargé (samedi 28, vers 12 h 15) : `data_challenge/dataset/`
+
+34 fichiers Parquet, 10 Gio, sommes de contrôle vérifiées par le script. **Ignoré par git.** Ne pas re-télécharger : une copie par équipe (la partager sur le réseau local ou par disque si besoin).
+
+```
+dataset/
+├── playlists/train/        playlists_train-part-0001..0007.parquet + playlists_train-controls-v1.parquet
+├── playlists/test-input/   playlists_test_input-000000000000.parquet + playlists_test_input-controls-v1.parquet
+├── tracks/                 tracks_metadata-part-0001..0006.parquet
+└── embeddings-audio/       tracks_audio_embeddings-part-0001..0018.parquet
+```
+
+Les fichiers `*-controls-v1.parquet` : rôle inconnu (contrôles d'intégrité ? playlists témoins ?) → à vérifier sur la page Info avant de les utiliser. ⚠️ Disque presque plein (environ 8 Go libres) : surveiller la taille des matrices et des candidats.
 - Script Python de téléchargement fourni (reprise après interruption, vérification des fichiers). Liens valables 6 h. Une copie par équipe suffit.
 
 
@@ -90,5 +104,7 @@ Lancer les entraînements longs (EASE sur beaucoup d'items, embeddings audio) **
 
 - [ ] Format du CSV, métrique de classement (NDCG@50 ou Recall@50), départage des ex-aequo.
 - [ ] Protocole de masquage du test-input (début de playlist ou tirage aléatoire ?), nombre de playlists de test.
-- [ ] Équipe Data Challenge validée par un admin ?
-- [ ] Embeddings audio (43 Go) : utiles ? Les identifiants correspondent-ils au jeu principal ?
+- [x] Équipe Data Challenge validée par un admin (données téléchargées).
+- [x] Dataset téléchargé (jeu principal + embeddings audio).
+- [ ] Rôle des fichiers `*-controls-v1.parquet` ?
+- [ ] Embeddings audio : les identifiants correspondent-ils au jeu principal ?

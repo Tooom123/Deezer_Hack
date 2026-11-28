@@ -97,35 +97,33 @@
 
 ---
 
-## 4. Structure de dépôt suggérée
+## 4. Structure du dépôt
 
 ```
 Deezer_Hack/
 ├── CLAUDE.md                  # ce fichier (commun)
-├── .gitignore                 # data/, .env, *.parquet, *.npy, *.npz, submissions/*.csv, secrets
-├── .env.example               # GRADIUM_API_KEY=, DEEZER_*=, LLM_API_KEY= (sans valeurs)
-├── shared/
-│   ├── deezer_client.py       # wrapper du SDK ou de l'API (search, track, artist/related, top, playlist create)
-│   └── audio_features.py      # BPM, énergie, sections, embeddings (communs aux deux pistes)
-├── track1/
-│   ├── CLAUDE.md              # contexte piste 1
-│   ├── server/                # FastAPI + WS : session, clock sync, ingestion capteurs
-│   │   ├── signal/            # filtres, synchronie, indice d'unisson
-│   │   ├── reco/              # pool de goûts, choix du titre, le Flair, courbe de soirée
-│   │   ├── voice/             # Gradium STT/TTS, wake word, routage d'intention, DJ
-│   │   ├── games/             # blindé, statues…
-│   │   ├── audio/             # lecteur, ducking, transitions
-│   │   └── replay/            # enregistrement session.jsonl, rejeu, export carte
-│   └── web/
-│       ├── guest/             # page invité (QR) : capteurs, micro, VAD
-│       └── stage/             # grand écran : courbes, avatars, plateau blind test, replay
-└── data_challenge/
+├── .gitignore                 # dataset, .env, *.parquet, *.npy, *.npz, *.csv, secrets
+├── .env.example               # noms des clés communes (sans valeurs)
+├── track1/                    # PISTE 1 : Deezy (base de code intégrée, monorepo)
+│   ├── CLAUDE.md              # contexte piste 1 + §7 commandes/architecture du code
+│   ├── Makefile               # make install | dev | test | lint | tunnel …
+│   ├── .env.example           # adaptateurs (CATALOG, PLAYER, TTS, STT, LLM, MOTION) + clés
+│   ├── apps/api/deezy_api/    # FastAPI + WebSocket : party.py, protocol.py, services/, adapters/
+│   ├── apps/web/src/          # Next.js : /stage, /join, /console, /radio, /replay
+│   ├── packages/protocol/     # schéma JSON des messages (généré depuis protocol.py)
+│   ├── data/                  # cache de l'API publique Deezer + sessions de démo (pas le dataset)
+│   ├── docs/                  # ARCHITECTURE, INTEGRATIONS, DEMO, DESIGN, MASTER_PROMPT
+│   └── scripts/               # proxy unique, tunnel HTTPS, certificats
+└── data_challenge/            # PISTE 2
     ├── CLAUDE.md              # contexte piste 2
-    ├── prepare.py  split.py  eval_local.py
-    ├── candidates_pop.py  candidates_knn.py  candidates_ease.py  candidates_als.py  candidates_audio.py
-    ├── rerank.py  make_submission.py  validate_submission.py
+    ├── download-datasets.py   # script officiel de téléchargement
+    ├── dataset/               # ⚠️ ignoré par git : playlists/, tracks/, embeddings-audio/
+    ├── (à créer) prepare.py  split.py  eval_local.py  candidates_*.py  rerank.py
+    │            make_submission.py  validate_submission.py
     └── submissions/LOG.md
 ```
+
+Le dossier `deezy/` à la racine (ignoré) est la copie de travail d'origine de Deezy ; le code de référence est désormais **`track1/`**.
 
 ---
 

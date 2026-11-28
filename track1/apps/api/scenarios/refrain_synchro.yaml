@@ -1,0 +1,34 @@
+title: Convergence sur le refrain
+description: >
+  Six invités dansent chacun à leur manière pendant le couplet, puis se calent ensemble
+  quand le refrain arrive. L'indice monte, les Deezy passent en chorégraphie commune.
+duration: 110
+loop: false
+guests:
+  - { name: Inès, liked: [Angèle, Dua Lipa, Daft Punk], hated: Jul, shape: bulle, color: "#A238FF" }
+  - { name: Lucas, liked: [Orelsan, Stromae, Kendrick Lamar], hated: ABBA, shape: haricot, color: "#FF673D" }
+  - { name: Camila, liked: [Anitta, Ludmilla, Bad Bunny], hated: Indochine, shape: goutte, color: "#FF8FD8" }
+  - { name: Yanis, liked: [Justice, Calvin Harris, David Guetta], hated: Zaz, shape: bulle, color: "#96F9F3" }
+  - { name: Léa, liked: [Clara Luciani, Christine and the Queens, Angèle], hated: Ninho, shape: haricot, color: "#FCFF60" }
+  - { name: Thiago, liked: [Jorge Ben Jor, Tim Maia, Bruno Mars], hated: David Guetta, shape: goutte, color: "#5C7CFF" }
+timeline:
+  - at: 0
+    all: { energy: 0.35, sync: 0.05, hr_coupling: 0.1 }
+    room: { level: 0.45, speech: 0.55, chorus: 0.0 }
+  - at: 18
+    all: { energy: 0.55, sync: 0.3, hr_coupling: 0.3 }
+    room: { level: 0.5, speech: 0.35, chorus: 0.05 }
+  - at: 32
+    all: { energy: 0.8, sync: 0.75, hr_coupling: 0.7 }
+    room: { level: 0.7, speech: 0.15, chorus: 0.4 }
+  - at: 42
+    all: { energy: 0.95, sync: 1.0, hr_coupling: 0.95 }
+    room: { level: 0.85, speech: 0.08, chorus: 0.8 }
+  - at: 85
+    all: { energy: 0.9, sync: 0.95, hr_coupling: 0.9 }
+  - at: 110
+    all: { energy: 0.6, sync: 0.5 }
+events:
+  - { at: 2, action: log, text: "Couplet : chacun son rythme" }
+  - { at: 32, action: log, text: "Le refrain arrive : la salle se cale" }
+  - { at: 70, action: reaction, guest: Camila, emoji: "🔥" }

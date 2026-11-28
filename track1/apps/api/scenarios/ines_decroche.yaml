@@ -1,0 +1,28 @@
+title: Inès décroche
+description: >
+  La salle est à l'unisson, mais Inès ralentit et ne suit plus. Au bout de 20 s (mode démo),
+  le DJ le remarque, passe un titre de ses goûts, et son Deezy se relève quand elle revient.
+duration: 120
+guests:
+  - { name: Inès, liked: [Angèle, Clara Luciani, Christine and the Queens], hated: Jul, shape: bulle, color: "#A238FF" }
+  - { name: Lucas, liked: [Orelsan, Ninho, Kendrick Lamar], hated: ABBA, shape: haricot, color: "#FF673D" }
+  - { name: Yanis, liked: [Justice, Calvin Harris, David Guetta], hated: Zaz, shape: bulle, color: "#96F9F3" }
+  - { name: Manon, liked: [Dua Lipa, Rihanna, Beyoncé], hated: Indochine, shape: goutte, color: "#FF8FD8" }
+  - { name: Sofiane, liked: [Jul, Ninho, Gims], hated: Queen, shape: haricot, color: "#5C7CFF" }
+timeline:
+  - at: 0
+    all: { energy: 0.85, sync: 0.9, hr_coupling: 0.85 }
+    room: { level: 0.7, speech: 0.15, chorus: 0.3 }
+  - at: 12
+    guests: { Inès: { energy: 0.85, sync: 0.9, hr_coupling: 0.85 } }
+  - at: 20
+    guests: { Inès: { energy: 0.08, sync: 0.0, hr_coupling: 0.0 } }
+  - at: 70
+    guests: { Inès: { energy: 0.08, sync: 0.0, hr_coupling: 0.0 } }
+  - at: 80
+    guests: { Inès: { energy: 0.9, sync: 0.95, hr_coupling: 0.85 } }
+  - at: 120
+    all: { energy: 0.85, sync: 0.9 }
+events:
+  - { at: 20, action: log, text: "Inès s'arrête de danser" }
+  - { at: 80, action: log, text: "Inès revient sur la piste" }

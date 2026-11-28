@@ -1,0 +1,28 @@
+title: De l'apéro à la piste
+description: >
+  On commence par discuter (beaucoup de parole, peu de mouvement) : le DJ reste en mode apéro.
+  Puis la salle se lève et bouge : passage automatique en mode piste, annoncé par le DJ.
+duration: 100
+guests:
+  - { name: Chloé, liked: [Zaz, Clara Luciani, Angèle], hated: Jul, shape: goutte, color: "#EAD1FF" }
+  - { name: Rafael, liked: [Seu Jorge, Marisa Monte, Caetano Veloso], hated: David Guetta, shape: bulle, color: "#5C7CFF" }
+  - { name: Jade, liked: [Billie Eilish, Rosalía, Dua Lipa], hated: Indochine, shape: haricot, color: "#FF8FD8" }
+  - { name: Malik, liked: [Stromae, Orelsan, Daft Punk], hated: ABBA, shape: bulle, color: "#FF673D" }
+timeline:
+  - at: 0
+    all: { energy: 0.08, sync: 0.05, hr_coupling: 0.05 }
+    room: { level: 0.55, speech: 0.85, chorus: 0.0 }
+  - at: 30
+    all: { energy: 0.12, sync: 0.1 }
+    room: { level: 0.55, speech: 0.8, chorus: 0.0 }
+  - at: 45
+    all: { energy: 0.55, sync: 0.45, hr_coupling: 0.4 }
+    room: { level: 0.65, speech: 0.35, chorus: 0.05 }
+  - at: 60
+    all: { energy: 0.85, sync: 0.8, hr_coupling: 0.75 }
+    room: { level: 0.8, speech: 0.12, chorus: 0.3 }
+  - at: 100
+    all: { energy: 0.9, sync: 0.9 }
+events:
+  - { at: 1, action: log, text: "Apéro : on discute" }
+  - { at: 45, action: log, text: "La salle se lève" }

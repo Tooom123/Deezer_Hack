@@ -1,0 +1,66 @@
+"""Description des adaptateurs actifs (affichée dans la Console « État du système »)."""
+
+from __future__ import annotations
+
+from ..protocol import AdapterInfo
+from ..settings import Settings
+
+
+def describe(s: Settings) -> list[AdapterInfo]:
+    def info(name: str, impl: str, mock: bool, ready: bool = True, note: str = "") -> AdapterInfo:
+        return AdapterInfo(name=name, impl=impl, mock=mock, ready=ready, note=note)
+
+    return [
+        info(
+            "catalog",
+            s.catalog,
+            s.catalog == "fixtures",
+            note="API publique Deezer, cache disque"
+            if s.catalog == "deezer_public"
+            else "hors ligne",
+        ),
+        info(
+            "player",
+            s.player,
+            s.player == "preview",
+            ready=s.player == "preview",
+            note="extraits 30 s WebAudio" if s.player == "preview" else "SDK des kits (squelette)",
+        ),
+        info(
+            "tts",
+            s.tts,
+            s.tts == "browser",
+            ready=s.tts == "browser" or bool(s.gradium_api_key),
+            note="speechSynthesis du navigateur" if s.tts == "browser" else "Gradium WebSocket",
+        ),
+        info(
+            "stt",
+            s.stt,
+            s.stt != "gradium",
+            ready=s.stt != "gradium" or bool(s.gradium_api_key),
+            note={"browser": "Web Speech API", "text": "saisie texte", "gradium": "Gradium ASR"}[
+                s.stt
+            ],
+        ),
+        info(
+            "llm",
+            s.llm,
+            s.llm == "rules",
+            ready=s.llm == "rules"
+            or bool(
+                {
+                    "anthropic": s.anthropic_api_key,
+                    "openai": s.openai_api_key,
+                    "mistral": s.mistral_api_key,
+                }.get(s.llm)
+            ),
+            note="regex + gabarits" if s.llm == "rules" else s.llm,
+        ),
+        info("hr", s.hr, s.hr == "sim", note="Web Bluetooth 0x180D" if s.hr == "ble" else "simulé"),
+        info(
+            "motion",
+            s.motion,
+            s.motion == "sim",
+            note="DeviceMotionEvent 20 Hz" if s.motion == "device" else "simulé",
+        ),
+    ]

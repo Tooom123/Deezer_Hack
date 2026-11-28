@@ -1,0 +1,17 @@
+{
+  "name": "deezy",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "dev": "make dev",
+    "gen:protocol": "make gen-protocol",
+    "test": "make test",
+    "lint": "make lint"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "http-proxy": "^1.18.1",
+    "json-schema-to-typescript": "^15.0.4",
+    "prettier": "^3.6.2"
+  }
+}

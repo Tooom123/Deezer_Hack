@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    background: var(--theme-bg);
+    color: var(--theme-text);
+    font-family: var(--font-text);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--theme-bg);
+    color: var(--theme-text);
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 88;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-purple);
+    color: var(--color-white);
+  }
+  /* Focus toujours visible : anneau blanc + halo violet, lisible sur noir comme sur blanc. */
+  :focus-visible {
+    outline: 3px solid var(--theme-text);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 7px color-mix(in oklab, var(--color-purple) 55%, transparent);
+    border-radius: 12px;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+  .text-narrow {
+    font-stretch: 78%;
+    font-variation-settings: "wdth" 78;
+  }
+  .beat-oval {
+    border-radius: 50% / 50%;
+  }
+  .warp-in {
+    animation: warp-in var(--duration-enter) var(--ease-warp) both;
+  }
+  .safe-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes warp-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scaleY(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

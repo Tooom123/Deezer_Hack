@@ -1,0 +1,17 @@
+title: Blind test à 4
+description: >
+  Quatre invités simulés lancent un blind test à la voix. Ils répondent avec des temps de
+  réaction variés, parfois faux ; un vrai téléphone peut jouer avec eux.
+duration: 180
+guests:
+  - { name: Hugo, liked: [Daft Punk, Justice, Queen], hated: Jul, shape: bulle, color: "#96F9F3" }
+  - { name: Nina, liked: [Angèle, Aya Nakamura, Dua Lipa], hated: Indochine, shape: goutte, color: "#FF8FD8" }
+  - { name: Gabriel, liked: [Orelsan, Stromae, Kendrick Lamar], hated: ABBA, shape: haricot, color: "#FF673D" }
+  - { name: Beatriz, liked: [Anitta, Jorge Ben Jor, Bad Bunny], hated: Zaz, shape: bulle, color: "#FCFF60" }
+timeline:
+  - at: 0
+    all: { energy: 0.6, sync: 0.6, hr_coupling: 0.5 }
+    room: { level: 0.6, speech: 0.4, chorus: 0.0 }
+events:
+  - { at: 4, action: intent, guest: Hugo, text: "Hé Deezy, lance un blind test" }
+  - { at: 6, action: log, text: "Les invités simulés répondent automatiquement pendant les manches" }

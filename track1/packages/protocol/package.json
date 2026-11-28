@@ -1,0 +1,10 @@
+{
+  "name": "@deezy/protocol",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Schéma du protocole temps réel Deezy (exporté depuis Pydantic) et générateur de types TS",
+  "scripts": {
+    "gen": "node gen.mjs"
+  }
+}

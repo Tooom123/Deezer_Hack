@@ -1,0 +1,47 @@
+# Graines du catalogue (make precompute) et suggestions de l'onboarding.
+# genre ∈ pop | rap | electro | rock | funk | mpb | chanson | jazz | autre ; market ∈ fr | br | intl
+artists:
+  # France
+  - { name: "Angèle", genre: pop, market: fr }
+  - { name: "Aya Nakamura", genre: pop, market: fr }
+  - { name: "Stromae", genre: electro, market: fr }
+  - { name: "Daft Punk", genre: electro, market: fr }
+  - { name: "Justice", genre: electro, market: fr }
+  - { name: "David Guetta", genre: electro, market: fr }
+  - { name: "Orelsan", genre: rap, market: fr }
+  - { name: "Ninho", genre: rap, market: fr }
+  - { name: "Jul", genre: rap, market: fr }
+  - { name: "Gims", genre: pop, market: fr }
+  - { name: "Clara Luciani", genre: chanson, market: fr }
+  - { name: "Christine and the Queens", genre: pop, market: fr }
+  - { name: "Indochine", genre: rock, market: fr }
+  - { name: "Zaz", genre: chanson, market: fr }
+  # Brésil
+  - { name: "Anitta", genre: funk, market: br }
+  - { name: "Ludmilla", genre: funk, market: br }
+  - { name: "Pabllo Vittar", genre: pop, market: br }
+  - { name: "Alok", genre: electro, market: br }
+  - { name: "Jorge Ben Jor", genre: mpb, market: br }
+  - { name: "Tim Maia", genre: mpb, market: br }
+  - { name: "Marisa Monte", genre: mpb, market: br }
+  - { name: "Caetano Veloso", genre: mpb, market: br }
+  - { name: "Seu Jorge", genre: mpb, market: br }
+  - { name: "Ivete Sangalo", genre: pop, market: br }
+  - { name: "Liniker", genre: mpb, market: br }
+  # International
+  - { name: "Dua Lipa", genre: pop, market: intl }
+  - { name: "The Weeknd", genre: pop, market: intl }
+  - { name: "Beyoncé", genre: pop, market: intl }
+  - { name: "Rihanna", genre: pop, market: intl }
+  - { name: "Bruno Mars", genre: funk, market: intl }
+  - { name: "Bad Bunny", genre: rap, market: intl }
+  - { name: "Rosalía", genre: pop, market: intl }
+  - { name: "Calvin Harris", genre: electro, market: intl }
+  - { name: "Kendrick Lamar", genre: rap, market: intl }
+  - { name: "Drake", genre: rap, market: intl }
+  - { name: "Billie Eilish", genre: pop, market: intl }
+  - { name: "Arctic Monkeys", genre: rock, market: intl }
+  - { name: "Queen", genre: rock, market: intl }
+  - { name: "Michael Jackson", genre: funk, market: intl }
+  - { name: "ABBA", genre: pop, market: intl }
+  - { name: "Nina Simone", genre: jazz, market: intl }

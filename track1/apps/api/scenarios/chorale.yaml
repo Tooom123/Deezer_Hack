@@ -1,0 +1,28 @@
+title: La chorale
+description: >
+  Toute la salle chante le refrain en chœur : la voix de la salle fait grimper l'indice,
+  le DJ salue la chorale et le moment est gardé pour le replay.
+duration: 90
+guests:
+  - { name: Manon, liked: [Indochine, Clara Luciani, Zaz], hated: Jul, shape: goutte, color: "#A238FF" }
+  - { name: Hugo, liked: [Queen, ABBA, Michael Jackson], hated: Ninho, shape: bulle, color: "#FCFF60" }
+  - { name: Camila, liked: [Ivete Sangalo, Anitta, Tim Maia], hated: Justice, shape: haricot, color: "#FF8FD8" }
+  - { name: Sofiane, liked: [Stromae, Gims, Aya Nakamura], hated: Arctic Monkeys, shape: bulle, color: "#96F9F3" }
+  - { name: Léa, liked: [Christine and the Queens, Angèle, Dua Lipa], hated: Kendrick Lamar, shape: goutte, color: "#5C7CFF" }
+timeline:
+  - at: 0
+    all: { energy: 0.55, sync: 0.5, hr_coupling: 0.5 }
+    room: { level: 0.5, speech: 0.3, chorus: 0.05 }
+  - at: 20
+    all: { energy: 0.7, sync: 0.7 }
+    room: { level: 0.75, speech: 0.15, chorus: 0.5 }
+  - at: 28
+    all: { energy: 0.85, sync: 0.85, hr_coupling: 0.8 }
+    room: { level: 0.95, speech: 0.05, chorus: 0.95 }
+  - at: 60
+    room: { level: 0.95, speech: 0.05, chorus: 0.9 }
+  - at: 70
+    all: { energy: 0.7, sync: 0.7 }
+    room: { level: 0.6, speech: 0.25, chorus: 0.1 }
+events:
+  - { at: 28, action: log, text: "Toute la salle chante" }

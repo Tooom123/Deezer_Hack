@@ -1,5 +1,6 @@
 # Données Deezer (règle 4 : jamais dans git)
-data/
+/data/
+data_challenge/data/
 *.parquet
 *.csv
 *.npy
@@ -13,8 +14,10 @@ data_challenge/submissions/*.csv
 .env
 .env.*
 !.env.example
-secrets*
-tokens*
+/secrets*
+/tokens*
+*.secret
+*.token
 *.pem
 *.key
 
@@ -34,8 +37,8 @@ dist/
 *.log
 session*.jsonl
 
-# Travail externe (ami) : on en reprend des morceaux à la main, jamais commité tel quel
-deezy/
+# Copie de travail d'origine de Deezy (intégrée dans track1/, garder pour récupérer les mises à jour)
+/deezy/
 
 # Dataset du Data Challenge (règle 4)
-dataset/
+**/dataset/

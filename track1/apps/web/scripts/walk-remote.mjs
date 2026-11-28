@@ -1,0 +1,50 @@
+// Parcours de l'onboarding de la Télécommande avec captures : node scripts/walk-remote.mjs <base> <dossier>
+import { chromium } from "playwright";
+const [base = "http://localhost:8080", out = "/tmp/walk"] = process.argv.slice(2);
+const { mkdirSync } = await import("node:fs");
+mkdirSync(out, { recursive: true });
+const res = await fetch(`${base}/api/parties`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+const { code } = await res.json();
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+const p = await ctx.newPage();
+const errors = [];
+p.on("pageerror", (e) => errors.push(String(e)));
+p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+await p.goto(`${base}/join/${code}`);
+await p.waitForSelector("#name");
+await p.screenshot({ path: `${out}/1-nom.png` });
+await p.fill("#name", "Inès");
+await p.getByRole("button", { name: "Continuer" }).click();
+await p.waitForSelector("#artist-q");
+await p.waitForTimeout(2500);
+await p.screenshot({ path: `${out}/2-gouts.png` });
+for (const n of ["Angèle", "Daft Punk", "Anitta"]) {
+  await p.getByRole("button", { name: n, exact: true }).first().click().catch(async () => {
+    await p.fill("#artist-q", n); await p.waitForTimeout(1200);
+    await p.getByRole("button", { name: n }).first().click();
+  });
+}
+await p.waitForTimeout(400);
+await p.fill("#artist-q", "Jul");
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${out}/3-deteste.png` });
+await p.getByRole("button", { name: "Jul", exact: true }).first().click();
+await p.getByRole("button", { name: "Valider mes goûts" }).click();
+await p.waitForTimeout(2500);
+await p.screenshot({ path: `${out}/4-deezy.png` });
+await p.getByRole("button", { name: "Goutte" }).click();
+await p.getByRole("button", { name: "Couleur #FF673D" }).click();
+await p.waitForTimeout(300);
+await p.screenshot({ path: `${out}/4b-deezy-choix.png` });
+await p.getByRole("button", { name: "C'est moi !" }).click();
+await p.waitForTimeout(500);
+await p.screenshot({ path: `${out}/5-capteurs.png` });
+await p.getByRole("button", { name: "Simuler" }).click();
+await p.waitForTimeout(1500);
+await p.getByRole("button", { name: /Continuer sans capteur|C'est parti/ }).click();
+await p.waitForTimeout(2500);
+await p.screenshot({ path: `${out}/6-live.png` });
+const snap = await (await fetch(`${base}/api/parties/${code}`)).json();
+console.log("code", code, "invités", snap.guests, "erreurs:", errors.slice(0, 5));
+await b.close();

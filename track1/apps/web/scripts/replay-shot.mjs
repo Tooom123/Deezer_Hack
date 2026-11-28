@@ -1,0 +1,24 @@
+// Construit un replay sur la soirée <code> puis capture la page et télécharge la carte story.
+import { chromium } from "playwright";
+const [base, code, out] = process.argv.slice(2);
+const r = await (await fetch(`${base}/api/parties/${code}/replay`, { method: "POST" })).json();
+const id = r.replayId ?? r.id ?? r.replay_id;
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+const p = await ctx.newPage();
+const errors = [];
+p.on("pageerror", (e) => errors.push(String(e)));
+p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+await p.goto(`${base}/replay/${id}`);
+await p.waitForTimeout(3500);
+await p.screenshot({ path: `${out}/replay-1440.png`, fullPage: true });
+const btn = p.getByRole("button", { name: /story/i }).first();
+const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 20000 }), btn.click()]);
+await dl.saveAs(`${out}/story.png`);
+const m = await ctx.newPage();
+await m.setViewportSize({ width: 390, height: 844 });
+await m.goto(`${base}/replay/${id}`);
+await m.waitForTimeout(3000);
+await m.screenshot({ path: `${out}/replay-390.png` });
+console.log("replay", id, "erreurs:", errors.slice(0, 5));
+await b.close();
