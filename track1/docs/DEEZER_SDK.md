@@ -42,6 +42,7 @@ D'après le kit officiel TypeScript (`kits/`, non versionné) :
 - SDK : `init` OK (permissions Premium, jetons de licence), état `Playing`, titres complets (157 s, 136 s…), position qui avance au-delà de 30 s, transition automatique vers le titre suivant.
 - Le CDN audio utilise aussi **`f-cdnt-stream.dzcdn.net`** (absent du kit) : ajouté aux relais.
 - Durée jouée par titre : `SDK_TRACK_SECONDS` (90 s par défaut pour la démo, 0 = titre complet).
+- **Test réussi / échoué** : `PW_CHROMIUM=<chrome> node apps/web/scripts/deezer-live-check.mjs <profil>` vérifie la lecture d'un titre complet, le ducking (0,23 pendant le DJ contre 0,98, mesuré le 28/11) et l'enchaînement sur un 2e titre ; code de sortie 1 en cas d'échec.
 - Rejouer le test : `PW_CHROMIUM=<chemin chrome> node apps/web/scripts/deezer-live-login.mjs .env <captures> <profil>` puis `deezer-live-play.mjs <captures> <profil>` (avec `make dev` lancé). Le profil garde la connexion Deezer ; la session Deezy, elle, est perdue à chaque redémarrage de l'API.
 
 ## 1. Application du hackathon (Authorization Code + PKCE)
