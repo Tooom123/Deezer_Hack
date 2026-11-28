@@ -67,7 +67,7 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 - [x] F3 : courbe de soirée et ambiance fusionnées (apéro ou piste, hystérésis d'environ 30 s), puis publier l'énergie cible pour le choix du titre. *Vérifié au simulateur. Pour la démo de 5 min, mettre `PARTY_CURVE_MINUTES=8` dans `.env`, sinon la courbe reste en échauffement.*
 - [x] F5, qui décroche : avatar qui pâlit, puis événement « dédicace à X ». *Vérifié au simulateur (scénario `ines_decroche`).*
 - [x] F4 : replay, avec la courbe de la soirée, les 5 meilleurs moments et la carte story 1080×1920. *Story vérifiée : PNG de 1080×1920 exactement.*
-- [x] Scène côté blind test : buzz, scores, plateau télé (A fournit les événements de jeu). *Vérifié avec les joueurs simulés (scénario `blindtest_4_joueurs`).*
+- [x] Scène côté blind test : buzz, scores, plateau télé (A fournit les événements de jeu). *Vérifié avec les joueurs simulés (scénario `blindtest_4_joueurs`). Buzzer du téléphone : appui maintenu = réponse à la voix transcrite par Gradium (`voice.audio`, `purpose: answer`), testée de bout en bout ; le clavier reste en secours. Le DJ commente le jeu (`dj.request` enfin branché dans `dj_voice.py`).*
 - [ ] Enregistrer une **session de démo rejouable** (`data/sessions/demo_*.jsonl`) avec de vrais mouvements. *Filet de sécurité simulé enregistré : `data/sessions/demo_sim_apero_ines.jsonl`. Reste : la vraie session avec les iPhones.*
 
 ## Ensemble

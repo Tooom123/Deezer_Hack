@@ -291,7 +291,22 @@ def attach(party: Party) -> None:
             if txt:
                 await dj.say("generic", text=txt, priority=3)
 
+    pending: set[asyncio.Task[str | None]] = set()
+
+    async def on_request(evt: dict[str, Any]) -> None:
+        event = str(evt.get("event") or "")
+        text = str(evt.get("text") or "").strip() or None
+        if text is None and event not in TEMPLATES_FR:
+            return
+        ctx = {k: v for k, v in evt.items() if k not in ("topic", "event", "text", "priority")}
+        task = asyncio.create_task(
+            dj.say(event or "generic", text=text, priority=int(evt.get("priority") or 1), **ctx)
+        )
+        pending.add(task)
+        task.add_done_callback(pending.discard)
+
     party.bus.subscribe("ambiance.changed", on_ambiance)
+    party.bus.subscribe("dj.request", on_request)
     party.bus.subscribe("dropout.rescue", on_rescue)
     party.bus.subscribe("track.started", on_track_started)
     party.bus.subscribe("console.command", on_console)

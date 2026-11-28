@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePartyStore } from "@/store/party";
 import type { DeezyConnection } from "@/lib/ws";
+import {
+  PTT_SAMPLE_RATE,
+  pttAudioSupported,
+  startPttAudio,
+  type PttRecorderHandle,
+} from "@/lib/sensors/pttAudio";
 import { startDictation, dictationAvailable, type DictationHandle } from "@/lib/voice/dictation";
 import { startVad, type VadHandle } from "@/lib/voice/vad";
 
@@ -23,6 +29,10 @@ export function BlindtestRemote({ conn, guestId }: Props) {
   const vadStartRef = useRef<number | null>(null);
   const vadRef = useRef<VadHandle | null>(null);
   const dictRef = useRef<DictationHandle | null>(null);
+  const recRef = useRef<PttRecorderHandle | null>(null);
+  const pressingRef = useRef(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [browserStt, setBrowserStt] = useState(false);
   const ringRef = useRef<SVGCircleElement>(null);
 
   const active = Boolean(bt && bt.phase !== "idle");
@@ -43,7 +53,26 @@ export function BlindtestRemote({ conn, guestId }: Props) {
     vadStartRef.current = null;
     dictRef.current?.stop();
     dictRef.current = null;
+    pressingRef.current = false;
+    recRef.current?.stop();
+    recRef.current = null;
+    setVoiceNote(null);
   }, [bt?.round, playablePhase]);
+
+  useEffect(() => {
+    if (!conn) return;
+    return conn.on("voice.transcript", (msg) => {
+      if (msg.purpose !== "answer") return;
+      if (msg.engine === "none") {
+        setBrowserStt(true);
+        setVoiceNote("Réponse vocale indisponible : tape ta réponse.");
+      } else if (msg.ok && msg.text) {
+        setVoiceNote(`Entendu : « ${msg.text} »`);
+      } else {
+        setVoiceNote("Pas compris : maintiens le bouton en parlant, ou tape ta réponse.");
+      }
+    });
+  }, [conn]);
 
   useEffect(() => {
     const ring = ringRef.current;
@@ -91,6 +120,7 @@ export function BlindtestRemote({ conn, guestId }: Props) {
     return () => {
       vadRef.current?.stop();
       dictRef.current?.stop();
+      recRef.current?.stop();
     };
   }, []);
 
@@ -111,13 +141,51 @@ export function BlindtestRemote({ conn, guestId }: Props) {
     setBuzzed(false);
   };
 
-  const handleBuzz = () => {
-    if (!conn || !canPlay) return;
+  const serverStt = !browserStt && pttAudioSupported();
+
+  const pressBuzz = async () => {
+    if (!conn || !canPlay || pressingRef.current) return;
     const ts = conn.clock.now();
     vadStartRef.current = ts;
     conn.send("game.buzz", { ts });
     setBuzzed(true);
+    setVoiceNote(null);
     navigator.vibrate?.(25);
+    if (serverStt) {
+      pressingRef.current = true;
+      setListening(true);
+      let utterance = "";
+      const handle = await startPttAudio({
+        onChunk: (pcm, seq, final) =>
+          conn.send("voice.audio", {
+            utterance,
+            purpose: "answer",
+            seq,
+            sampleRate: PTT_SAMPLE_RATE,
+            pcm,
+            final,
+            ts,
+          }),
+        onError: (reason) => {
+          pressingRef.current = false;
+          setListening(false);
+          setVoiceNote(
+            reason === "denied"
+              ? "Micro refusé : tape ta réponse."
+              : "Micro indisponible : tape ta réponse.",
+          );
+        },
+      });
+      if (!handle) return;
+      utterance = handle.utterance;
+      if (pressingRef.current) {
+        recRef.current = handle;
+      } else {
+        handle.stop();
+        setListening(false);
+      }
+      return;
+    }
     if (dictationAvailable()) {
       setListening(true);
       dictRef.current = startDictation({
@@ -131,6 +199,17 @@ export function BlindtestRemote({ conn, guestId }: Props) {
         onEnd: () => setListening(false),
       });
     }
+  };
+
+  const releaseBuzz = () => {
+    if (!pressingRef.current) return;
+    pressingRef.current = false;
+    const rec = recRef.current;
+    recRef.current = null;
+    if (!rec) return;
+    rec.stop();
+    setListening(false);
+    setVoiceNote("Transcription…");
   };
 
   return (
@@ -160,7 +239,11 @@ export function BlindtestRemote({ conn, guestId }: Props) {
       {canPlay ? (
         <>
           <div className="relative mx-auto grid h-36 w-36 place-items-center">
-            <svg viewBox="0 0 144 144" className="absolute inset-0 -rotate-90" aria-hidden>
+            <svg
+              viewBox="0 0 144 144"
+              className="pointer-events-none absolute inset-0 -rotate-90"
+              aria-hidden
+            >
               <circle
                 cx="72"
                 cy="72"
@@ -185,8 +268,21 @@ export function BlindtestRemote({ conn, guestId }: Props) {
             </svg>
             <button
               type="button"
-              onClick={handleBuzz}
-              className={`grid h-28 w-28 place-items-center rounded-full border-2 border-black font-display text-3xl font-extrabold leading-none text-black shadow-[0_6px_0_#000] transition-[background-color,box-shadow,transform] duration-instant ease-out active:translate-y-1 active:shadow-[0_2px_0_#000] ${
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                void pressBuzz();
+              }}
+              onPointerUp={releaseBuzz}
+              onPointerCancel={releaseBuzz}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={(e) => {
+                if (e.detail === 0) {
+                  void pressBuzz();
+                  releaseBuzz();
+                }
+              }}
+              style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
+              className={`grid h-28 w-28 touch-none select-none place-items-center rounded-full border-2 border-black font-display text-3xl font-extrabold leading-none text-black shadow-[0_6px_0_#000] transition-[background-color,box-shadow,transform] duration-instant ease-out active:translate-y-1 active:shadow-[0_2px_0_#000] ${
                 buzzed ? "bg-acid" : "bg-white"
               }`}
             >
@@ -196,6 +292,11 @@ export function BlindtestRemote({ conn, guestId }: Props) {
           {secondsLeft != null && (
             <p className="tabular -mt-2 text-center text-sm font-semibold">
               {secondsLeft} s pour répondre
+            </p>
+          )}
+          {(voiceNote || serverStt) && (
+            <p role="status" className="-mt-2 text-center text-sm text-white/85">
+              {voiceNote ?? "Maintiens le bouton et dis ta réponse"}
             </p>
           )}
 
