@@ -39,6 +39,19 @@ interface SdkModule {
   ListenType: { MOD: unknown };
 }
 
+/** BPM plausible ou null (Deezer renvoie parfois 0). */
+export function validBpm(bpm: number | null | undefined): number | null {
+  return typeof bpm === "number" && bpm >= 50 && bpm <= 220 ? bpm : null;
+}
+
+/** Impulsion 0..1 au tempo : attaque sur chaque temps, décroissance rapide, accent tous les 4 temps. */
+export function beatPulse(elapsedS: number, bpm: number): number {
+  const beats = Math.max(0, elapsedS) * (bpm / 60);
+  const phase = beats % 1;
+  const accent = Math.floor(beats) % 4 === 0 ? 1 : 0.7;
+  return 0.2 + 0.6 * accent * Math.exp(-phase * 5);
+}
+
 let sdkModule: Promise<SdkModule> | null = null;
 function loadSdk(): Promise<SdkModule> {
   sdkModule ??= import("@deezer/sdk-player").then((m) => m as unknown as SdkModule);
@@ -62,6 +75,7 @@ export class SdkPlayer {
   private mixTimer: ReturnType<typeof setInterval> | null = null;
   private pending: ReturnType<typeof setTimeout>[] = [];
   private startedAt = 0;
+  private bpm = 120;
 
   constructor(private clock: ServerClock) {}
 
@@ -204,6 +218,8 @@ export class SdkPlayer {
       this.currentId = cue.track.id;
       this.startedAt = this.clock.now();
       this.lastError = null;
+      this.bpm = validBpm(cue.track.bpm) ?? 120;
+      void this.fetchOfficialBpm(cue.track.id);
     } catch {
       this.lastError = "playback_failed";
     }
@@ -267,11 +283,32 @@ export class SdkPlayer {
     this.duckUntil = 0;
   }
 
-  /** Pas de signal audio : pulsation régulière pour les lumières tant qu'un titre joue. */
+  /** BPM officiel Deezer du titre (GraphQL `track.bpm`), plus fiable que l'estimation sur l'extrait. */
+  private async fetchOfficialBpm(trackId: number): Promise<void> {
+    try {
+      const data = await gql<{ track?: { bpm?: number | null } }>(
+        "query TrackBpm($trackId: String!) { track(trackId: $trackId) { bpm } }",
+        { trackId: String(trackId) },
+      );
+      const bpm = validBpm(data.track?.bpm);
+      if (bpm && this.currentId === trackId) this.bpm = bpm;
+    } catch {
+      /* on garde le BPM du catalogue */
+    }
+  }
+
+  /** BPM utilisé pour les lumières (exposé pour les tests). */
+  get tempo(): number {
+    return this.bpm;
+  }
+
+  /**
+   * Pas de signal audio avec le SDK : les lumières pulsent au tempo du titre (impulsion sur
+   * chaque temps, plus forte sur le premier temps de la mesure).
+   */
   level(): number {
     if (this.currentId === null) return 0;
-    const t = (this.clock.now() - this.startedAt) / 1000;
-    return 0.35 + 0.25 * Math.max(0, Math.cos(2 * Math.PI * t * 2));
+    return beatPulse((this.clock.now() - this.startedAt) / 1000, this.bpm);
   }
 
   positionOf(id: number): number | null {

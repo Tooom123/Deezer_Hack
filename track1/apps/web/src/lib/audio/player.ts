@@ -8,7 +8,13 @@
 import type { ServerClock } from "@/lib/clock";
 
 export interface Cue {
-  track: { id: number; audioUrl: string; firstBeat?: number; durationMs?: number };
+  track: {
+    id: number;
+    audioUrl: string;
+    firstBeat?: number;
+    durationMs?: number;
+    bpm?: number;
+  };
   startAtServerTs: number;
   fadeMs: number;
   rate: number;
