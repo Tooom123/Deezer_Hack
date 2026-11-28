@@ -36,3 +36,6 @@ session*.jsonl
 
 # Travail externe (ami) : on en reprend des morceaux à la main, jamais commité tel quel
 deezy/
+
+# Dataset du Data Challenge (règle 4)
+dataset/
