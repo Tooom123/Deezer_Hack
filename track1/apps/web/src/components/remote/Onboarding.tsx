@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Spinner } from "@/components/ui/primitives";
-import { Deezy2D } from "@/components/deezy/Deezy2D";
-import { deezyColors } from "@/design/tokens";
-import { pickMove, poseAt } from "@/lib/dance";
+import { CharacterPicker } from "@/components/characters/CharacterPicker";
+import { CHARACTERS, characterOf, type CharacterId } from "@/components/characters/registry";
 import { dictationAvailable, startDictation, type DictationHandle } from "@/lib/voice/dictation";
 import { guestStorage } from "@/lib/guestStorage";
 import type { GuestPublic } from "@/protocol/messages";
@@ -57,7 +56,7 @@ export function StepName({
       }
     >
       <StepTitle>Comment tu t&apos;appelles ?</StepTitle>
-      <p className="mt-3 text-muted">Ton prénom s&apos;affichera sous ton Deezy, sur la Scène.</p>
+      <p className="mt-3 text-muted">Ton prénom s&apos;affichera sous ton perso, sur la Scène.</p>
       <form
         id="name-form"
         className="mt-6 flex items-center gap-3"
@@ -96,13 +95,7 @@ function cleanName(t: string): string {
   return (s.charAt(0).toUpperCase() + s.slice(1)).slice(0, 24);
 }
 
-/* ------------------------------------------------------------------ Deezy */
-const SHAPES = [
-  { id: "bulle", label: "Bulle" },
-  { id: "haricot", label: "Haricot" },
-  { id: "goutte", label: "Goutte" },
-] as const;
-
+/* -------------------------------------------------------------- personnage */
 export function StepDeezy({
   code,
   guest,
@@ -111,25 +104,14 @@ export function StepDeezy({
 }: {
   code: string;
   guest: GuestPublic | undefined;
-  onDone: (shape: (typeof SHAPES)[number]["id"], primary: string) => void;
+  onDone: (character: CharacterId) => void;
   onBack?: () => void;
 }) {
   const stored = guestStorage.profile();
-  const [shape, setShape] = useState<(typeof SHAPES)[number]["id"]>(
-    stored?.shape ?? guest?.deezy?.shape ?? "bulle",
+  const [character, setCharacter] = useState<CharacterId>(
+    stored?.character ?? characterOf(guest?.deezy).id,
   );
-  const [primary, setPrimary] = useState<string>(
-    stored?.primary ?? guest?.deezy?.primary ?? deezyColors[0],
-  );
-  const t0 = useRef(performance.now());
-  const dna = useMemo(
-    () => ({ ...(guest?.deezy ?? {}), shape, primary }),
-    [guest?.deezy, shape, primary],
-  );
-  const pose = useCallback(() => {
-    const beats = ((performance.now() - t0.current) / 60000) * 118;
-    return poseAt(pickMove(guest?.deezy?.moves, Math.floor(beats / 4), 1), beats, 0.75);
-  }, [guest?.deezy?.moves]);
+  const def = CHARACTERS.find((c) => c.id === character) ?? CHARACTERS[0]!;
 
   return (
     <RemoteFrame
@@ -138,70 +120,24 @@ export function StepDeezy({
       total={TOTAL}
       onBack={onBack}
       action={
-        <Button size="xl" className="w-full" onClick={() => onDone(shape, primary)}>
-          C&apos;est moi !
+        <Button size="xl" className="w-full" onClick={() => onDone(character)}>
+          Je danse avec {def.name}
         </Button>
       }
     >
-      <StepTitle>Voilà ton double sur la piste</StepTitle>
+      <StepTitle>Choisis ton perso</StepTitle>
       <p className="mt-3 text-muted">
-        Ses couleurs et sa façon de danser viennent de tes goûts
-        {guest?.deezy?.genres?.length ? ` (${guest.deezy.genres.join(", ")})` : ""}.
+        Il danse pour toi sur la Scène, au rythme de la musique et de tes mouvements.
       </p>
-      <div className="mx-auto mt-2 h-[min(26vh,220px)] w-full">
-        <Deezy2D
-          dna={dna}
-          pose={pose}
-          className="h-full w-full"
-          tall
-          title={`Ton Deezy, ${guest?.name ?? ""}`}
+      <div className="mt-4">
+        <CharacterPicker
+          value={character}
+          onChange={(id) => {
+            haptic();
+            setCharacter(id);
+          }}
         />
       </div>
-      <fieldset className="mt-2">
-        <legend className="font-bold">Silhouette</legend>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {SHAPES.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={shape === s.id}
-              onClick={() => {
-                haptic();
-                setShape(s.id);
-              }}
-              className={`flex h-24 flex-col items-center justify-center rounded-card border-2 transition-colors duration-quick ${
-                shape === s.id ? "border-accent-text bg-surface" : "border-transparent bg-raised"
-              }`}
-            >
-              <Deezy2D
-                dna={{ ...dna, shape: s.id, accessories: [] }}
-                className="h-14 w-14"
-                title={s.label}
-              />
-              <span className="text-sm font-medium">{s.label}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="mt-6">
-        <legend className="font-bold">Couleur dominante</legend>
-        <div className="mt-3 flex flex-wrap gap-3">
-          {deezyColors.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={`Couleur ${c}`}
-              aria-pressed={primary === c}
-              onClick={() => {
-                haptic();
-                setPrimary(c);
-              }}
-              className={`h-11 w-11 rounded-full transition-shadow duration-quick ${primary === c ? "ring-2 ring-text ring-offset-2 ring-offset-bg" : ""}`}
-              style={{ background: c }}
-            />
-          ))}
-        </div>
-      </fieldset>
     </RemoteFrame>
   );
 }
@@ -284,7 +220,7 @@ export function StepSensors({
                   ? "Refusé. Autorise « Mouvement et orientation » dans les réglages du navigateur."
                   : s.motion === "unsupported"
                     ? "Ce navigateur ne donne pas accès à l'accéléromètre."
-                    : "Le moteur de l'indice Unisson (mouvement de groupe + rythme)."
+                    : "C'est comme ça que Deezy sent si la salle danse."
           }
           on={s.motion === "on"}
           action={

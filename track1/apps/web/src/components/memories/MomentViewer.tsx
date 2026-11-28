@@ -74,7 +74,7 @@ function LayerBody({ card, layer }: { card: SpaceCard; layer: LayerKey }) {
         </div>
         {card.unisson != null && (
           <p className="rounded-full bg-purple/25 px-3 py-1 text-xs font-semibold text-purple-100">
-            Unisson <span className="tabular font-bold text-white">{card.unisson}</span> à cet
+            Ambiance <span className="tabular font-bold text-white">{card.unisson}</span> à cet
             instant
           </p>
         )}

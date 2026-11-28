@@ -41,7 +41,7 @@ const FLAG_LABELS: Record<string, string> = {
   fredonne: "Manche « Fredonne-le »",
   bilingual: "Bascule FR/PT",
   artist_report: "Rapport artistes",
-  photo_moments: "Moment photo au pic d'Unisson",
+  photo_moments: "Moment photo au pic d'ambiance",
 };
 
 export function ConsoleScreen({ code }: { code: string }) {
@@ -354,7 +354,7 @@ function IndexPanel() {
   const values = useMemo(() => history.map((h) => h.u), [history]);
   return (
     <Panel
-      title="Indice Unisson"
+      title="Ambiance"
       right={
         <span className="tabular text-muted">
           {tick ? `${Math.round(values.length / 4)} s` : ""}
@@ -369,7 +369,12 @@ function IndexPanel() {
           {Math.round(tick?.u ?? 0)}
         </p>
         <div className="space-y-2 pb-1">
-          <SubScore label="M · mouvement (groupe 0,6 + rythme 0,3)" weight="0,90" value={tick?.m} color="bg-acid" />
+          <SubScore
+            label="M · mouvement (groupe 0,6 + rythme 0,3)"
+            weight="0,90"
+            value={tick?.m}
+            color="bg-acid"
+          />
           <SubScore label="V · voix de la salle" weight="0,10" value={tick?.v} color="bg-teal" />
         </div>
       </div>
@@ -554,18 +559,20 @@ function SystemPanel() {
         Adaptateurs
       </h3>
       <ul className="mt-1 divide-y divide-line text-sm">
-        {party?.adapters?.filter((a) => a.name !== "hr").map((a) => (
-          <li key={a.name} className="flex items-center gap-2 py-1.5">
-            <span className="w-16 font-mono text-xs text-muted">{a.name}</span>
-            <span className="font-semibold">{a.impl}</span>
-            <span className="min-w-0 flex-1 truncate text-xs text-muted">{a.note}</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${a.mock ? "bg-surface text-muted" : a.ready ? "bg-acid text-black" : "bg-orange text-black"}`}
-            >
-              {a.mock ? "factice" : a.ready ? "réel" : "clé manquante"}
-            </span>
-          </li>
-        ))}
+        {party?.adapters
+          ?.filter((a) => a.name !== "hr")
+          .map((a) => (
+            <li key={a.name} className="flex items-center gap-2 py-1.5">
+              <span className="w-16 font-mono text-xs text-muted">{a.name}</span>
+              <span className="font-semibold">{a.impl}</span>
+              <span className="min-w-0 flex-1 truncate text-xs text-muted">{a.note}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${a.mock ? "bg-surface text-muted" : a.ready ? "bg-acid text-black" : "bg-orange text-black"}`}
+              >
+                {a.mock ? "factice" : a.ready ? "réel" : "clé manquante"}
+              </span>
+            </li>
+          ))}
       </ul>
     </Panel>
   );

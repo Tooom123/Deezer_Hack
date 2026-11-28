@@ -306,7 +306,7 @@ export function ReplayScreen({ id }: { id: string }) {
                 La troupe de la soirée
               </h2>
               <span className="text-xs font-semibold text-[#6B6578]">
-                Pic d&apos;Unisson {data.peakUnisson}/100
+                Pic d&apos;ambiance {data.peakUnisson}/100
               </span>
             </div>
             <div className="flex flex-wrap items-end justify-center gap-3 rounded-3xl border border-black/10 bg-white px-4 py-4 shadow-sm sm:justify-start sm:gap-5 sm:px-6">
@@ -393,7 +393,7 @@ export function ReplayScreen({ id }: { id: string }) {
 
         {/* Courbe complète de l'indice sur toute la soirée — « L'égaliseur des corps » */}
         <section
-          aria-label="Courbe de l'indice Unisson sur toute la soirée"
+          aria-label="Courbe de l'ambiance sur toute la soirée"
           className="rounded-3xl bg-[#121016] p-5 text-white shadow-lg sm:p-6"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -417,7 +417,7 @@ export function ReplayScreen({ id }: { id: string }) {
                       : `Temps ${formatElapsed(activeBar.ts, startTs)}`}
                   </p>
                   <p className="font-mono text-xs text-white/70 tabular-nums">
-                    Unisson{" "}
+                    Ambiance{" "}
                     <span
                       className="font-black"
                       style={{ color: activeBar.u >= 70 ? brand.acid : brand.teal }}
@@ -446,7 +446,7 @@ export function ReplayScreen({ id }: { id: string }) {
                 className="absolute -top-3 left-0 rounded bg-[#121016]/90 px-1.5 py-0.5 font-mono text-[10px] font-bold"
                 style={{ color: brand.acid }}
               >
-                70 · UNISSON
+                70 · ÇA DANSE
               </span>
             </div>
 
@@ -475,7 +475,7 @@ export function ReplayScreen({ id }: { id: string }) {
                       if (pinned) setSelectedMoment(pinned.momentIdx);
                       else setHoveredBar(idx);
                     }}
-                    aria-label={`${b.trackTitle ?? "Instant"} — Unisson ${Math.round(b.u)} sur 100`}
+                    aria-label={`${b.trackTitle ?? "Instant"} — Ambiance ${Math.round(b.u)} sur 100`}
                     className="group relative flex h-full flex-1 flex-col items-center justify-end focus:outline-none"
                   >
                     {pinned && (
@@ -517,7 +517,7 @@ export function ReplayScreen({ id }: { id: string }) {
                   className="mr-1 inline-block h-2 w-2 rounded-full"
                   style={{ background: brand.acid }}
                 />
-                Unisson ≥ 70
+                Ambiance ≥ 70
               </span>
               <span>
                 <span
@@ -602,9 +602,7 @@ export function ReplayScreen({ id }: { id: string }) {
               className="rounded-3xl border border-black/10 bg-white p-6 shadow-sm"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-extrabold">
-                  Top 5 moments d&apos;Unisson
-                </h2>
+                <h2 className="font-display text-lg font-extrabold">Top 5 des moments forts</h2>
                 <span className="text-xs text-[#6B6578]">Cliquer pour situer sur la courbe</span>
               </div>
               {data.topMoments.length === 0 ? (
@@ -710,7 +708,7 @@ export function ReplayScreen({ id }: { id: string }) {
                   <p className="truncate text-xs text-[#6B6578]">{t.artist}</p>
                 </div>
                 <span className="font-mono text-xs text-[#6B6578] tabular-nums">
-                  Unisson {t.avgUnisson}
+                  Ambiance {t.avgUnisson}
                 </span>
                 <a
                   href={t.deezerUrl}

@@ -135,7 +135,7 @@ export const StoryCard = forwardRef<HTMLDivElement, { data: ReplayData }>(functi
         </p>
         <div className="mt-1.5 flex items-end justify-between">
           <p className="text-[11px] font-bold text-white/80">
-            Pic d&apos;unisson{" "}
+            Pic d&apos;ambiance{" "}
             <span
               className="font-display text-[22px] font-black tabular-nums"
               style={{ color: brand.acid }}
@@ -205,7 +205,7 @@ export const StoryCard = forwardRef<HTMLDivElement, { data: ReplayData }>(functi
       {data.topMoments.length > 0 && (
         <div className="space-y-1 rounded-2xl border border-white/10 bg-white/[0.06] px-2.5 py-2">
           <p className="text-[9px] font-extrabold tracking-[0.15em] uppercase text-white/60">
-            Vos titres à l&apos;unisson
+            Vos titres ensemble
           </p>
           {data.topMoments.slice(0, 3).map((m, idx) => (
             <div key={`${m.title}-${idx}`} className="flex items-center gap-2.5">

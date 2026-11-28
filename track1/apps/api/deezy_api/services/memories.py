@@ -3,7 +3,7 @@
 Relie une soirée (``Party``) à l'historique persistant (``memories_db``) :
 - chaque invité réel qui a son Deezy est inscrit à la soirée (``night_id`` stable) ;
 - les réactions emoji sont diffusées et comptées ;
-- un « moment photo » est lancé au pic d'Unisson ou depuis la Console ;
+- un « moment photo » est lancé au pic d'ambiance ou depuis la Console ;
 - le bilan est sauvegardé régulièrement sous ``night_id``, puis clos à l'arrêt.
 """
 
@@ -163,7 +163,7 @@ class MemoriesService:
         self._peak_since = None
         await self.party.broadcast("photo.prompt", prompt)
         self.party.log(
-            "photo", "Moment photo lancé" + (" au pic d'Unisson" if reason == "peak" else "")
+            "photo", "Moment photo lancé" + (" au pic d'ambiance" if reason == "peak" else "")
         )
         await self.party.bus.publish(
             "dj.request",

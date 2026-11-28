@@ -6,11 +6,24 @@
 
 ---
 
-## 0. État actuel (28/11, 18 h) : cette section fait foi
+## 0. État actuel (28/11, 20 h) : cette section fait foi
 
 > Le reste du fichier garde le raisonnement d'origine ; en cas d'écart, **cette section l'emporte**. Détail technique : [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md), [docs/DEEZER_SDK.md](docs/DEEZER_SDK.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tâches : [TASKS.md](TASKS.md).
 
 **Configuration de la soirée (`track1/.env`)** : `PLAYER=sdk`, `TTS=elevenlabs`, `STT=gradium`, `LLM=anthropic` (Haiku ; compte Anthropic sans crédit le 28/11 → repli regex automatique), `MOTION=device`, `SDK_TRACK_SECONDS=0`. Clés : Gradium, ElevenLabs, Deezer (application PKCE), JFrog.
+
+**Positionnement (28/11, 20 h, après le retour du mentor)** : Deezy est **le facilitateur de soirée**. Slogan : *« Vous faites la fête. Deezy fait le reste. »* Le mot « Unisson » disparaît de l'interface et des répliques : on parle d'**ambiance** (le calcul ne change pas). Benchmark Shaker et Tune My Music : [docs/BENCHMARK.md](docs/BENCHMARK.md). Shaker prépare la playlist en amont, Deezy anime la soirée dans la pièce, et l'invité ne se connecte à rien.
+
+**Front refait (28/11, 20 h)**
+- **Accueil** : le code au centre, le slogan, Brume et Rouge qui dansent.
+- **Tempo partout** : `components/ui/SiteBeat.tsx` écrit `--beat` et `--bar` (classes `beat-*` dans `globals.css`) et pose un fond violet qui respire sur chaque temps.
+- **Scène** : nouveau décor `StageBackdrop.tsx` (ciel violet, disque-vinyle sur l'horizon, faisceaux, égaliseur, piste néon au BPM). Le canevas 3D est transparent par-dessus, sans bloom. Le même décor sert au rendu 2D.
+
+**Personnages GLB** : Brume et Rouge pour l'instant (environ 5 à terme).
+- **Registre** : `components/characters/registry.ts`, avec `Character` côté `protocol.py`. `DeezyDNA.character` est choisi à l'onboarding et dans le profil.
+- **Scène 3D** : `CharacterDancer`, avec le rebond calé sur chaque temps.
+- **Ailleurs** (téléphone, accueil, replay, profil) : planches animées WebP (`CharacterSprite`), générées par `node scripts/sprites.mjs` via la page `/studio`. Les Deezy SVG ne s'affichent plus (`Deezy2DLegacy`).
+- **Ajouter un perso** : déposer le GLB, mettre à jour le registre et `Character`, lancer `make gen-protocol`, puis `sprites.mjs` (mesurer la boucle et la période dans les images clés).
 
 **Décisions prises (ne pas rouvrir sans raison)**
 - **Musique** : titres complets via le SDK Deezer (compte Premium de la Scène, ouverte sur `http://localhost:3000`). Transitions en fondu de volume (pas de beatmatch : le SDK ne donne ni l'audio ni la vitesse). **Les titres vont jusqu'au bout** ; un « passe » vocal ou un veto d'invité ne coupe jamais : le suivant arrive à la fin du titre (`Player.request_next`). Seule la régie peut forcer un changement, toujours en fondu.

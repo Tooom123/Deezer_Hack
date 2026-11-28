@@ -18,7 +18,10 @@ import { NowPlaying } from "./NowPlaying";
 import { BlindtestOverlay } from "./BlindtestOverlay";
 import { BonusOverlays } from "./BonusOverlays";
 import { PhotoMoments } from "./PhotoMoments";
+import { CharacterSprite } from "@/components/characters/CharacterSprite";
+import { CHARACTERS } from "@/components/characters/registry";
 import { Stage2D } from "./Stage2D";
+import { StageBackdrop } from "./StageBackdrop";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
 // Le canevas 3D est chargé à la demande (pas de rendu serveur, bundle séparé).
@@ -155,6 +158,7 @@ function Stage({ code }: { code: string }) {
 
   return (
     <main className="theme-night relative h-dvh overflow-hidden bg-black">
+      <StageBackdrop reduced={reduced} />
       <LiveBadge />
       {render === "3d" && (
         <div className="absolute inset-0">
@@ -184,10 +188,10 @@ function Stage({ code }: { code: string }) {
         <header className="flex items-start justify-between">
           <div>
             <p className="font-display text-[2.2vh] font-bold uppercase tracking-[0.14em] text-muted">
-              Indice Unisson{" "}
+              Ambiance{" "}
               {together && (
                 <span className="ml-[0.6vw] rounded-full bg-acid px-[0.8vw] py-[0.2vh] text-black">
-                  à l&apos;unisson
+                  tout le monde danse
                 </span>
               )}
             </p>
@@ -258,50 +262,60 @@ function Stage({ code }: { code: string }) {
 }
 
 function EmptyStage({ code, url, reachable }: { code: string; url: string; reachable: boolean }) {
+  const reduced = useReducedMotion();
   return (
     <main className="theme-night relative grid h-dvh grid-rows-[1fr_auto] overflow-hidden bg-black p-[4vh_4vw]">
+      <StageBackdrop reduced={reduced} />
       <LiveBadge />
-      <div className="grid grid-cols-[1.2fr_auto] items-center gap-[5vw]">
-        <div className="rise-in">
-          <p className="font-display text-[2.4vh] font-bold uppercase tracking-[0.14em] text-acid">
-            La soirée est ouverte
-          </p>
-          <h1 className="mt-[2vh] text-[8.5vh] font-extrabold leading-[0.95]">
-            Scannez pour entrer dans la soirée
-          </h1>
-          <p className="mt-[3vh] max-w-[40ch] text-[2.8vh] leading-snug text-muted">
-            Chaque invité crée son Deezy en 20 secondes. La musique démarre dès le premier arrivé.
-          </p>
-          <p className="mt-[5vh] text-[2.2vh] font-semibold uppercase tracking-[0.14em] text-muted">
-            ou tapez le code sur deezy
-          </p>
-          <p className="tabular font-display text-[16vh] font-extrabold leading-none tracking-[0.04em] text-purple">
-            {code}
-          </p>
-        </div>
-        <div className="flex flex-col items-center gap-[2vh]">
-          <div
-            className="rounded-[3vh] bg-white p-[2.4vh]"
-            style={{ width: "min(52vh, 38vw)", height: "min(52vh, 38vw)" }}
-          >
-            <QRCodeSVG
-              value={url}
-              size={720}
-              style={{ width: "100%", height: "100%" }}
-              title={`Rejoindre ${url}`}
-            />
+      <div className="relative flex flex-col items-center justify-center text-center">
+        <p className="rise-in font-display text-[2.4vh] font-bold uppercase tracking-[0.22em] text-accent-text">
+          Vous faites la fête, Deezy fait le reste
+        </p>
+        <h1 className="rise-in mt-[1.5vh] text-[8vh] font-extrabold leading-[0.95]">
+          Scannez et entrez dans la soirée
+        </h1>
+        <div className="mt-[5vh] flex items-end justify-center gap-[3vw]">
+          {CHARACTERS.slice(0, 1).map((c) => (
+            <CharacterSprite key={c.id} def={c} className="h-[34vh] -rotate-3" />
+          ))}
+          <div className="flex items-center gap-[3vw] rounded-[4vh] bg-black/55 p-[3vh] backdrop-blur-md beat-glow">
+            <div
+              className="rounded-[2.4vh] bg-white p-[1.8vh]"
+              style={{ width: "34vh", height: "34vh" }}
+            >
+              <QRCodeSVG
+                value={url}
+                size={720}
+                style={{ width: "100%", height: "100%" }}
+                title={`Rejoindre ${url}`}
+              />
+            </div>
+            <div className="text-left">
+              <p className="text-[2.2vh] font-semibold uppercase tracking-[0.16em] text-muted">
+                ou tapez le code
+              </p>
+              <p className="tabular beat-bump font-display text-[19vh] font-extrabold leading-none tracking-[0.04em] text-white">
+                {code}
+              </p>
+              <p className="max-w-[28vw] truncate text-[2vh] text-muted">
+                {url.replace(/^https?:\/\//, "")}
+              </p>
+              {!reachable && (
+                <p className="max-w-[28vw] text-[1.9vh] font-semibold text-orange">
+                  Adresse locale, injoignable par un téléphone : lancez « make tunnel »
+                </p>
+              )}
+            </div>
           </div>
-          <p className="max-w-[38vw] truncate text-[2vh] text-muted">
-            {url.replace(/^https?:\/\//, "")}
-          </p>
-          {!reachable && (
-            <p className="max-w-[38vw] text-center text-[1.9vh] font-semibold text-orange">
-              Adresse locale, injoignable par un téléphone : lancez « make tunnel »
-            </p>
-          )}
+          {CHARACTERS.slice(1, 2).map((c) => (
+            <CharacterSprite key={c.id} def={c} className="h-[34vh] rotate-3" />
+          ))}
         </div>
+        <p className="mt-[4vh] text-[2.6vh] text-white/80">
+          Chacun choisit son perso en 20 secondes. La musique démarre dès le premier arrivé.
+        </p>
       </div>
-      <footer className="flex justify-end">
+      <footer className="relative flex justify-end">
         <Signature className="text-[1.8vh]" />
       </footer>
     </main>

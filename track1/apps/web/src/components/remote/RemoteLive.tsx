@@ -263,7 +263,7 @@ export function RemoteLive({
           </p>
         </div>
         <p className="shrink-0 text-right">
-          <span className="block text-xs font-medium text-muted">Unisson</span>
+          <span className="block text-xs font-medium text-muted">Ambiance</span>
           <span className="tabular block font-display text-4xl font-extrabold leading-none">
             {Math.round(u)}
           </span>

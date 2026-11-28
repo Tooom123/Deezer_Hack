@@ -120,7 +120,7 @@ export function ArtistReportScreen({ trackId }: { trackId: string }) {
         <section className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-black/10 bg-white p-5">
             <p className="text-xs font-bold tracking-wider text-[#6B6578] uppercase">
-              Unisson moyen
+              Ambiance moyenne
             </p>
             <p
               className="font-display mt-1 text-4xl font-black tabular-nums"
@@ -132,7 +132,7 @@ export function ArtistReportScreen({ trackId }: { trackId: string }) {
           </div>
           <div className="rounded-2xl border border-black/10 bg-white p-5">
             <p className="text-xs font-bold tracking-wider text-[#6B6578] uppercase">
-              Pic d&apos;Unisson
+              Pic d&apos;ambiance
             </p>
             <p className="font-display mt-1 text-4xl font-black tabular-nums">
               {report.peakUnisson}
@@ -148,7 +148,7 @@ export function ArtistReportScreen({ trackId }: { trackId: string }) {
         </section>
 
         <section className="rounded-3xl border border-black/10 bg-white p-6">
-          <h2 className="font-display text-xl font-black">Courbe d&apos;Unisson sur le titre</h2>
+          <h2 className="font-display text-xl font-black">Courbe d&apos;ambiance sur le titre</h2>
           <p className="mt-1 text-xs text-[#6B6578]">
             {report.liveSamples > 0
               ? `${report.liveSamples} mesures temps réel agrégées.`
@@ -158,7 +158,7 @@ export function ArtistReportScreen({ trackId }: { trackId: string }) {
             viewBox="0 0 600 150"
             className="mt-4 h-40 w-full overflow-visible"
             role="img"
-            aria-label="Courbe d'Unisson"
+            aria-label="Courbe d'ambiance"
           >
             <polyline
               fill="none"

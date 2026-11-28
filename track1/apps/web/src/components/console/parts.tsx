@@ -116,7 +116,7 @@ export function Sparkline({
       preserveAspectRatio="none"
       className={className}
       role="img"
-      aria-label="Évolution de l'indice Unisson"
+      aria-label="Évolution de l'ambiance"
     >
       {[25, 50, 75].map((y) => (
         <line

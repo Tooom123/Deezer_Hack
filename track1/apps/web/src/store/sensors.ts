@@ -18,8 +18,6 @@ export const useSensors = create<SensorsState>(() => ({
   energy: 0,
 }));
 
-
-
 /** Contrôleur unique des capteurs du téléphone (survit aux changements d'écran). */
 class GuestSensors {
   private conn: DeezyConnection | null = null;

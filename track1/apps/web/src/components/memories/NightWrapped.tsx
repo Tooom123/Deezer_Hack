@@ -81,7 +81,7 @@ function buildSlides(night: NightDetail): Slide[] {
       key: "peak",
       body: (
         <>
-          <Eyebrow>Votre pic d&apos;Unisson</Eyebrow>
+          <Eyebrow>Votre pic d&apos;ambiance</Eyebrow>
           <p className="tabular mt-2 font-display text-[148px] font-extrabold leading-[0.82] text-acid">
             <CountUp value={night.peakUnisson} />
             <span className="ml-1 text-3xl font-bold text-white/50">/100</span>

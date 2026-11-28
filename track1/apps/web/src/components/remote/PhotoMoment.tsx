@@ -124,7 +124,7 @@ export function PhotoMoment({ code }: { code: string }) {
               <p className="mt-2 truncate text-sm text-muted">
                 {prompt.trackTitle ? `Sur « ${prompt.trackTitle} »` : "Deezy immortalise la soirée"}
                 {prompt.reason === "peak" && prompt.unisson != null
-                  ? ` · Unisson ${prompt.unisson}`
+                  ? ` · Ambiance ${prompt.unisson}`
                   : ""}
               </p>
               <div className="mt-4 flex gap-2">

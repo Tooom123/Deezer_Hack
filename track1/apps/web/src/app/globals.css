@@ -33,7 +33,8 @@
   }
   body {
     min-height: 100dvh;
-    background: var(--theme-bg);
+    /* transparent : le fond animé (.site-backdrop) passe derrière toutes les pages */
+    background: transparent;
     color: var(--theme-text);
   }
   h1,
@@ -140,4 +141,241 @@
   .code-caret {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------ le tempo partout */
+/* --beat (0..1) et --bar (0..1) sont écrits par components/ui/SiteBeat.tsx */
+.site-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% 120%, rgba(78, 1, 147, 0.55) 0%, rgba(15, 13, 19, 0) 70%),
+    var(--theme-bg);
+}
+.site-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: calc(0.5 + var(--beat, 0) * 0.35);
+  scale: calc(1 + var(--beat, 0) * 0.06);
+  will-change: opacity, scale;
+}
+.site-glow-a {
+  width: 70vmax;
+  height: 70vmax;
+  left: -22vmax;
+  top: -30vmax;
+  background: radial-gradient(closest-side, rgba(162, 56, 255, 0.55), transparent);
+  animation: site-drift-a 28s ease-in-out infinite alternate;
+}
+.site-glow-b {
+  width: 60vmax;
+  height: 60vmax;
+  right: -24vmax;
+  top: 18vh;
+  background: radial-gradient(closest-side, rgba(110, 20, 189, 0.6), transparent);
+  animation: site-drift-b 34s ease-in-out infinite alternate;
+}
+.site-glow-c {
+  width: 40vmax;
+  height: 40vmax;
+  left: 30vw;
+  bottom: -26vmax;
+  background: radial-gradient(closest-side, rgba(255, 143, 216, 0.22), transparent);
+  animation: site-drift-a 40s ease-in-out infinite alternate-reverse;
+}
+@keyframes site-drift-a {
+  to {
+    translate: 10vw 8vh;
+  }
+}
+@keyframes site-drift-b {
+  to {
+    translate: -12vw -6vh;
+  }
+}
+/* un élément qui « tape » sur le temps */
+.beat-bump {
+  scale: calc(1 + var(--beat, 0) * 0.04);
+}
+.beat-bump-strong {
+  scale: calc(1 + var(--beat, 0) * 0.09);
+}
+.beat-halo {
+  opacity: calc(0.55 + var(--beat, 0) * 0.45);
+  scale: calc(0.94 + var(--beat, 0) * 0.12);
+}
+.beat-glow {
+  box-shadow: 0 0 calc(12px + var(--beat, 0) * 36px)
+    rgba(162, 56, 255, calc(0.35 + var(--beat, 0) * 0.45));
+}
+.beat-text-glow {
+  text-shadow: 0 0 calc(var(--beat, 0) * 28px) rgba(162, 56, 255, 0.9);
+}
+/* barres d'égaliseur : chacune sa hauteur, toutes sur le temps */
+.beat-eq > span {
+  display: block;
+  border-radius: 999px;
+  background: currentColor;
+  height: calc(var(--eq-min, 30%) + var(--beat, 0) * var(--eq-amp, 70%));
+  transition: height 60ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-glow {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ décor de la Scène */
+/* variables écrites par components/stage/StageBackdrop.tsx : --pulse, --heat, --floor, --spin */
+.stage-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #07020f;
+  --pulse: 0;
+  --heat: 0;
+}
+.stage-backdrop > * {
+  position: absolute;
+}
+.stage-sky {
+  inset: 0;
+  background:
+    radial-gradient(
+      70% 55% at 50% 58%,
+      rgba(162, 56, 255, calc(0.35 + var(--heat) * 0.35)) 0%,
+      rgba(78, 1, 147, 0.35) 38%,
+      rgba(7, 2, 15, 0) 72%
+    ),
+    linear-gradient(180deg, #0b0118 0%, #1e0039 46%, #2a0052 58%, #07020f 59%, #07020f 100%);
+}
+/* faisceaux : un dégradé conique qui tourne derrière le disque */
+.stage-rays {
+  left: 50%;
+  top: 58%;
+  width: 240vmax;
+  height: 240vmax;
+  translate: -50% -50%;
+  rotate: var(--spin, 0deg);
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(162, 56, 255, 0.16) 0deg 5deg,
+    transparent 5deg 18deg,
+    rgba(255, 143, 216, 0.08) 18deg 21deg,
+    transparent 21deg 36deg
+  );
+  mask-image: radial-gradient(closest-side, black 8%, rgba(0, 0, 0, 0.55) 30%, transparent 62%);
+  opacity: calc(0.45 + var(--heat) * 0.4 + var(--pulse) * 0.15);
+}
+/* le disque-vinyle posé sur l'horizon, qui bat sur le temps */
+.stage-disc {
+  left: 50%;
+  top: 58%;
+  width: min(64vh, 46vw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  scale: calc(1 + var(--pulse) * 0.035);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #2b0a4a 0%, #14031f 70%, #0b0216 100%);
+  box-shadow:
+    0 0 calc(6vh + var(--pulse) * 8vh) rgba(162, 56, 255, calc(0.45 + var(--heat) * 0.3)),
+    inset 0 0 0 0.5vh rgba(187, 115, 255, calc(0.35 + var(--pulse) * 0.5));
+  clip-path: inset(0 0 50% 0); /* seule la moitié haute dépasse de l'horizon */
+}
+.stage-disc-grooves {
+  inset: 4%;
+  position: absolute;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.05) 0 1px,
+    transparent 1px 0.9vh
+  );
+  rotate: calc(var(--spin, 0deg) * 4);
+}
+.stage-disc-label {
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from var(--spin, 0deg),
+    #a238ff,
+    #ff8fd8,
+    #a238ff 50%,
+    #6e14bd,
+    #a238ff
+  );
+  box-shadow: 0 0 calc(2vh + var(--pulse) * 5vh) rgba(255, 143, 216, 0.6);
+  opacity: calc(0.75 + var(--pulse) * 0.25);
+}
+/* égaliseur sur la ligne d'horizon */
+.stage-eq {
+  left: 6vw;
+  right: 6vw;
+  top: calc(58% - 16vh);
+  height: 16vh;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45vw;
+  opacity: 0.85;
+}
+.stage-eq > span {
+  flex: 1;
+  height: 100%;
+  transform-origin: bottom;
+  border-radius: 999px 999px 2px 2px;
+  background: linear-gradient(180deg, #ff8fd8 0%, #a238ff 45%, rgba(110, 20, 189, 0.2) 100%);
+  box-shadow: 0 0 1.2vh rgba(162, 56, 255, 0.55);
+  scale: 1 0.1;
+}
+.stage-horizon {
+  left: 0;
+  right: 0;
+  top: calc(58% - 0.25vh);
+  height: 0.5vh;
+  background: linear-gradient(90deg, transparent, #ff8fd8 20%, #fff 50%, #ff8fd8 80%, transparent);
+  box-shadow: 0 0 calc(2vh + var(--pulse) * 4vh) rgba(255, 143, 216, 0.9);
+  opacity: calc(0.6 + var(--pulse) * 0.4);
+}
+/* piste néon en perspective : les lignes viennent vers la salle, une par temps */
+.stage-floor {
+  left: -50%;
+  right: -50%;
+  top: 58%;
+  bottom: -10%;
+  perspective: 32vh;
+  perspective-origin: 50% 0%;
+}
+.stage-floor-grid {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 0%;
+  transform: rotateX(62deg);
+  background-image:
+    linear-gradient(90deg, rgba(187, 115, 255, 0.55) 0.12vh, transparent 0.12vh),
+    linear-gradient(0deg, rgba(187, 115, 255, 0.55) 0.12vh, transparent 0.12vh);
+  background-size:
+    6vh 100%,
+    100% 6vh;
+  background-position:
+    50% 0,
+    0 calc(var(--floor, 0) * 6vh);
+  mask-image: linear-gradient(180deg, transparent 0%, black 30%, black 100%);
+  opacity: calc(0.35 + var(--heat) * 0.35 + var(--pulse) * 0.25);
+}
+.stage-haze {
+  inset: 0;
+  background:
+    radial-gradient(
+      60% 30% at 50% 100%,
+      rgba(162, 56, 255, calc(0.18 + var(--heat) * 0.2)),
+      transparent 70%
+    ),
+    radial-gradient(40% 40% at 15% 20%, rgba(150, 249, 243, 0.06), transparent 70%),
+    radial-gradient(40% 40% at 85% 25%, rgba(255, 103, 61, 0.06), transparent 70%);
 }

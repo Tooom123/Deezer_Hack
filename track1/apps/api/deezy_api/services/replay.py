@@ -146,6 +146,7 @@ class ReplayService:
                     "energy": round(energy) if energy is not None else None,
                     "primary": g.public.deezy.primary if g.public.deezy else "#A238FF",
                     "shape": g.public.deezy.shape if g.public.deezy else "bulle",
+                    "character": g.public.deezy.character if g.public.deezy else None,
                     "dna": g.public.deezy.model_dump(by_alias=True) if g.public.deezy else None,
                 }
             )
@@ -176,7 +177,7 @@ class ReplayService:
                 "coverProxy": f"/api/cover/{st.track.id}",
                 "peakUnisson": round(st.peak_u),
                 "ts": st.peak_ts,
-                "label": "Pic d'unisson" if idx == 0 else f"Moment #{idx + 1}",
+                "label": "Pic d'ambiance" if idx == 0 else f"Moment #{idx + 1}",
             }
             for idx, st in enumerate(ranked[:5])
         ]
@@ -290,7 +291,7 @@ class ReplayService:
         guest_count = len(self.party.guests)
         peak = round(self.peak_u)
         recap_parts = [
-            f"Quelle soirée ! {guest_count} invité{'s' if guest_count > 1 else ''}, un pic d'Unisson à {peak}/100."
+            f"Quelle soirée ! {guest_count} invité{'s' if guest_count > 1 else ''}, un pic d'ambiance à {peak}/100."
         ]
         if ranked:
             recap_parts.append(
@@ -325,6 +326,7 @@ class ReplayService:
                     "name": g.name,
                     "primary": g.public.deezy.primary if g.public.deezy else "#A238FF",
                     "shape": g.public.deezy.shape if g.public.deezy else "bulle",
+                    "character": g.public.deezy.character if g.public.deezy else None,
                     "dna": (g.public.deezy.model_dump(by_alias=True) if g.public.deezy else None),
                     "sync": (
                         round(100.0 * self.guest_sync_sum[g.id] / self.guest_sync_n[g.id])

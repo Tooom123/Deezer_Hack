@@ -71,7 +71,7 @@ function GuestStack({ guests, onOpen }: { guests: Person[]; onOpen: () => void }
 
 function trackChip(track: TrackRef, live: boolean, now: number): string | null {
   if (track.startedAt) return live ? timeAgo(track.startedAt, now) : clockTime(track.startedAt);
-  return track.avgUnisson != null ? `Unisson ${track.avgUnisson}` : null;
+  return track.avgUnisson != null ? `Ambiance ${track.avgUnisson}` : null;
 }
 
 /**
@@ -217,7 +217,7 @@ export function NightScreen({ id }: { id: string }) {
               <LiveCaption live label={`code ${data.joinCode}`} />
             ) : data.peakUnisson != null ? (
               <>
-                Dernier titre de la soirée · pic d&apos;Unisson
+                Dernier titre de la soirée · pic d&apos;ambiance
                 <span className="tabular font-semibold text-text">{data.peakUnisson}</span>
               </>
             ) : (
@@ -309,9 +309,9 @@ export function NightScreen({ id }: { id: string }) {
                   })}
                 </StaggerList>
                 <BigWordStrip
-                  word="unisson"
+                  word="ambiance"
                   colorClass="text-purple"
-                  label="Les trois moments les plus à l'unisson"
+                  label="Les trois moments les plus forts"
                   items={data.topMoments.slice(0, 3).map((m, i) => ({
                     key: `${m.trackId ?? m.title}-${i}`,
                     cover: m.coverProxy || m.cover,

@@ -167,6 +167,7 @@ export interface DedicationSubmit {
 export interface DeezyDNA {
   seed: number;
   shape?: "bulle" | "haricot" | "goutte";
+  character?: ("brume" | "rouge") | null;
   primary?: string;
   palette?: string[];
   /**
@@ -191,6 +192,7 @@ export interface DeezyDNA {
 export interface DeezyUpdate {
   name?: string | null;
   shape?: ("bulle" | "haricot" | "goutte") | null;
+  character?: ("brume" | "rouge") | null;
   primary?: string | null;
   deezyId?: string | null;
 }
@@ -725,7 +727,7 @@ export interface VoiceVad {
 export const PROTOCOL_VERSION = 1 as const;
 
 export interface ClientMessages {
-  "hello": Hello;
+  hello: Hello;
   "clock.ping": ClockPing;
   "sensor.motion": SensorMotion;
   "sensor.hr": SensorHr;
@@ -765,186 +767,115 @@ export interface ServerMessages {
   "guest.self": GuestSelf;
   "dropout.alert": DropoutAlert;
   "replay.ready": ReplayReady;
-  "reaction": Reaction;
+  reaction: Reaction;
   "photo.prompt": PhotoPrompt;
   "photo.added": PhotoAdded;
   "console.log": ConsoleLog;
   "flags.update": FlagsUpdate;
   "lang.change": LangChange;
   "voice.transcript": VoiceTranscript;
-  "error": ErrorMsg;
+  error: ErrorMsg;
 }
 
 export type ClientType = keyof ClientMessages;
 export type ServerType = keyof ServerMessages;
 
-export const CLIENT_TYPES = ["hello","clock.ping","sensor.motion","sensor.hr","sensor.status","voice.vad","voice.audio","intent.text","taste.submit","deezy.update","game.buzz","game.answer","veto.use","reaction.emoji","dedication.submit","stage.audio","console.command"] as const;
-export const SERVER_TYPES = ["hello.ack","clock.pong","state.snapshot","state.tick","player.load","player.play","player.control","dj.say","dj.caption","mode.change","game.blindtest","game.statues","game.veto","game.dedication","guest.joined","guest.updated","guest.left","guest.self","dropout.alert","replay.ready","reaction","photo.prompt","photo.added","console.log","flags.update","lang.change","voice.transcript","error"] as const;
+export const CLIENT_TYPES = [
+  "hello",
+  "clock.ping",
+  "sensor.motion",
+  "sensor.hr",
+  "sensor.status",
+  "voice.vad",
+  "voice.audio",
+  "intent.text",
+  "taste.submit",
+  "deezy.update",
+  "game.buzz",
+  "game.answer",
+  "veto.use",
+  "reaction.emoji",
+  "dedication.submit",
+  "stage.audio",
+  "console.command",
+] as const;
+export const SERVER_TYPES = [
+  "hello.ack",
+  "clock.pong",
+  "state.snapshot",
+  "state.tick",
+  "player.load",
+  "player.play",
+  "player.control",
+  "dj.say",
+  "dj.caption",
+  "mode.change",
+  "game.blindtest",
+  "game.statues",
+  "game.veto",
+  "game.dedication",
+  "guest.joined",
+  "guest.updated",
+  "guest.left",
+  "guest.self",
+  "dropout.alert",
+  "replay.ready",
+  "reaction",
+  "photo.prompt",
+  "photo.added",
+  "console.log",
+  "flags.update",
+  "lang.change",
+  "voice.transcript",
+  "error",
+] as const;
 
 export const REQUIRED_KEYS: Record<string, readonly string[]> = {
-  "hello": [
-    "role"
-  ],
-  "clock.ping": [
-    "t0"
-  ],
-  "sensor.motion": [
-    "samples"
-  ],
-  "sensor.hr": [
-    "ts",
-    "bpm"
-  ],
-  "sensor.status": [
-    "sensors"
-  ],
-  "voice.vad": [
-    "event",
-    "ts"
-  ],
-  "voice.audio": [
-    "seq"
-  ],
-  "intent.text": [
-    "text"
-  ],
-  "taste.submit": [
-    "liked"
-  ],
+  hello: ["role"],
+  "clock.ping": ["t0"],
+  "sensor.motion": ["samples"],
+  "sensor.hr": ["ts", "bpm"],
+  "sensor.status": ["sensors"],
+  "voice.vad": ["event", "ts"],
+  "voice.audio": ["seq"],
+  "intent.text": ["text"],
+  "taste.submit": ["liked"],
   "deezy.update": [],
-  "game.buzz": [
-    "ts"
-  ],
-  "game.answer": [
-    "text",
-    "ts"
-  ],
+  "game.buzz": ["ts"],
+  "game.answer": ["text", "ts"],
   "veto.use": [],
-  "reaction.emoji": [
-    "emoji"
-  ],
-  "dedication.submit": [
-    "to",
-    "message"
-  ],
-  "stage.audio": [
-    "ts",
-    "level",
-    "speechRatio"
-  ],
-  "console.command": [
-    "cmd"
-  ],
-  "hello.ack": [
-    "clientId",
-    "role",
-    "serverTs"
-  ],
-  "clock.pong": [
-    "t0",
-    "t1",
-    "t2"
-  ],
-  "state.snapshot": [
-    "party",
-    "guests"
-  ],
-  "state.tick": [
-    "ts",
-    "u"
-  ],
-  "player.load": [
-    "track",
-    "startAtServerTs"
-  ],
-  "player.play": [
-    "trackId",
-    "startAtServerTs"
-  ],
-  "player.control": [
-    "action",
-    "atServerTs"
-  ],
-  "dj.say": [
-    "id",
-    "text",
-    "event",
-    "durationMs"
-  ],
-  "dj.caption": [
-    "id",
-    "text",
-    "untilTs"
-  ],
-  "mode.change": [
-    "mode",
-    "ambiance"
-  ],
-  "game.blindtest": [
-    "state"
-  ],
-  "game.statues": [
-    "state"
-  ],
-  "game.veto": [
-    "state"
-  ],
-  "game.dedication": [
-    "dedication"
-  ],
-  "guest.joined": [
-    "guest"
-  ],
-  "guest.updated": [
-    "guest"
-  ],
-  "guest.left": [
-    "guestId"
-  ],
-  "guest.self": [
-    "guestId"
-  ],
-  "dropout.alert": [
-    "guestId",
-    "name",
-    "active"
-  ],
-  "replay.ready": [
-    "replayId"
-  ],
-  "reaction": [
-    "guestId",
-    "name",
-    "emoji"
-  ],
-  "photo.prompt": [
-    "id",
-    "deadlineTs"
-  ],
-  "photo.added": [
-    "cardId",
-    "nightId",
-    "name",
-    "url"
-  ],
-  "console.log": [
-    "entries"
-  ],
-  "flags.update": [
-    "flags"
-  ],
-  "lang.change": [
-    "lang"
-  ],
-  "voice.transcript": [
-    "utterance",
-    "purpose",
-    "text"
-  ],
-  "error": [
-    "code",
-    "message"
-  ]
+  "reaction.emoji": ["emoji"],
+  "dedication.submit": ["to", "message"],
+  "stage.audio": ["ts", "level", "speechRatio"],
+  "console.command": ["cmd"],
+  "hello.ack": ["clientId", "role", "serverTs"],
+  "clock.pong": ["t0", "t1", "t2"],
+  "state.snapshot": ["party", "guests"],
+  "state.tick": ["ts", "u"],
+  "player.load": ["track", "startAtServerTs"],
+  "player.play": ["trackId", "startAtServerTs"],
+  "player.control": ["action", "atServerTs"],
+  "dj.say": ["id", "text", "event", "durationMs"],
+  "dj.caption": ["id", "text", "untilTs"],
+  "mode.change": ["mode", "ambiance"],
+  "game.blindtest": ["state"],
+  "game.statues": ["state"],
+  "game.veto": ["state"],
+  "game.dedication": ["dedication"],
+  "guest.joined": ["guest"],
+  "guest.updated": ["guest"],
+  "guest.left": ["guestId"],
+  "guest.self": ["guestId"],
+  "dropout.alert": ["guestId", "name", "active"],
+  "replay.ready": ["replayId"],
+  reaction: ["guestId", "name", "emoji"],
+  "photo.prompt": ["id", "deadlineTs"],
+  "photo.added": ["cardId", "nightId", "name", "url"],
+  "console.log": ["entries"],
+  "flags.update": ["flags"],
+  "lang.change": ["lang"],
+  "voice.transcript": ["utterance", "purpose", "text"],
+  error: ["code", "message"],
 };
 
 export interface Envelope<T extends string = string, D = unknown> {

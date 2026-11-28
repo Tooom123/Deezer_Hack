@@ -130,11 +130,12 @@ check(2, "collage du code → soirée rejointe", phone.url().endsWith(`/join/${c
 await phone.locator("#name").fill("Testeur").catch(() => {});
 await phone.getByRole("button", { name: "Continuer" }).click().catch(() => {});
 const deezyStep = await phone
-  .getByRole("heading", { name: /Voilà ton double/ })
+  .getByRole("heading", { name: /Choisis ton perso/ })
   .isVisible({ timeout: 8000 })
   .catch(() => false);
-check(2, "prénom → Deezy directement (pas d'étape goûts)", deezyStep);
-await phone.getByRole("button", { name: /C'est moi/ }).click().catch(() => {});
+check(2, "prénom → choix du perso directement (pas d'étape goûts)", deezyStep);
+await phone.getByRole("radio", { name: /Rouge/ }).click().catch(() => {});
+await phone.getByRole("button", { name: /Je danse avec/ }).click().catch(() => {});
 await phone.getByRole("button", { name: /Continuer sans capteur|Je rejoins la soirée/ }).click().catch(() => {});
 await phone.waitForTimeout(2500);
 await phone.screenshot({ path: `${SHOTS}/final-telephone.png` });
@@ -164,7 +165,7 @@ const during = samples.filter((x) => x.speaking).map((x) => x.v);
 const outside = samples.filter((x) => !x.speaking).map((x) => x.v);
 const ticks = await events("state.tick", t0);
 const maxU = Math.max(0, ...ticks.map((e) => e.data.u ?? 0));
-check(3, "l'indice d'unisson monte", maxU >= 50, `max ${Math.round(maxU)}`);
+check(3, "l'ambiance monte", maxU >= 50, `max ${Math.round(maxU)}`);
 const says = await events("dj.say", t0);
 const eleven = says.filter((d) => d.data.tts?.engine === "elevenlabs");
 check(3, "le DJ parle avec ElevenLabs", eleven.length > 0, `${eleven.length}/${says.length} répliques`);

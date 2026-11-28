@@ -10,12 +10,12 @@ from __future__ import annotations
 
 TEMPLATES_FR: dict[str, list[str]] = {
     "unison_high": [
-        "Ouais ! Tout le monde à l'unisson ! La piste est en feu !",
+        "Ouais ! Tout le monde danse ! La piste est en feu !",
         "Regardez-vous ! Un seul corps, un seul groove ! Magnifique !",
         "Oh là là ! Vous êtes tous synchro ! On ne lâche rien !",
         "Énorme ! La salle entière vibre ensemble ! Encore !",
         "C'est ça ! Même temps, même énergie ! Je vous adore !",
-        "L'unisson explose ! Les mains en l'air, tout le monde !",
+        "L'ambiance explose ! Les mains en l'air, tout le monde !",
         "Wouhou ! Vous avez trouvé le groove commun ! Ça part !",
         "Parfait ! Pile ensemble ! Gardez ce rythme, gardez-le !",
         "Incroyable ! On dirait une seule personne qui danse !",
@@ -23,7 +23,7 @@ TEMPLATES_FR: dict[str, list[str]] = {
         "Je n'ai jamais vu une piste aussi synchro ! Bravo !",
         "Yes ! L'indice monte, monte, monte ! Ne vous arrêtez pas !",
         "Quelle cohésion ! Vous êtes une vraie équipe ce soir !",
-        "Ça c'est de l'unisson ! Faites du bruit !",
+        "Ça c'est une piste ! Faites du bruit !",
         "Boum ! Toute la salle sur le même temps ! Énorme !",
     ],
     "track_start": [

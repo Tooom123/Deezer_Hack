@@ -8,6 +8,7 @@ export interface Person {
   name: string;
   primary: string;
   shape: string;
+  character?: string | null;
   dna?: Partial<DeezyDNA> | null;
   sync?: number | null;
   energy?: number | null;

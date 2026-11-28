@@ -116,7 +116,7 @@ export function NightsScreen() {
       ) : (
         <>
           <p className="mt-2 text-sm text-muted">
-            {plural(data.nights.length, "soirée", "soirées")} à l&apos;unisson
+            {plural(data.nights.length, "soirée", "soirées")} ensemble
           </p>
           <StaggerList className="mt-4">
             {data.nights.map((night) => {

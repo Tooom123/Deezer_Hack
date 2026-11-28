@@ -1,26 +1,26 @@
 /* ⚠️ Généré par scripts/gen-tokens.ts depuis src/design/tokens.ts — ne pas modifier. */
 @theme {
-  --color-purple: #A238FF;
+  --color-purple: #a238ff;
   --color-black: #000000;
-  --color-white: #FFFFFF;
-  --color-orange: #FF673D;
-  --color-teal: #96F9F3;
-  --color-acid: #FCFF60;
-  --color-purple-50: #F6EDFF;
-  --color-purple-100: #EAD1FF;
-  --color-purple-200: #D09AFF;
-  --color-purple-500: #A238FF;
-  --color-purple-700: #6E14BD;
-  --color-purple-800: #5A0AA3;
-  --color-purple-900: #4E0193;
-  --color-purple-950: #1E0039;
-  --color-pink: #FF8FD8;
-  --color-red: #FF3D5A;
-  --color-blue: #5C7CFF;
-  --color-grey: #B9B4C2;
-  --color-accent-hover: #9333E8;
-  --color-accent-text: #BB73FF;
-  --color-game-blue: #3448FC;
+  --color-white: #ffffff;
+  --color-orange: #ff673d;
+  --color-teal: #96f9f3;
+  --color-acid: #fcff60;
+  --color-purple-50: #f6edff;
+  --color-purple-100: #ead1ff;
+  --color-purple-200: #d09aff;
+  --color-purple-500: #a238ff;
+  --color-purple-700: #6e14bd;
+  --color-purple-800: #5a0aa3;
+  --color-purple-900: #4e0193;
+  --color-purple-950: #1e0039;
+  --color-pink: #ff8fd8;
+  --color-red: #ff3d5a;
+  --color-blue: #5c7cff;
+  --color-grey: #b9b4c2;
+  --color-accent-hover: #9333e8;
+  --color-accent-text: #bb73ff;
+  --color-game-blue: #3448fc;
   --color-bg: var(--theme-bg);
   --color-raised: var(--theme-raised);
   --color-surface: var(--theme-surface);
@@ -47,30 +47,31 @@
   --transition-duration-scene: 500ms;
   --duration-duck: 150ms;
   --transition-duration-duck: 150ms;
-  --ease-out: cubic-bezier(0,0,.2,1);
-  --ease-in-out: cubic-bezier(.4,0,.2,1);
-  --ease-out-quart: cubic-bezier(.165,.84,.44,1);
-  --ease-in-out-quart: cubic-bezier(.77,0,.175,1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-in-out-quart: cubic-bezier(0.77, 0, 0.175, 1);
   --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
   --font-text: var(--font-text-face), ui-sans-serif, system-ui, sans-serif;
 }
-:root, .theme-night {
-  --theme-bg: #0F0D13;
-  --theme-raised: #1B191F;
-  --theme-surface: #29282D;
-  --theme-line: #3A393D;
+:root,
+.theme-night {
+  --theme-bg: #0f0d13;
+  --theme-raised: #1b191f;
+  --theme-surface: #29282d;
+  --theme-line: #3a393d;
   --theme-edge: #555257;
-  --theme-muted: #A9A6AA;
-  --theme-text: #FDFCFE;
+  --theme-muted: #a9a6aa;
+  --theme-text: #fdfcfe;
   color-scheme: dark;
 }
 .theme-day {
-  --theme-bg: #FFFFFF;
-  --theme-raised: #F5F2F8;
-  --theme-surface: #ECE9F0;
-  --theme-line: #E2DFE6;
-  --theme-edge: #C7C5CB;
+  --theme-bg: #ffffff;
+  --theme-raised: #f5f2f8;
+  --theme-surface: #ece9f0;
+  --theme-line: #e2dfe6;
+  --theme-edge: #c7c5cb;
   --theme-muted: #656367;
-  --theme-text: #0F0D13;
+  --theme-text: #0f0d13;
   color-scheme: light;
 }

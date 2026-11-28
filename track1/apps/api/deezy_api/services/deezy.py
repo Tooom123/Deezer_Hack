@@ -67,6 +67,7 @@ def compute_dna(
     primary: str | None = None,
     accessories: list[str] | None = None,
     xp: int = 0,
+    character: P.Character | None = None,
 ) -> P.DeezyDNA:
     seed = seed_of(guest_id, liked_names)
     rng = random.Random(seed)
@@ -89,6 +90,7 @@ def compute_dna(
     return P.DeezyDNA(
         seed=seed,
         shape=shape or SHAPES[seed % len(SHAPES)],
+        character=character or P.CHARACTERS[seed % len(P.CHARACTERS)],  # type: ignore[arg-type]
         primary=primary or DEFAULT_PRIMARY,
         genres=ordered_genres[:3],
         roundness=round(0.55 + 0.4 * (1 - energy) + rng.uniform(-0.05, 0.05), 3),
@@ -113,6 +115,7 @@ def refresh_dna(g: Guest) -> None:
         primary=cur.primary if cur else None,
         accessories=profile.accessories if profile else (cur.accessories if cur else []),
         xp=profile.xp if profile else (cur.xp if cur else 0),
+        character=cur.character if cur else None,
     )
 
 
@@ -154,6 +157,8 @@ def attach(party: Party) -> None:
             g.public.deezy.shape = data.shape
         if data.primary:
             g.public.deezy.primary = data.primary
+        if data.character:
+            g.public.deezy.character = data.character
         g.public.onboarded = bool(g.public.liked) and g.public.deezy is not None
         persist(g)
         await party.update_guest(g)

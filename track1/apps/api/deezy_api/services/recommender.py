@@ -35,7 +35,7 @@ PRIOR_WEIGHTS = np.array([0.38, 0.14, 0.12, 0.12, 0.14, 0.10], dtype=np.float64)
 
 FLAIR_FEATURES: dict[int, tuple[str, str]] = {
     1: ("tempo", "ce soir, les tempos rapides vous font bouger ensemble"),
-    2: ("energy", "ce soir, les morceaux énergiques font monter l'unisson"),
+    2: ("energy", "ce soir, les morceaux énergiques font monter l'ambiance"),
     3: ("sections", "ce soir, les refrains marqués vous synchronisent"),
     4: ("repetition", "ce soir, les refrains entêtants vous font bouger ensemble"),
     5: ("affinity", "ce soir, vos classiques communs réunissent toute la salle"),

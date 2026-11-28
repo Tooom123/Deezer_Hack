@@ -136,6 +136,7 @@ class DeezyIn(BaseModel):
     id: str | None = None
     name: str
     shape: P.Shape | None = None
+    character: P.Character | None = None
     primary: str | None = None
 
 
@@ -168,13 +169,17 @@ async def upsert_deezy(body: DeezyIn) -> dict[str, Any]:
     prof.name = body.name.strip()[:24] or prof.name
     dna = prof.dna
     if not dna:
-        dna = deezy_service.compute_dna(pid, [], [], body.shape, body.primary).model_dump(
+        dna = deezy_service.compute_dna(
+            pid, [], [], body.shape, body.primary, character=body.character
+        ).model_dump(
             by_alias=True
         )
     if body.shape:
         dna["shape"] = body.shape
     if body.primary:
         dna["primary"] = body.primary
+    if body.character:
+        dna["character"] = body.character
     prof.dna_json = P.DeezyDNA.model_validate(dna).model_dump_json(by_alias=True)
     prof.updated_at = now_ms()
     return _profile_out(db.save_profile(prof))

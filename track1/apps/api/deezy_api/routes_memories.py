@@ -125,6 +125,7 @@ def _person(
         "name": name,
         "primary": d.get("primary") or DEFAULT_PRIMARY,
         "shape": d.get("shape") or "bulle",
+        "character": d.get("character"),
         "dna": d or None,
     }
 
@@ -145,6 +146,7 @@ def _night_guests(
         if not g.get("dna"):
             person["primary"] = g.get("primary") or DEFAULT_PRIMARY
             person["shape"] = g.get("shape") or "bulle"
+            person["character"] = g.get("character")
         person["sync"] = g.get("sync")
         person["energy"] = g.get("energy")
         out.append(person)

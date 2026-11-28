@@ -100,8 +100,13 @@ export const memoriesApi = {
       body: photo,
     });
   },
-  saveDeezy: (body: { id?: string; name: string; shape?: string; primary?: string }) =>
-    req<{ id: string; name: string }>("/api/deezy", json("POST", body)),
+  saveDeezy: (body: {
+    id?: string;
+    name: string;
+    shape?: string;
+    primary?: string;
+    character?: string;
+  }) => req<{ id: string; name: string }>("/api/deezy", json("POST", body)),
 };
 
 // ------------------------------------------------------------------ identité

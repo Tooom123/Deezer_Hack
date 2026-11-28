@@ -87,7 +87,7 @@ export function RadioScreen({ code }: { code: string }) {
           {/* Unisson en direct */}
           <div className="flex items-center justify-center gap-4 rounded-2xl bg-black/40 px-4 py-3">
             <span className="text-xs font-bold tracking-[0.14em] text-white/60 uppercase">
-              Indice Unisson
+              Ambiance
             </span>
             <span
               className="font-display text-3xl font-black tabular-nums"

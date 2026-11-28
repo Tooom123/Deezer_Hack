@@ -1,10 +1,10 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { BrumeDancer } from "@/components/deezy3d/BrumeDancer";
+import { CharacterDancer } from "@/components/characters/CharacterDancer";
+import { characterOf } from "@/components/characters/registry";
 import { Deezy3D } from "@/components/deezy3d/Deezy3D";
 import { brand, purple, tertiary } from "@/design/tokens";
 import { stagePlayer } from "@/lib/audio/useStagePlayer";
@@ -70,7 +70,7 @@ const floorVert = /* glsl */ `
 `;
 const floorFrag = /* glsl */ `
   uniform float uBeats; uniform float uTogether; uniform float uLevel; uniform float uU;
-  uniform vec3 uPurple; uniform vec3 uAcid; uniform vec3 uDeep;
+  uniform vec3 uPurple; uniform vec3 uAcid; uniform vec3 uPink;
   varying vec2 vUv;
   void main() {
     vec2 p = (vUv - 0.5) * 2.0;
@@ -78,15 +78,16 @@ const floorFrag = /* glsl */ `
     if (r > 1.0) discard;
     // anneaux qui partent du centre à chaque temps
     float wave = fract(uBeats);
-    float ring = smoothstep(0.06, 0.0, abs(r - wave * 1.05)) * (1.0 - wave);
-    float ring2 = smoothstep(0.04, 0.0, abs(r - fract(uBeats - 0.5) * 1.05)) * 0.35 * uTogether;
-    float glow = exp(-r * 2.2) * (0.35 + 0.5 * uU);
-    vec3 col = uDeep * (1.0 - r) * 0.9 + uPurple * glow;
-    col += mix(uPurple, uAcid, uTogether) * (ring * (0.35 + 0.9 * uLevel + 0.6 * uTogether) + ring2);
-    // fines rainures concentriques (piste)
-    float grooves = smoothstep(0.015, 0.0, abs(fract(r * 9.0) - 0.5) - 0.47) * 0.06;
-    col += vec3(grooves);
-    float edge = smoothstep(1.0, 0.92, r);
+    float ring = smoothstep(0.05, 0.0, abs(r - wave * 1.02)) * (1.0 - wave);
+    float ring2 = smoothstep(0.035, 0.0, abs(r - fract(uBeats - 0.5) * 1.02)) * 0.35 * uTogether;
+    // flaque de lumière sous les danseurs
+    float pool = exp(-r * 2.6) * (0.35 + 0.45 * uU);
+    vec3 col = uPurple * pool;
+    col += mix(uPink, uAcid, uTogether) * (ring * (0.4 + 0.9 * uLevel + 0.6 * uTogether) + ring2);
+    // rainures concentriques, comme un vinyle
+    float grooves = smoothstep(0.02, 0.0, abs(fract(r * 11.0) - 0.5) - 0.47) * 0.08 * (1.0 - r);
+    col += uPurple * grooves;
+    float edge = smoothstep(1.0, 0.7, r);
     gl_FragColor = vec4(col * edge, 1.0);
   }
 `;
@@ -104,8 +105,17 @@ function Floor() {
           uU: { value: 0 },
           uPurple: { value: new THREE.Color(brand.purple) },
           uAcid: { value: new THREE.Color(brand.acid) },
-          uDeep: { value: new THREE.Color(purple[950]) },
+          uPink: { value: new THREE.Color(tertiary.pink) },
         },
+        transparent: true,
+        depthWrite: false,
+        // lumière ajoutée sans toucher à l'alpha du canevas : le décor reste visible dessous
+        blending: THREE.CustomBlending,
+        blendEquation: THREE.AddEquation,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
+        blendSrcAlpha: THREE.ZeroFactor,
+        blendDstAlpha: THREE.OneFactor,
       }),
     [],
   );
@@ -116,76 +126,9 @@ function Floor() {
     mat.uniforms.uU!.value = live.u / 100;
   });
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} material={mat}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} material={mat}>
       <circleGeometry args={[7, 96]} />
     </mesh>
-  );
-}
-
-/* ------------------------------------------------------- égaliseur en arc */
-const EQ_COLORS = [
-  brand.purple,
-  brand.purple,
-  purple[200],
-  brand.purple,
-  brand.teal,
-  brand.purple,
-  tertiary.pink,
-  brand.purple,
-  brand.acid,
-];
-
-function EqualizerRing({ count = 56, radius = 7.4 }: { count?: number; radius?: number }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  const color = useMemo(() => new THREE.Color(), []);
-  const spread = Math.PI * 1.15;
-  const freq = useMemo(() => new Uint8Array(256), []);
-  useEffect(() => {
-    const m = ref.current;
-    if (!m) return;
-    for (let i = 0; i < count; i++) m.setColorAt(i, color.set(EQ_COLORS[i % EQ_COLORS.length]!));
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  }, [count, color]);
-  useFrame(() => {
-    const m = ref.current;
-    if (!m) return;
-    const p = stagePlayer();
-    if (p?.analyser) p.analyser.getByteFrequencyData(freq);
-    const s = usePartyStore.getState();
-    const per = Object.values(s.tick?.perGuest ?? {});
-    for (let i = 0; i < count; i++) {
-      const a = -spread / 2 + (spread * i) / (count - 1);
-      const x = Math.sin(a) * radius;
-      const z = -Math.cos(a) * radius;
-      // phase : commune à l'unisson, décalée sinon
-      const g = per.length ? per[i % per.length] : undefined;
-      const off = live.together > 0.5 ? 0 : phaseOffset(g?.sync, i);
-      const ph = (((live.beat.phase + off) % 1) + 1) % 1;
-      const pulse = Math.exp(-ph * 5);
-      const bin = freq[2 + ((i * 3) % 60)] ?? 0;
-      const audio = p?.ready ? bin / 255 : 0.25 + 0.2 * Math.sin(i * 1.7 + live.beat.beats * 0.5);
-      const energy = g?.energy ?? 0.3;
-      const h =
-        0.4 + 2.1 * (0.4 * audio + 0.32 * energy + 0.45 * pulse * (0.35 + 0.9 * live.together));
-      dummy.position.set(x, h * 0.52, z);
-      dummy.scale.set(0.17, h * 0.52, 0.17);
-      dummy.rotation.set(0, -a, 0);
-      dummy.updateMatrix();
-      m.setMatrixAt(i, dummy.matrix);
-    }
-    m.instanceMatrix.needsUpdate = true;
-  });
-  return (
-    <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false}>
-      <sphereGeometry args={[1, 16, 12]} />
-      <meshStandardMaterial
-        roughness={0.35}
-        emissive={brand.purple}
-        emissiveIntensity={0.55}
-        toneMapped={false}
-      />
-    </instancedMesh>
   );
 }
 
@@ -415,7 +358,8 @@ function Dancer({
         <Suspense
           fallback={<Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />}
         >
-          <BrumeDancer
+          <CharacterDancer
+            def={characterOf(guest.deezy)}
             getBeats={() => brumeBeats(guest.id, index, reduced)}
             getWeight={() => brumeWeight(guest.id)}
             rotationY={ry}
@@ -484,7 +428,8 @@ function OnlineCircle({ guests, lod }: { guests: GuestPublic[]; lod: "high" | "l
                   <Deezy3D dna={g.deezy} pose={pose} dim={() => 0} lod={lod} rotationY={0} />
                 }
               >
-                <BrumeDancer
+                <CharacterDancer
+                  def={characterOf(g.deezy)}
                   getBeats={() => live.beat.beats + phaseOffset(0.6, i + 20)}
                   getWeight={() => 0.6}
                 />
@@ -548,25 +493,17 @@ function Scene({
   useLiveFrame(reduced);
   return (
     <>
-      <color attach="background" args={["#000000"]} />
-      <fog attach="fog" args={[purple[950], 9, 22]} />
+      <fog attach="fog" args={[purple[950], 14, 30]} />
       <hemisphereLight args={["#ffffff", purple[900], 0.8]} />
       <directionalLight position={[3, 6, 5]} intensity={1.6} />
       <pointLight position={[0, 3, 2.5]} intensity={8} color={brand.purple} distance={12} />
       <Floor />
-      <EqualizerRing count={lod === "high" ? 64 : 36} />
       <LightCones count={lod === "high" ? 7 : 4} />
       <BeatSparks count={lod === "high" ? 32 : 14} reduced={reduced} />
       <Crowd guests={guests} lod={lod} reduced={reduced} />
       {online.length > 0 && <OnlineCircle guests={online} lod="low" />}
       <CameraRig reduced={reduced} n={guests.length} />
       <FpsGuard onLow={onLow} onFatal={onFatal} />
-      {lod === "high" && (
-        <EffectComposer multisampling={0}>
-          <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.55} luminanceSmoothing={0.2} />
-          <Vignette eskil={false} offset={0.25} darkness={0.75} />
-        </EffectComposer>
-      )}
     </>
   );
 }
@@ -590,13 +527,14 @@ export default function Stage3D({ guests, online = [], reduced, onFallback }: Pr
   return (
     <Canvas
       dpr={lod === "high" ? [1, 1.75] : [1, 1.25]}
-      gl={{ antialias: lod === "high", powerPreference: "high-performance", alpha: false }}
+      gl={{ antialias: lod === "high", powerPreference: "high-performance", alpha: true }}
       camera={{ position: [0, 2.6, 8.4], fov: 36, near: 0.1, far: 60 }}
       onCreated={({ gl }) => {
+        gl.setClearColor(0x000000, 0);
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.1;
       }}
-      aria-label="La Scène : les Deezy des invités dansent sur la piste"
+      aria-label="La Scène : les persos des invités dansent sur la piste"
       role="img"
     >
       <Scene

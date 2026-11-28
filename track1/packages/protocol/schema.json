@@ -424,6 +424,22 @@
           "title": "Shape",
           "type": "string"
         },
+        "character": {
+          "anyOf": [
+            {
+              "enum": [
+                "brume",
+                "rouge"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Character"
+        },
         "primary": {
           "default": "#A238FF",
           "title": "Primary",
@@ -530,6 +546,22 @@
           ],
           "default": null,
           "title": "Shape"
+        },
+        "character": {
+          "anyOf": [
+            {
+              "enum": [
+                "brume",
+                "rouge"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Character"
         },
         "primary": {
           "anyOf": [

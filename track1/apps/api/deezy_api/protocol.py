@@ -29,6 +29,9 @@ Mode = Literal["party", "blindtest", "statues"]
 Ambiance = Literal["apero", "piste"]
 GuestKind = Literal["real", "sim", "radio", "replay"]
 Shape = Literal["bulle", "haricot", "goutte"]
+# personnages 3D (GLB) proposés à l'onboarding ; à étendre quand un personnage est ajouté
+Character = Literal["brume", "rouge"]
+CHARACTERS: tuple[str, ...] = ("brume", "rouge")
 DanceMove = Literal["bounce", "sway", "armsUp", "spin", "jump", "headbang", "sit"]
 CurvePhase = Literal["echauffement", "montee", "pic", "redescente"]
 
@@ -61,6 +64,7 @@ class TrackInfo(Msg):
 class DeezyDNA(Msg):
     seed: int
     shape: Shape = "bulle"
+    character: Character | None = None
     primary: str = "#A238FF"
     palette: list[str] = Field(default_factory=list)
     genres: list[str] = Field(
@@ -287,6 +291,7 @@ class TasteSubmit(Msg):
 class DeezyUpdate(Msg):
     name: str | None = None
     shape: Shape | None = None
+    character: Character | None = None
     primary: str | None = None
     deezy_id: str | None = None
 

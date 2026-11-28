@@ -20,7 +20,9 @@ test.describe("Parcours Deezy de bout en bout", () => {
     const consolePage = await context.newPage();
     await consolePage.setViewportSize({ width: 1440, height: 900 });
     await consolePage.goto(`/console/${code}`);
-    await expect(consolePage.getByText(`Console · ${code}`).or(consolePage.getByText(code)).first()).toBeVisible({
+    await expect(
+      consolePage.getByText(`Console · ${code}`).or(consolePage.getByText(code)).first(),
+    ).toBeVisible({
       timeout: 10_000,
     });
 

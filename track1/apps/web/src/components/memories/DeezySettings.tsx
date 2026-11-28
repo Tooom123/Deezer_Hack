@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { deezyColors } from "@/design/tokens";
+import { CharacterPicker } from "@/components/characters/CharacterPicker";
+import { characterOf, type CharacterId } from "@/components/characters/registry";
 import { guestStorage } from "@/lib/guestStorage";
 import { memoriesApi, rememberDeezy } from "@/lib/memories";
 import { BottomSheet } from "./BottomSheet";
@@ -10,13 +11,7 @@ import type { ProfileInfo } from "./types";
 
 type Shape = "bulle" | "haricot" | "goutte";
 
-const SHAPES: { id: Shape; label: string }[] = [
-  { id: "bulle", label: "Bulle" },
-  { id: "haricot", label: "Haricot" },
-  { id: "goutte", label: "Goutte" },
-];
-
-/** Réglages du profil : prénom, silhouette et couleur de son Deezy (enregistrés à chaque choix). */
+/** Réglages du profil : prénom et personnage (enregistrés à chaque choix). */
 export function DeezySettings({
   open,
   onClose,
@@ -34,6 +29,7 @@ export function DeezySettings({
   const [name, setName] = useState(profile.name);
   const [shape, setShape] = useState<Shape>(current.shape);
   const [primary, setPrimary] = useState(current.primary);
+  const [character, setCharacter] = useState<CharacterId>(characterOf(current).id);
   const [saving, setSaving] = useState(false);
   const nameId = useId();
 
@@ -43,9 +39,15 @@ export function DeezySettings({
     setName(profile.name);
     setShape(dna.shape);
     setPrimary(dna.primary);
+    setCharacter(characterOf(dna).id);
   }, [open, profile]);
 
-  const save = async (next: { name: string; shape: Shape; primary: string }) => {
+  const save = async (next: {
+    name: string;
+    shape: Shape;
+    primary: string;
+    character: CharacterId;
+  }) => {
     const clean = next.name.trim() || profile.name;
     setSaving(true);
     try {
@@ -54,6 +56,7 @@ export function DeezySettings({
         name: clean,
         shape: next.shape,
         primary: next.primary,
+        character: next.character,
       });
       rememberDeezy(profile.id, clean);
       const prev = guestStorage.profile();
@@ -63,9 +66,10 @@ export function DeezySettings({
         name: clean,
         shape: next.shape,
         primary: next.primary,
+        character: next.character,
       });
       await onSaved();
-      notify("Deezy enregistré");
+      notify("Perso enregistré");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Enregistrement impossible");
     } finally {
@@ -74,15 +78,15 @@ export function DeezySettings({
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} label="Réglages de mon Deezy" height="auto">
+    <BottomSheet open={open} onClose={onClose} label="Réglages de mon perso" height="auto">
       <div className="overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">
         <div className="flex items-center gap-4">
           <DeezyTile
-            person={{ name, dna: { ...profile.dna, shape, primary } }}
+            person={{ name, dna: { ...profile.dna, shape, primary, character } }}
             className="h-20 w-20 shrink-0 rounded-[24px]"
           />
           <div className="min-w-0">
-            <h2 className="truncate text-2xl font-extrabold leading-none">Mon Deezy</h2>
+            <h2 className="truncate text-2xl font-extrabold leading-none">Mon perso</h2>
             <p className="tabular mt-2 text-sm text-muted">
               Niveau {profile.level} · {profile.xp} XP · {profile.parties}{" "}
               {profile.parties > 1 ? "soirées" : "soirée"}
@@ -94,7 +98,7 @@ export function DeezySettings({
           className="mt-6"
           onSubmit={(e) => {
             e.preventDefault();
-            void save({ name, shape, primary });
+            void save({ name, shape, primary, character });
           }}
         >
           <label htmlFor={nameId} className="text-sm font-semibold">
@@ -120,53 +124,17 @@ export function DeezySettings({
           </div>
         </form>
 
-        <p className="mt-6 text-sm font-semibold">Silhouette</p>
-        <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Silhouette">
-          {SHAPES.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={shape === s.id}
-              disabled={saving}
-              onClick={() => {
-                setShape(s.id);
-                void save({ name, shape: s.id, primary });
-              }}
-              className={`h-11 rounded-full text-sm font-bold transition-colors duration-quick ${
-                shape === s.id
-                  ? "bg-white text-black"
-                  : "bg-white/[0.08] text-white hover:bg-white/[0.14]"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-
-        <p className="mt-6 text-sm font-semibold">Couleur</p>
-        <div className="mt-2 flex flex-wrap gap-3" role="radiogroup" aria-label="Couleur">
-          {deezyColors.map((c) => {
-            const on = primary.toLowerCase() === c.toLowerCase();
-            return (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-label={`Couleur ${c}`}
-                disabled={saving}
-                onClick={() => {
-                  setPrimary(c);
-                  void save({ name, shape, primary: c });
-                }}
-                className={`h-10 w-10 rounded-full transition-transform duration-quick enabled:active:scale-90 ${
-                  on ? "outline outline-2 outline-offset-2 outline-white" : ""
-                }`}
-                style={{ background: c }}
-              />
-            );
-          })}
+        <p className="mt-6 text-sm font-semibold">Personnage</p>
+        <div className="mt-1">
+          <CharacterPicker
+            hero={false}
+            value={character}
+            disabled={saving}
+            onChange={(id) => {
+              setCharacter(id);
+              void save({ name, shape, primary, character: id });
+            }}
+          />
         </div>
       </div>
     </BottomSheet>

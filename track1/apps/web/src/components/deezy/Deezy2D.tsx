@@ -6,6 +6,8 @@ import { REST, type Pose } from "@/lib/dance";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { brand, purple } from "@/design/tokens";
 import { deezyPalette } from "./palette";
+import { CharacterSprite } from "@/components/characters/CharacterSprite";
+import { characterOf } from "@/components/characters/registry";
 
 type DnaLike = Pick<DeezyDNA, "shape" | "primary"> & Partial<DeezyDNA>;
 
@@ -42,7 +44,25 @@ function bodyPath(shape: DnaLike["shape"], w: number, h: number): string {
   }
 }
 
-export function Deezy2D({ dna, pose, dim, className = "", title, tall }: Props) {
+/**
+ * L'avatar d'un invité en 2D : son personnage (planche animée sur le tempo). Les anciens
+ * Deezy en SVG restent disponibles via `Deezy2DLegacy` (`?perso=deezy` sur la Scène).
+ */
+export function Deezy2D({ dna, pose, dim, className = "", title }: Props) {
+  return (
+    <div className={`@container flex items-end justify-center ${className}`}>
+      <CharacterSprite
+        def={characterOf(dna)}
+        dim={dim}
+        still={!pose}
+        title={title}
+        className="h-[min(100%,125cqw)]"
+      />
+    </div>
+  );
+}
+
+export function Deezy2DLegacy({ dna, pose, dim, className = "", title, tall }: Props) {
   const reduced = useReducedMotion();
   const uid = useId().replace(/:/g, "");
   const root = useRef<SVGGElement>(null);

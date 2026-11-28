@@ -82,9 +82,16 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
         name: guest.name,
         shape: guest.deezy?.shape,
         primary: guest.deezy?.primary,
+        character: guest.deezy?.character ?? undefined,
       });
     }
-  }, [guest?.deezyId, guest?.name, guest?.deezy?.shape, guest?.deezy?.primary]);
+  }, [
+    guest?.deezyId,
+    guest?.name,
+    guest?.deezy?.shape,
+    guest?.deezy?.primary,
+    guest?.deezy?.character,
+  ]);
 
   if (!conn) return null;
 
@@ -108,8 +115,8 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
           code={code}
           guest={guest}
           onBack={() => setStep(onboarded ? "live" : "name")}
-          onDone={(shape, primary) => {
-            conn.send("deezy.update", { shape, primary });
+          onDone={(character) => {
+            conn.send("deezy.update", { character });
             setStep("sensors");
           }}
         />

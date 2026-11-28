@@ -1,5 +1,6 @@
 "use client";
 
+import { isCharacterId } from "@/components/characters/registry";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useId, type ReactNode } from "react";
@@ -38,10 +39,18 @@ export function dnaOf(p: {
   dna?: Partial<DeezyDNA> | null;
   shape?: string | null;
   primary?: string | null;
+  character?: string | null;
 }) {
   const raw = p.dna?.shape ?? p.shape;
   const shape: Shape = raw === "goutte" || raw === "haricot" ? raw : "bulle";
-  return { ...(p.dna ?? {}), shape, primary: p.dna?.primary ?? p.primary ?? brand.purple };
+  const ch = p.dna?.character ?? p.character;
+  const character = isCharacterId(ch) ? ch : null;
+  return {
+    ...(p.dna ?? {}),
+    shape,
+    character,
+    primary: p.dna?.primary ?? p.primary ?? brand.purple,
+  };
 }
 
 // ------------------------------------------------------------------ gabarit

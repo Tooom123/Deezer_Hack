@@ -15,7 +15,7 @@ test.describe("Rejoindre une soirée", () => {
     await page.goto("/");
     // le champ du code a le focus dès l'arrivée, et la 1re case est marquée
     await expect(page.locator("#code")).toBeFocused();
-    await expect(page.getByTestId("code-box-0")).toHaveClass(/ring-2/);
+    await expect(page.getByTestId("code-box-0")).toHaveClass(/beat-glow/);
 
     // vrai collage depuis le presse-papiers, avec du texte autour du code
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -46,7 +46,10 @@ test.describe("Rejoindre une soirée", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("onboarding : plus d'étape goûts, du prénom direct au Deezy", async ({ page, request }) => {
+  test("onboarding : plus d'étape goûts, du prénom direct au choix du perso", async ({
+    page,
+    request,
+  }) => {
     const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
       code: string;
     };
@@ -54,9 +57,13 @@ test.describe("Rejoindre une soirée", () => {
     await page.goto(`/join/${code}`);
     await page.locator("#name").fill("Inès");
     await page.getByRole("button", { name: "Continuer" }).click();
-    await expect(page.getByRole("heading", { name: /Voilà ton double sur la piste/ })).toBeVisible({
+    await expect(page.getByRole("heading", { name: /Choisis ton perso/ })).toBeVisible({
       timeout: 10_000,
     });
+    // les personnages GLB (planches animées), plus les anciennes silhouettes SVG
+    await expect(page.getByRole("radio", { name: /Brume/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Rouge/ })).toBeVisible();
+    await expect(page.getByText("Silhouette")).toHaveCount(0);
     await expect(page.getByText(/artiste à bannir/i)).toHaveCount(0);
     await expect(page.getByText(/3 artistes que tu adores/)).toHaveCount(0);
     // le serveur a bien enregistré l'invité comme accueilli (goûts du compte Deezer / suggestions)
