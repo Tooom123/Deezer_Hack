@@ -68,7 +68,7 @@ async def test_adapter_request(monkeypatch: pytest.MonkeyPatch) -> None:
     assert sent["url"].endswith("/text-to-speech/voixFR")
     assert sent["params"] == {"output_format": "wav_24000"}
     assert sent["headers"] == {"xi-api-key": "k"}
-    assert sent["json"]["text"] == "[shouting] Allez la team !"
+    assert sent["json"]["text"] == "[shouting] Alleeez la team !"  # cri étiré en mode feu
     assert sent["json"]["model_id"] == "eleven_v4" and sent["json"]["language_code"] == "fr"
     assert not tts.supports("pt")  # pas de voix PT configurée → Gradium
 
@@ -149,3 +149,27 @@ async def test_both_down_browser_voice(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(dj, "gradium_tts", lambda: _Engine("gradium", fail=True))
     say = await _say(party, dj)
     assert say["tts"]["engine"] == "browser" and say["audioUrl"] is None
+
+
+@pytest.mark.parametrize(
+    ("text", "energy", "expected"),
+    [
+        ("Attention ! Blind test !", 0.75, "Attention ! Bliiiind teeeest !"),
+        ("BLIND TEST ! Allez !", 0.75, "BLIIIIND TEEEEST ! Allez !"),  # cris : seulement en feu
+        ("Allez ! Ouais ! Énorme !", 1.0, "Alleeez ! Ouaaais ! Énorme !"),  # 2 mots maximum
+        ("Mode blindtest activé", 0.75, "Mode bliiiind teeeest activé"),
+        ("Le blindé gagne", 1.0, "Le blindé gagne"),  # pas de faux positif
+        ("Bonsoir la salle", 1.0, "Bonsoir la salle"),
+        ("Dédicace pour Inès, ça part !", 1.0, "Dédicaaace pour Inès, ça paaart !"),
+    ],
+)
+def test_stretch_words(text: str, energy: float, expected: str) -> None:
+    assert el.stretch_words(text, energy) == expected
+
+
+def test_prepare_stretches_and_tags() -> None:
+    tts = el.ElevenLabsTTS("k", "v")
+    assert (
+        tts.prepare("Blind test ! C'est parti !", 1.0)
+        == "[shouting] Bliiiind teeeest ! C'est partiiii !"
+    )

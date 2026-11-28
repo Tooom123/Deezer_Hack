@@ -14,6 +14,7 @@ de voix de secours.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import httpx
@@ -22,6 +23,49 @@ API_BASE = "https://api.elevenlabs.io/v1"
 DEFAULT_MODEL = "eleven_v4"
 # Voix française la plus expressive du casting du 28/11 (bibliothèque partagée, ajoutée au compte)
 DEFAULT_VOICE_FR = "mvhJVdVoTWVUtL4keT7W"  # « Simon – Cheerful, Energetic »
+
+
+# Mots que le DJ fait durer (testé le 28/11 : « Bliiiind teeeest » = +1 s, toujours compris par la
+# transcription ; les tirets « Bli-i-ind » cassent le mot). Toujours pour le blind test, et pour
+# les cris du DJ seulement quand ça chauffe ([shouting]). Au plus 2 mots étirés par réplique.
+ALWAYS_STRETCH: list[tuple[str, str]] = [(r"blind[ -]?test", "bliiiind teeeest")]
+HOT_STRETCH: list[tuple[str, str]] = [
+    (r"allez", "alleeez"),
+    (r"ouais", "ouaaais"),
+    (r"yes", "yeeees"),
+    (r"énorme", "énooorme"),
+    (r"ça part", "ça paaart"),
+    (r"c'est parti", "c'est partiiii"),
+    (r"wouhou", "wouhouuuu"),
+    (r"boum", "bouuum"),
+    (r"dédicace", "dédicaaace"),
+    (r"bruit", "bruiiit"),
+]
+MAX_STRETCHED = 2
+STRETCH_VERSION = 1  # à incrémenter si les règles changent (invalide les prises en cache)
+
+
+def _keep_case(src: str, repl: str) -> str:
+    if src.isupper():
+        return repl.upper()
+    if src[:1].isupper():
+        return repl[:1].upper() + repl[1:]
+    return repl
+
+
+def stretch_words(text: str, energy: float | None) -> str:
+    """Fait durer les mots clés du DJ (« Blind test » → « Bliiiind teeeest »)."""
+    rules = ALWAYS_STRETCH + (HOT_STRETCH if energy is not None and energy >= 0.9 else [])
+    done = 0
+    for pattern, repl in rules:
+        if done >= MAX_STRETCHED:
+            break
+        rx = re.compile(rf"(?<![\w']){pattern}(?!\w)", re.IGNORECASE)
+        m = rx.search(text)
+        if m:
+            text = text[: m.start()] + _keep_case(m.group(0), repl) + text[m.end() :]
+            done += 1
+    return text
 
 
 class ElevenLabsError(RuntimeError):
@@ -69,6 +113,7 @@ class ElevenLabsTTS:
         return bool(self.api_key and self.voice_for(lang))
 
     def prepare(self, text: str, energy: float | None) -> str:
+        text = stretch_words(text, energy)
         tag = delivery_tag(energy)
         return f"{tag} {text}" if tag and not text.lstrip().startswith("[") else text
 

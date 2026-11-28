@@ -16,7 +16,13 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from .. import protocol as P
-from ..adapters.elevenlabs import ElevenLabsError, ElevenLabsTTS, delivery_tag, voice_settings
+from ..adapters.elevenlabs import (
+    STRETCH_VERSION,
+    ElevenLabsError,
+    ElevenLabsTTS,
+    delivery_tag,
+    voice_settings,
+)
 from ..adapters.gradium import GradiumError, GradiumTTS, prosody_for, wav_duration_ms
 from .clock import now_ms
 from .dj_lines import TEMPLATES_FR, TEMPLATES_PT
@@ -113,7 +119,11 @@ class DjVoice:
 
     def _take_key(self, name: str, tts: Any, line: str, lang: P.Lang, energy: float | None) -> str:
         if name == "elevenlabs":
-            style = {**voice_settings(energy), "tag": delivery_tag(energy)}
+            style = {
+                **voice_settings(energy),
+                "tag": delivery_tag(energy),
+                "stretch": STRETCH_VERSION,
+            }
             return take_key(tts.voice_for(lang), tts.model, line, style)
         return take_key(tts.voice_for(lang), "default", line, prosody_for(energy))
 
