@@ -1,7 +1,8 @@
-"""Interface LLM ``complete_json(schema, prompt)`` : règles locales, Anthropic (réel), squelettes."""
+"""Interface LLM ``complete_json(schema, prompt)`` : règles, petit modèle local (Ollama), Anthropic."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 from typing import Any, Protocol
 
@@ -95,6 +96,72 @@ class AnthropicLLM:
         return data
 
 
+class OllamaLLM:
+    """Petit modèle open source en local via Ollama (gratuit, hors ligne) : ``LLM=ollama``.
+
+    Sert seulement à comprendre une phrase que les regex ne reconnaissent pas et à la router
+    vers la bonne commande (sortie JSON contrainte par le schéma, ``format`` d'Ollama).
+    Modèle par défaut : ``qwen2.5:1.5b`` (environ 1 Go, multilingue, tourne sur le CPU du
+    portable). Installation : ``ollama pull qwen2.5:1.5b``. Doc : https://docs.ollama.com/api
+    """
+
+    def __init__(
+        self,
+        url: str,
+        model: str,
+        *,
+        timeout_s: float = 8.0,
+        client: Any | None = None,
+    ) -> None:
+        self.url = url.rstrip("/")
+        self.model = model
+        self._timeout_s = timeout_s
+        self._client = client
+
+    def client(self) -> Any:
+        if self._client is None:
+            import httpx
+
+            self._client = httpx.AsyncClient(timeout=self._timeout_s)
+        return self._client
+
+    async def complete_json(self, schema: dict[str, Any], prompt: str) -> dict[str, Any]:
+        import httpx
+
+        body = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "format": schema,
+            "stream": False,
+            "keep_alive": "2h",  # modèle gardé en mémoire : pas de rechargement entre deux phrases
+            "options": {"temperature": 0, "num_predict": 96},
+        }
+        try:
+            res = await self.client().post(f"{self.url}/api/chat", json=body)
+        except httpx.HTTPError as exc:
+            raise LLMError("Ollama injoignable (lancer « ollama serve »)") from exc
+        if res.status_code == 404:
+            raise LLMError(f"modèle {self.model} absent (ollama pull {self.model})")
+        if res.status_code >= 400:
+            raise LLMError(f"Ollama HTTP {res.status_code}")
+        try:
+            text = res.json()["message"]["content"]
+            data = json.loads(text)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise LLMError("sortie JSON invalide") from exc
+        if not isinstance(data, dict):
+            raise LLMError("sortie JSON inattendue")
+        return data
+
+    async def warmup(self) -> None:
+        """Charge le modèle en mémoire au démarrage (le premier appel serait sinon lent)."""
+        with contextlib.suppress(Exception):  # l'échauffement est facultatif
+            await self.client().post(
+                f"{self.url}/api/generate",
+                json={"model": self.model, "prompt": "", "keep_alive": "2h"},
+            )
+
+
 class OpenAILLM:
     """Squelette OpenAI (Responses / Chat Completions JSON) à brancher avec ``OPENAI_API_KEY``."""
 
@@ -124,6 +191,8 @@ class MistralLLM:
 
 
 def make_llm(settings: Settings) -> LLMAdapter:
+    if settings.llm == "ollama":
+        return OllamaLLM(settings.ollama_url, settings.ollama_model)
     if settings.llm == "anthropic":
         # Sans ANTHROPIC_API_KEY dans .env, le SDK utilise le profil ``ant auth login``
         return AnthropicLLM(settings.anthropic_api_key, settings.anthropic_model)

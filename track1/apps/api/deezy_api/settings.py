@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     player: Literal["preview", "sdk"] = "preview"
     tts: Literal["browser", "gradium", "elevenlabs"] = "browser"
     stt: Literal["browser", "text", "gradium"] = "browser"
-    llm: Literal["rules", "anthropic", "openai", "mistral"] = "rules"
+    llm: Literal["rules", "ollama", "anthropic", "openai", "mistral"] = "rules"
     hr: Literal["ble", "sim"] = "ble"
     motion: Literal["device", "sim"] = "device"
 
@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     gradium_voice_id_pt: str = ""
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-haiku-5-5"
+    # LLM=ollama : petit modèle open source local, gratuit (ollama pull qwen2.5:1.5b)
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:1.5b"
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
     mistral_api_key: str = ""

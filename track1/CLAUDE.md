@@ -63,7 +63,7 @@ Limites assumées : import Spotify / Apple Music simulé (artistes tirés du cat
 
 > Le reste du fichier garde le raisonnement d'origine ; en cas d'écart, **cette section l'emporte**. Détail technique : [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md), [docs/DEEZER_SDK.md](docs/DEEZER_SDK.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tâches : [TASKS.md](TASKS.md).
 
-**Configuration de la soirée (`track1/.env`)** : `PLAYER=sdk`, `TTS=elevenlabs`, `STT=gradium`, `LLM=anthropic` (Haiku ; compte Anthropic sans crédit le 28/11 → repli regex automatique), `MOTION=device`, `SDK_TRACK_SECONDS=0`. Clés : Gradium, ElevenLabs, Deezer (application PKCE), JFrog.
+**Configuration de la soirée (`track1/.env`)** : `PLAYER=sdk`, `TTS=elevenlabs`, `STT=gradium`, `LLM=ollama` (petit modèle local gratuit `qwen2.5:1.5b` : `ollama pull qwen2.5:1.5b` ; 12/12 phrases libres, 1,3 s), `MOTION=device`, `SDK_TRACK_SECONDS=0`. Clés : Gradium, ElevenLabs, Deezer (application PKCE), JFrog.
 
 **Positionnement (28/11, 20 h, après le retour du mentor)** : Deezy est **le facilitateur de soirée**. Slogan : *« Vous faites la fête. Deezy fait le reste. »* Le mot « Unisson » disparaît de l'interface et des répliques : on parle d'**ambiance** (le calcul ne change pas). Benchmark Shaker et Tune My Music : [docs/BENCHMARK.md](docs/BENCHMARK.md). Shaker prépare la playlist en amont, Deezy anime la soirée dans la pièce, et l'invité ne se connecte à rien.
 
@@ -76,6 +76,7 @@ Limites assumées : import Spotify / Apple Music simulé (artistes tirés du cat
 - **Registre** : `components/characters/registry.ts`, avec `Character` côté `protocol.py`. `DeezyDNA.character` est choisi à l'onboarding et dans le profil.
 - **Scène 3D** : `CharacterDancer`, avec le rebond calé sur chaque temps.
 - **Ailleurs** (téléphone, accueil, replay, profil) : planches animées WebP (`CharacterSprite`), générées par `node scripts/sprites.mjs` via la page `/studio`. Les Deezy SVG ne s'affichent plus (`Deezy2DLegacy`).
+- **Piste de danse** (`stage/DanceFloor.tsx`) : dalles LED en shader (damier, anneau, paillettes, balayage, motif changé à chaque mesure), taches de projecteurs et halo de la couleur de chaque perso. Les persos se déplacent sur la piste en rythme (`lib/danceMoves.ts` : pas chassé, avant-arrière, carré, tour ; saut qui retombe sur le temps ; même pas pour tous quand la salle danse ensemble).
 - **Ajouter un perso** : déposer le GLB, mettre à jour le registre et `Character`, lancer `make gen-protocol`, puis `sprites.mjs` (mesurer la boucle et la période dans les images clés).
 
 **Décisions prises (ne pas rouvrir sans raison)**

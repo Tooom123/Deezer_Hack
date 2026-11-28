@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { CharacterDancer } from "@/components/characters/CharacterDancer";
 import { characterOf } from "@/components/characters/registry";
 import { Deezy3D } from "@/components/deezy3d/Deezy3D";
+import { danceOffset } from "@/lib/danceMoves";
+import { DanceFloor, floorSpots, MAX_SPOTS } from "./DanceFloor";
 import { brand, purple, tertiary } from "@/design/tokens";
 import { stagePlayer } from "@/lib/audio/useStagePlayer";
 import { choreograph, phaseOffset, UNISON_THRESHOLD } from "@/lib/choreo";
@@ -49,6 +51,8 @@ function brumeWeight(guestId: string): number {
   return 0.55 + 0.45 * Math.max(0, Math.min(1, pg?.energy ?? 0.35));
 }
 
+const floorLive = { beats: 0, together: 0, level: 0, u: 0 };
+
 function useLiveFrame(reduced: boolean) {
   useFrame((_, dt) => {
     const s = usePartyStore.getState();
@@ -60,76 +64,11 @@ function useLiveFrame(reduced: boolean) {
     live.beat = { beats: b.beats, phase: b.phase, bar: b.bar, pulse: reduced ? 0.3 : b.pulse };
     const lvl = stagePlayer()?.level() ?? 0;
     live.level += (lvl - live.level) * Math.min(1, dt * 12);
+    floorLive.beats = reduced ? 0.6 : live.beat.beats;
+    floorLive.together = live.together;
+    floorLive.level = live.level;
+    floorLive.u = live.u;
   });
-}
-
-/* ------------------------------------------------------------------ sol */
-const floorVert = /* glsl */ `
-  varying vec2 vUv;
-  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-`;
-const floorFrag = /* glsl */ `
-  uniform float uBeats; uniform float uTogether; uniform float uLevel; uniform float uU;
-  uniform vec3 uPurple; uniform vec3 uAcid; uniform vec3 uPink;
-  varying vec2 vUv;
-  void main() {
-    vec2 p = (vUv - 0.5) * 2.0;
-    float r = length(p);
-    if (r > 1.0) discard;
-    // anneaux qui partent du centre à chaque temps
-    float wave = fract(uBeats);
-    float ring = smoothstep(0.05, 0.0, abs(r - wave * 1.02)) * (1.0 - wave);
-    float ring2 = smoothstep(0.035, 0.0, abs(r - fract(uBeats - 0.5) * 1.02)) * 0.35 * uTogether;
-    // flaque de lumière sous les danseurs
-    float pool = exp(-r * 2.6) * (0.35 + 0.45 * uU);
-    vec3 col = uPurple * pool;
-    col += mix(uPink, uAcid, uTogether) * (ring * (0.4 + 0.9 * uLevel + 0.6 * uTogether) + ring2);
-    // rainures concentriques, comme un vinyle
-    float grooves = smoothstep(0.02, 0.0, abs(fract(r * 11.0) - 0.5) - 0.47) * 0.08 * (1.0 - r);
-    col += uPurple * grooves;
-    float edge = smoothstep(1.0, 0.7, r);
-    gl_FragColor = vec4(col * edge, 1.0);
-  }
-`;
-
-function Floor() {
-  const mat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: floorVert,
-        fragmentShader: floorFrag,
-        uniforms: {
-          uBeats: { value: 0 },
-          uTogether: { value: 0 },
-          uLevel: { value: 0 },
-          uU: { value: 0 },
-          uPurple: { value: new THREE.Color(brand.purple) },
-          uAcid: { value: new THREE.Color(brand.acid) },
-          uPink: { value: new THREE.Color(tertiary.pink) },
-        },
-        transparent: true,
-        depthWrite: false,
-        // lumière ajoutée sans toucher à l'alpha du canevas : le décor reste visible dessous
-        blending: THREE.CustomBlending,
-        blendEquation: THREE.AddEquation,
-        blendSrc: THREE.OneFactor,
-        blendDst: THREE.OneFactor,
-        blendSrcAlpha: THREE.ZeroFactor,
-        blendDstAlpha: THREE.OneFactor,
-      }),
-    [],
-  );
-  useFrame(() => {
-    mat.uniforms.uBeats!.value = live.beat.beats;
-    mat.uniforms.uTogether!.value = live.together;
-    mat.uniforms.uLevel!.value = live.level;
-    mat.uniforms.uU!.value = live.u / 100;
-  });
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} material={mat}>
-      <circleGeometry args={[7, 96]} />
-    </mesh>
-  );
 }
 
 /* ----------------------------------------------------------- projecteurs */
@@ -352,22 +291,54 @@ function Dancer({
     dimRef.current += ((isDropped ? 1 : 0) - dimRef.current) * 0.03;
     return dimRef.current;
   }, [guest.id]);
+  const def = characterOf(guest.deezy);
+  const mover = useRef<THREE.Group>(null);
+  const spotColor = useMemo(() => new THREE.Color(def.color), [def.color]);
+  // se déplace sur la piste en rythme (pas, saut sur le temps, tour) et allume la piste dessous
+  useFrame(() => {
+    const g = mover.current;
+    const pg = usePartyStore.getState().tick?.perGuest?.[guest.id];
+    const energy = pg?.dropped ? 0.05 : (pg?.energy ?? 0.4);
+    const o = reduced
+      ? { x: 0, y: 0, z: 0, ry: 0 }
+      : danceOffset(live.beat.beats, index, live.together > 0.5, energy);
+    if (g) {
+      g.position.set(o.x, o.y, o.z);
+      g.rotation.y = o.ry;
+    }
+    const spot = floorSpots[index % MAX_SPOTS];
+    if (spot) {
+      spot.x = x + o.x;
+      spot.z = z + o.z;
+      spot.on = 1;
+      spot.color.copy(spotColor).multiplyScalar(pg?.dropped ? 0.25 : 1);
+    }
+  });
+  useEffect(
+    () => () => {
+      const spot = floorSpots[index % MAX_SPOTS];
+      if (spot) spot.on = 0;
+    },
+    [index],
+  );
   return (
     <group position={[x, 0, z]}>
-      {brume ? (
-        <Suspense
-          fallback={<Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />}
-        >
-          <CharacterDancer
-            def={characterOf(guest.deezy)}
-            getBeats={() => brumeBeats(guest.id, index, reduced)}
-            getWeight={() => brumeWeight(guest.id)}
-            rotationY={ry}
-          />
-        </Suspense>
-      ) : (
-        <Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />
-      )}
+      <group ref={mover}>
+        {brume ? (
+          <Suspense
+            fallback={<Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />}
+          >
+            <CharacterDancer
+              def={def}
+              getBeats={() => brumeBeats(guest.id, index, reduced)}
+              getWeight={() => brumeWeight(guest.id)}
+              rotationY={ry}
+            />
+          </Suspense>
+        ) : (
+          <Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />
+        )}
+      </group>
       <Nameplate name={guest.name} dropped={dropped} />
     </group>
   );
@@ -497,7 +468,7 @@ function Scene({
       <hemisphereLight args={["#ffffff", purple[900], 0.8]} />
       <directionalLight position={[3, 6, 5]} intensity={1.6} />
       <pointLight position={[0, 3, 2.5]} intensity={8} color={brand.purple} distance={12} />
-      <Floor />
+      <DanceFloor live={floorLive} />
       <LightCones count={lod === "high" ? 7 : 4} />
       <BeatSparks count={lod === "high" ? 32 : 14} reduced={reduced} />
       <Crowd guests={guests} lod={lod} reduced={reduced} />

@@ -8,7 +8,7 @@ Chaque intégration externe est isolée derrière un adaptateur, choisi par `tra
 | `PLAYER` | **`sdk`** : titres complets, compte Premium de la Scène (`@deezer/sdk-player`) | `preview` : extraits 30 s WebAudio | `deezer_auth.py`, `web/src/lib/audio/{sdkPlayer,deezerSession,player}.ts` |
 | `TTS` | **`elevenlabs`** : voix du DJ ElevenLabs v4, Gradium en secours | `gradium`, puis `browser` (`speechSynthesis`) | `adapters/elevenlabs.py`, `adapters/gradium.py`, `services/dj_voice.py` |
 | `STT` | **`gradium`** : transcription du bouton parler et du buzzer | `browser` (Web Speech API) | `adapters/gradium.py`, `services/voice_input.py` |
-| `LLM` | `anthropic` (si `ANTHROPIC_API_KEY`) | `rules` (regex FR/PT) | `adapters/llm.py`, `services/intents.py` |
+| `LLM` | **`ollama`** : petit modèle open source local (`qwen2.5:1.5b`), gratuit | `rules` (regex FR/PT) ; `anthropic` possible (payant) | `adapters/llm.py`, `services/intents.py` |
 | `MOTION` | `device` (`DeviceMotionEvent` 20 Hz + Wake Lock) | `sim` | `web/src/lib/sensors/motion.ts` |
 | `HR` | *plus utilisé* (pas de capteur cardiaque, retiré de l'interface) | | |
 
@@ -48,11 +48,13 @@ Choix du 28/11 : **ElevenLabs pour la voix du DJ** (balises d'émotion, voix pro
 - **Limite de la clé : 3 sessions ASR simultanées** (mesuré). Au-delà, les transcriptions font la queue (sémaphore + nouvel essai) : 6/6 réussies en charge.
 - **Fin de tour sémantique** : `turn_has_probably_ended()` (horizon le plus long, `inactivity_prob > 0,5`).
 
-## LLM (Anthropic)
+## LLM : petit modèle local (Ollama), gratuit
 
-- `AnthropicLLM` : SDK officiel `anthropic`, sortie structurée (`output_config.format` json_schema), effort `low`, modèle `ANTHROPIC_MODEL` (`claude-haiku-5-5`). Clé : `ANTHROPIC_API_KEY` dans `.env`, ou profil `ant auth login` (clé vide).
-- Usages : routage d'intention en repli des regex (`route_with_llm`), extraction des artistes d'une phrase (`taste.extract_tastes`).
-- Sans clé : `LLM=rules`, les regex FR/PT couvrent les commandes prévues.
+- **Choix du 28/11 : pas d'API payante.** `LLM=ollama` : `OllamaLLM` appelle Ollama sur le portable (`POST /api/chat`, `format` = schéma JSON, température 0, `keep_alive` 2 h). Modèle : `OLLAMA_MODEL=qwen2.5:1.5b` (environ 1 Go, multilingue, CPU). Installation : `ollama pull qwen2.5:1.5b`.
+- **Rôle** : seulement comprendre une phrase que les regex ne reconnaissent pas et la router vers la bonne commande (`route_with_llm`), plus l'extraction d'artistes d'une phrase (`taste.extract_tastes`).
+- **Mesures (28/11, CPU 12 cœurs, sans GPU)** : 12 phrases libres sur 12 bien routées, **1,3 s en médiane**. Le prompt met la partie fixe d'abord (consignes et exemples) et la phrase de l'invité à la fin, pour profiter du cache de préfixe d'Ollama. Le modèle et ce début de prompt sont chargés dès l'ouverture d'une soirée (échauffement).
+- **Garde-fou** : une intention « langue » n'est acceptée que si la phrase contient un mot de langue.
+- **Repli** : Ollama arrêté ou modèle absent → erreur claire dans les logs, et les regex FR/PT continuent de couvrir les commandes prévues. `LLM=anthropic` (Haiku) reste disponible, mais il est facturé à part de l'abonnement Claude.
 
 ## Mot d'activation « Hé Deezy »
 

@@ -1,4 +1,4 @@
-"""Routage des commandes vocales et texte : regex FR/PT d'abord, LLM en repli (``LLM=anthropic``).
+"""Routage des commandes vocales et texte : regex FR/PT d'abord, LLM en repli (``LLM=ollama``).
 
 Commandes reconnues : ``blindtest``, ``skip``, ``calmer``, ``danser``, ``dedicace{to}``,
 ``statues``, ``langue{lang}``, ``replay``, ``veto``.
@@ -6,6 +6,8 @@ Commandes reconnues : ``blindtest``, ``skip``, ``calmer``, ``danser``, ``dedicac
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -14,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from .. import protocol as P
-from ..adapters.llm import LLMAdapter, LLMError, RulesLLM, make_llm
+from ..adapters.llm import LLMAdapter, LLMError, OllamaLLM, RulesLLM, make_llm
 
 log = structlog.get_logger()
 
@@ -43,22 +45,35 @@ INTENT_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-INTENT_PROMPT = """Tu es le routeur de commandes de Deezy, un DJ de soirée vocal.
-Un invité a dit (transcription automatique, peut contenir des fautes) : « {text} »
-Invités présents : {guests}.
-
-Choisis UNE intention :
-- blindtest : lancer un blind test / quiz musical
-- skip : passer au morceau suivant
-- calmer : ambiance plus calme, baisser l'énergie
-- danser : ambiance piste de danse, monter l'énergie
-- dedicace : dédier le prochain morceau à quelqu'un (remplis "to" avec son prénom)
+# Partie fixe d'abord, phrase de l'invité à la fin : le début du prompt reste identique d'un
+# appel à l'autre (cache de préfixe d'Ollama, réponse plus rapide sur le CPU du portable).
+INTENT_PROMPT = """Tu es le routeur de commandes de Deezy, un DJ de soirée. Un invité parle au DJ
+(transcription automatique, avec des fautes). Choisis UNE intention :
+- blindtest : lancer un blind test, un quiz, un jeu où on devine les chansons
+- skip : passer au morceau suivant, changer de chanson
+- calmer : musique plus calme, baisser l'énergie
+- danser : musique pour danser, monter l'énergie
+- dedicace : dédier le prochain morceau à quelqu'un ("to" = son prénom)
 - statues : jeu des statues musicales
-- langue : changer la langue du DJ (remplis "lang" : fr ou pt)
-- replay : afficher le bilan / replay de la soirée
+- langue : changer la langue du DJ ("lang" = fr ou pt)
+- replay : montrer le bilan, le récap de la soirée
 - veto : l'invité n'aime pas le morceau en cours
-- none : rien de tout ça (bavardage, phrase incomprise)
-Laisse "to" et "lang" vides quand ils ne s'appliquent pas."""
+- none : tout le reste (bavardage, question sans rapport avec la musique)
+"to" et "lang" restent vides quand ils ne servent pas.
+
+Exemples :
+« mets un truc plus posé » → calmer
+« fais péter les basses » → danser
+« celle-là elle est nulle » → veto
+« change de chanson » → skip
+« on joue à deviner les titres ? » → blindtest
+« la prochaine pour Léa » → dedicace, to = Léa
+« montre le récap » → replay
+« il fait chaud ici » → none
+« t'as vu le match hier » → none
+
+Invités présents : {guests}.
+Phrase de l'invité : « {text} »"""
 
 
 async def route_with_llm(llm: LLMAdapter, text: str, guest_names: list[str]) -> ParsedIntent | None:
@@ -79,10 +94,16 @@ async def route_with_llm(llm: LLMAdapter, text: str, guest_names: list[str]) -> 
             args["to"] = to.split()[0].capitalize()
     if name == "langue":
         lang = data.get("lang")
-        if lang not in ("fr", "pt"):
+        # un petit modèle local voit parfois une langue partout : il faut un mot de langue
+        if lang not in ("fr", "pt") or not LANG_WORDS.search(_norm(text)):
             return None
         args["lang"] = lang
     return ParsedIntent(name, args)
+
+
+LANG_WORDS = re.compile(
+    r"(portug|bresil|brasil|franc|langue|lingua|idioma|anglais|english|parle|fala|falar)"
+)
 
 
 if TYPE_CHECKING:
@@ -199,6 +220,16 @@ async def execute_intent(
 def attach(party: Party) -> None:
     llm = make_llm(party.settings)
     party.services["llm"] = llm
+    if isinstance(llm, OllamaLLM):
+        # modèle local : chargé en mémoire et début du prompt calculé dès l'ouverture de la soirée
+        async def warm() -> None:
+            await llm.warmup()
+            with contextlib.suppress(LLMError):
+                await route_with_llm(llm, "bonsoir", [])
+
+        # pas de boucle (création hors serveur) : tant pis, le premier appel sera plus lent
+        with contextlib.suppress(RuntimeError):
+            asyncio.get_running_loop().create_task(warm())
 
     async def on_intent_text(client: Client | None, _t: str, data: P.Msg) -> None:
         assert isinstance(data, P.IntentText)
