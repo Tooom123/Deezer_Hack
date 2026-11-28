@@ -1,86 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { brand, purple, tertiary } from "@/design/tokens";
 
 /**
- * Données de la maquette « app Deezer » : groupes Shaker, compte local, titres réels du catalogue.
- * Pas d'API Shaker publique : le groupe est simulé, les titres viennent du catalogue Deezer (cache).
+ * Données de la maquette « app Deezer » : compte local, soirées enregistrées, titres réels du catalogue.
  */
 
-export type Platform = "Deezer" | "Spotify" | "Apple Music" | "YouTube Music";
-
-export interface ShakerMember {
-  name: string;
-  platform: Platform;
-  color: string;
-  topArtist: string;
-}
-
-export interface ShakerGroup {
-  id: string;
-  name: string;
-  host: string;
-  compat: number;
-  members: ShakerMember[];
-  funFacts: { title: string; value: string; detail: string }[];
-}
-
-export const PLATFORM_COLOR: Record<Platform, string> = {
-  Deezer: brand.purple,
-  Spotify: "#1ED760",
-  "Apple Music": "#FA2D48",
-  "YouTube Music": "#FF0033",
-};
-
-export const GROUPS: ShakerGroup[] = [
-  {
-    id: "anniv-lea",
-    name: "Anniv de Léa",
-    host: "Léa",
-    compat: 78,
-    members: [
-      { name: "Léa", platform: "Deezer", color: brand.purple, topArtist: "Angèle" },
-      { name: "Tom", platform: "Spotify", color: brand.acid, topArtist: "Ninho" },
-      { name: "Inès", platform: "Apple Music", color: tertiary.pink, topArtist: "Aya Nakamura" },
-      { name: "Yanis", platform: "YouTube Music", color: brand.teal, topArtist: "SDM" },
-      { name: "Camila", platform: "Spotify", color: brand.orange, topArtist: "Anitta" },
-      { name: "Thiago", platform: "Deezer", color: tertiary.blue, topArtist: "GIMS" },
-    ],
-    funFacts: [
-      { title: "Le duo parfait", value: "Tom × Yanis", detail: "91 % de compatibilité, le rap FR les réunit" },
-      { title: "Plaisir coupable", value: "Inès", detail: "écoute « Macarena » en boucle le dimanche" },
-      { title: "Le plus pointu", value: "Camila", detail: "62 % de ses artistes sont inconnus du groupe" },
-    ],
-  },
-  {
-    id: "coloc",
-    name: "Coloc Belleville",
-    host: "Léa",
-    compat: 64,
-    members: [
-      { name: "Léa", platform: "Deezer", color: brand.purple, topArtist: "Angèle" },
-      { name: "Sofiane", platform: "Spotify", color: purple[200], topArtist: "Jul" },
-      { name: "Manon", platform: "Deezer", color: tertiary.blue, topArtist: "Clara Luciani" },
-      { name: "Hugo", platform: "Apple Music", color: brand.teal, topArtist: "Niska" },
-    ],
-    funFacts: [],
-  },
-  {
-    id: "lisbonne",
-    name: "Week-end Lisbonne",
-    host: "Thiago",
-    compat: 71,
-    members: [
-      { name: "Thiago", platform: "Deezer", color: tertiary.blue, topArtist: "GIMS" },
-      { name: "Léa", platform: "Deezer", color: brand.purple, topArtist: "Angèle" },
-      { name: "Camila", platform: "Spotify", color: brand.orange, topArtist: "Anitta" },
-    ],
-    funFacts: [],
-  },
-];
-
-export const groupById = (id: string) => GROUPS.find((g) => g.id === id) ?? GROUPS[0]!;
 
 /** Bilan de soirée renvoyé par /api/replays/{code} (champs utilisés ici). */
 export interface NightReplay {
@@ -154,6 +79,12 @@ export interface Account {
   via?: string | null;
 }
 
+/** soirée lancée depuis ce téléphone (hôte) */
+export interface LiveParty {
+  code: string;
+  title: string;
+}
+
 const ACCOUNT_KEY = "deezer-demo:account";
 const NIGHTS_KEY = "deezer-demo:nights";
 const LIVE_KEY = "deezer-demo:live";
@@ -189,9 +120,22 @@ export const store = {
   saveNight: (n: SavedNight) =>
     write(NIGHTS_KEY, [n, ...read<SavedNight[]>(NIGHTS_KEY, []).filter((x) => x.code !== n.code)]),
   /** soirée Shaker Live en cours lancée depuis ce téléphone (hôte) */
-  live: () => read<{ code: string; groupId: string } | null>(LIVE_KEY, null),
-  setLive: (v: { code: string; groupId: string } | null) => write(LIVE_KEY, v),
+  live: () => read<LiveParty | null>(LIVE_KEY, null),
+  setLive: (v: LiveParty | null) => write(LIVE_KEY, v),
 };
+
+/** Ce téléphone utilise-t-il déjà l'app Deezer (hôte, ou invité inscrit) ? Sinon : invité à convertir. */
+export function hasDeezerAccount(): boolean {
+  if (typeof window === "undefined") return true;
+  return [ACCOUNT_KEY, LIVE_KEY, NIGHTS_KEY].some((k) => window.localStorage.getItem(k) !== null);
+}
+
+/** Lien vers la page « Garder ma soirée sur Deezer » (conversion de l'invité). */
+export function welcomeHref(code: string, nightId: string | null, name = "", host = ""): string {
+  const q = new URLSearchParams({ name, host });
+  if (nightId) q.set("night", nightId);
+  return `/app/welcome/${code}?${q.toString()}`;
+}
 
 /** Lecture réactive du stockage local (après montage, pas de SSR). */
 export function useDemoStore<T>(pick: () => T): T | null {

@@ -56,6 +56,19 @@ export default function NightPlaylist() {
         </div>
       </div>
 
+      {saved?.nightId && (
+        <div className="mx-4 mb-3 grid grid-cols-2 gap-2">
+          <Link href={`/night/${saved.nightId}/wrapped`} className="rounded-beat bg-purple p-3 text-sm font-bold text-white">
+            Wrap-up
+            <span className="block text-xs font-normal text-white/80">les stories de la soirée</span>
+          </Link>
+          <Link href={`/night/${saved.nightId}`} className="rounded-beat bg-raised p-3 text-sm font-bold">
+            Récap
+            <span className="block text-xs font-normal text-muted">moments, photos, invités</span>
+          </Link>
+        </div>
+      )}
+
       {!night ? (
         <div className="grid place-items-center py-16 text-muted">
           {failed ? "Playlist indisponible pour le moment." : <Spinner label="Chargement" />}

@@ -36,7 +36,7 @@ export default function DeezerExplore() {
       {/* Module « Expériences » en tête d'Explorer : c'est là que vit Shaker dans l'app. */}
       <div className="flex gap-3 overflow-x-auto px-4 [scrollbar-width:none]">
         <Link
-          href="/app/shaker"
+          href="/app/party"
           className="relative flex h-24 w-44 shrink-0 items-center justify-center overflow-hidden rounded-beat bg-acid text-black"
         >
           <ShakerWord live className="text-2xl" />
@@ -52,12 +52,12 @@ export default function DeezerExplore() {
         </div>
       </div>
 
-      <Section title="Shaker Live" subtitle="Shaker prépare la soirée, Shaker Live la joue">
-        <Link href="/app/shaker" className="mx-4 grid grid-cols-3 gap-2">
+      <Section title="Shaker Live" subtitle="La musique choisie par toute la salle">
+        <Link href="/app/party" className="mx-4 grid grid-cols-3 gap-2">
           {[
-            ["1", "Ton groupe Shaker", "Les goûts de tous, même sur Spotify ou Apple Music"],
-            ["2", "La salle choisit", "Le DJ réordonne le mix selon qui bouge ensemble"],
-            ["3", "Tout le monde repart", "Avec la playlist de la soirée sur Deezer"],
+            ["1", "Lance ta soirée", "Tes invités scannent le QR, sans app ni compte"],
+            ["2", "Les goûts de tous", "Recherche ou import depuis Spotify et Apple Music"],
+            ["3", "Le wrap-up", "Playlist, récap et stories pour chaque invité"],
           ].map(([n, t, d]) => (
             <div key={n} className="rounded-card bg-raised p-3">
               <span className="font-display text-2xl font-extrabold text-accent-text">{n}</span>

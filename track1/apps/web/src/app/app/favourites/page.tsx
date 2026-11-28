@@ -113,7 +113,7 @@ export default function DeezerFavourites() {
 
       {/* La boucle : l'invité d'hier devient l'hôte de demain. */}
       <Link
-        href={isGuest ? "/app/shaker/new" : "/app/shaker"}
+        href="/app/party"
         className="mx-4 mt-8 flex items-center gap-4 rounded-beat bg-acid p-4 text-black"
       >
         <div className="flex-1">

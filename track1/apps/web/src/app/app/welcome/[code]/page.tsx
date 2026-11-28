@@ -31,7 +31,7 @@ export default function ShakerLiveWelcome() {
   }, [code]);
 
   const host = q.host || "tes amis";
-  const title = q.host ? `Notre soirée chez ${q.host}` : "Notre soirée";
+  const title = q.host ? `Notre soirée chez ${q.host}` : `Notre soirée ${code}`;
   const me = night?.guests.find((g) => g.name === q.name);
 
   function signup(e?: React.FormEvent) {
@@ -142,9 +142,10 @@ export default function ShakerLiveWelcome() {
         </button>
         <p className="mt-2 text-center text-xs text-muted">Gratuit · sans carte bancaire</p>
         {q.night && (
-          <Link href={`/night/${q.night}/wrapped`} className="mt-3 block text-center text-sm font-semibold text-accent-text">
-            Voir mon récap en story
-          </Link>
+          <div className="mt-3 flex justify-center gap-5 text-sm font-semibold text-accent-text">
+            <Link href={`/night/${q.night}/wrapped`}>Revoir le wrap-up</Link>
+            <Link href={`/night/${q.night}`}>Récap de la soirée</Link>
+          </div>
         )}
       </div>
 
@@ -162,7 +163,7 @@ export default function ShakerLiveWelcome() {
               </button>
             </div>
             <ul className="mt-3 space-y-1.5 text-sm text-muted">
-              {["La playlist de la soirée dans tes favoris", "Ton récap et tes photos", "Shaker : organise la prochaine"].map((x) => (
+              {["La playlist de la soirée dans tes favoris", "Le wrap-up, le récap et tes photos", "Lance ta propre soirée quand tu veux"].map((x) => (
                 <li key={x} className="flex items-center gap-2">
                   <IconCheck size={16} className="text-acid" /> {x}
                 </li>

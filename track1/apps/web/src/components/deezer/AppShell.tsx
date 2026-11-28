@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { store, useCatalogTracks, useDemoStore, type ShakerMember } from "./data";
+import { store, useCatalogTracks, useDemoStore } from "./data";
 import {
   IconCompass,
   IconHeart,
@@ -13,6 +13,7 @@ import {
   IconNext,
   IconPlay,
   IconSearch,
+  IconSpark,
   IconWave,
 } from "./icons";
 
@@ -47,6 +48,7 @@ export function AppShell({
 const TABS = [
   { href: "/app", label: "Accueil", icon: IconHome, active: IconHomeFilled },
   { href: "/app/explore", label: "Explorer", icon: IconCompass, active: IconCompass },
+  { href: "/app/party", label: "Soirée", icon: IconSpark, active: IconSpark },
   { href: "/app/favourites", label: "Favoris", icon: IconHeart, active: IconHeartFilled },
   { href: "/app/search", label: "Recherche", icon: IconSearch, active: IconSearch },
 ];
@@ -57,15 +59,32 @@ function TabBar() {
     TABS.slice()
       .reverse()
       .find((t) => (t.href === "/app" ? path === "/app" : path.startsWith(t.href)))?.href ??
-    (path.startsWith("/app/shaker") || path.startsWith("/app/live") ? "/app/explore" : "/app");
+    "/app";
   return (
     <nav
       aria-label="Navigation principale"
-      className="safe-bottom grid grid-cols-4 border-t border-line bg-bg/95 pt-2 backdrop-blur"
+      className="safe-bottom grid grid-cols-5 border-t border-line bg-bg/95 pt-2 backdrop-blur"
     >
       {TABS.map((t) => {
         const on = current === t.href;
         const Icon = on ? t.active : t.icon;
+        if (t.href === "/app/party") {
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={on ? "page" : undefined}
+              className="-mt-5 flex flex-col items-center gap-1 text-[11px] font-bold text-text"
+            >
+              <span
+                className={`grid h-12 w-12 place-items-center rounded-full bg-purple text-white shadow-lg shadow-purple/40 transition-transform duration-base ${on ? "scale-105 ring-2 ring-acid" : ""}`}
+              >
+                <Icon size={24} />
+              </span>
+              {t.label}
+            </Link>
+          );
+        }
         return (
           <Link
             key={t.href}
@@ -92,14 +111,14 @@ function MiniPlayer() {
   if (live) {
     return (
       <Link
-        href={`/app/live/${live.code}`}
+        href={`/app/party/${live.code}`}
         className="mx-2 mb-2 flex items-center gap-3 rounded-[14px] bg-purple px-3 py-2.5 text-white shadow-lg shadow-purple/30"
       >
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-card bg-black/25">
           <IconWave size={22} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-bold">Shaker Live en cours</span>
+          <span className="block truncate text-sm font-bold">{live.title}</span>
           <span className="block truncate text-xs text-white/80">Soirée {live.code} · touche pour piloter</span>
         </span>
         <span className="relative mr-1 flex h-2.5 w-2.5">
@@ -205,7 +224,7 @@ export function Avatar({
   size = 40,
   ring = false,
 }: {
-  member: Pick<ShakerMember, "name" | "color">;
+  member: { name: string; color: string };
   size?: number;
   ring?: boolean;
 }) {

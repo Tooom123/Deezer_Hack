@@ -7,6 +7,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { StoryCard } from "@/components/replay/StoryCard";
 import { StoryBackdrop } from "@/components/replay/StoryBackdrop";
 import { tween } from "@/design/tokens";
+import { welcomeHref, hasDeezerAccount } from "@/components/deezer/data";
+import { guestStorage } from "@/lib/guestStorage";
 import { memoriesApi } from "@/lib/memories";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { useMe, useResource } from "./hooks";
@@ -33,6 +35,12 @@ export function NightWrapped({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [playlistUrl, setPlaylistUrl] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // Invité qui n'a pas encore Deezer : la fin du wrap-up l'invite à garder sa soirée
+  const [keepHref, setKeepHref] = useState<string | null>(null);
+  useEffect(() => {
+    if (data && !hasDeezerAccount())
+      setKeepHref(welcomeHref(data.code, data.id, guestStorage.profile()?.name ?? ""));
+  }, [data]);
 
   const slides = useMemo(() => (data ? buildSlides(data) : []), [data]);
   const hasFinal = Boolean(data?.replay);
@@ -170,6 +178,14 @@ export function NightWrapped({ id }: { id: string }) {
                 </div>
               </div>
               <div className="mt-5 flex w-full flex-col gap-2">
+                {keepHref && (
+                  <Link
+                    href={keepHref}
+                    className="grid h-13 min-h-[52px] w-full place-items-center rounded-full bg-purple text-base font-bold text-white transition-transform duration-quick active:scale-[0.98]"
+                  >
+                    Garder ma soirée sur Deezer
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => void download()}
@@ -178,7 +194,7 @@ export function NightWrapped({ id }: { id: string }) {
                 >
                   {exporting ? "Export…" : "Télécharger la story"}
                 </button>
-                {playlistUrl ? (
+                {keepHref ? null : playlistUrl ? (
                   <a
                     href={playlistUrl}
                     target="_blank"

@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { AppShell, Avatar, Cover, Mosaic, NewBadge, PageTitle, Section, ShakerWord } from "@/components/deezer/AppShell";
+import { AppShell, Cover, Mosaic, NewBadge, PageTitle, Section, ShakerWord } from "@/components/deezer/AppShell";
 import {
-  GROUPS,
   dedupeByArtist,
   rotate,
   store,
@@ -23,7 +22,6 @@ export default function DeezerHome() {
   const nights = useDemoStore(store.nights) ?? [];
   const live = useDemoStore(store.live);
   const artists = dedupeByArtist(tracks);
-  const group = GROUPS[0]!;
   const isGuest = account?.plan === "free";
 
   return (
@@ -67,52 +65,31 @@ export default function DeezerHome() {
         </div>
       </Section>
 
-      {/* Point d'entrée Shaker Live : le mix du groupe est prêt, on le passe en soirée. */}
+      {/* Point d'entrée de la nouveauté : l'onglet Soirée */}
       <section className="mx-4 mt-8">
-        {live ? (
-          <Link
-            href={`/app/live/${live.code}`}
-            className="block rounded-beat bg-purple p-5 text-white"
-          >
+        <Link
+          href={live ? `/app/party/${live.code}` : "/app/party"}
+          className={`relative block overflow-hidden rounded-beat p-5 ${live ? "bg-purple" : "bg-gradient-to-br from-purple-800 via-purple-900 to-black"}`}
+        >
+          <div className="flex items-center gap-2">
             <ShakerWord live className="text-lg" />
-            <p className="mt-2 font-display text-2xl font-extrabold leading-tight">
-              Ta soirée est en cours
-            </p>
-            <p className="mt-1 text-sm text-white/85">Code {live.code} · touche pour piloter</p>
-          </Link>
-        ) : (
-          <Link
-            href={isGuest ? "/app/shaker/new" : `/app/shaker/${group.id}`}
-            className="relative block overflow-hidden rounded-beat bg-gradient-to-br from-purple-800 via-purple-900 to-black p-5"
-          >
-            <div className="flex items-center gap-2">
-              <ShakerWord className="text-lg" />
-              <NewBadge />
-            </div>
-            <p className="mt-3 max-w-[16ch] font-display text-[1.75rem] font-extrabold leading-[1.05]">
-              {isGuest ? "À toi d'organiser la prochaine" : `Ce soir : ${group.name}`}
-            </p>
-            <p className="mt-2 max-w-[30ch] text-sm text-white/75">
-              {isGuest
-                ? "Crée ton groupe, invite tes amis (même sur Spotify) et lance la soirée en Live."
-                : `Le mix de ${group.members.length} amis est prêt. Passe-le en Live : la salle choisit l'ordre en bougeant.`}
-            </p>
-            {!isGuest && (
-              <div className="mt-4 flex items-center justify-between">
-                <div className="flex -space-x-2">
-                  {group.members.map((m) => (
-                    <Avatar key={m.name} member={m} size={32} ring />
-                  ))}
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-chip bg-white px-4 py-2 text-sm font-bold text-black">
-                  Voir le mix <IconChevronRight size={16} />
-                </span>
-              </div>
-            )}
-          </Link>
-        )}
+            {!live && <NewBadge />}
+          </div>
+          <p className="mt-3 max-w-[17ch] font-display text-[1.75rem] font-extrabold leading-[1.05]">
+            {live ? live.title : isGuest ? "À toi d'organiser la prochaine" : "Ce soir, c'est toi le DJ ?"}
+          </p>
+          <p className="mt-2 max-w-[30ch] text-sm text-white/75">
+            {live
+              ? `En cours · code ${live.code} · touche pour piloter`
+              : "Tes invités scannent et ajoutent leurs goûts, même depuis Spotify. Le DJ mélange toute la salle."}
+          </p>
+          {!live && (
+            <span className="mt-4 inline-flex items-center gap-1 rounded-chip bg-white px-4 py-2 text-sm font-bold text-black">
+              Lancer ma soirée <IconChevronRight size={16} />
+            </span>
+          )}
+        </Link>
       </section>
-
       <Section title="Mixes inspirés par…" subtitle="Découvre des titres proches de tes favoris">
         <div className="grid grid-flow-col grid-rows-3 gap-2 overflow-x-auto px-4 [grid-auto-columns:85%] [scrollbar-width:none]">
           {rotate(artists, 5)
@@ -132,7 +109,7 @@ export default function DeezerHome() {
       <Section title="Va plus loin que le streaming">
         <div className="flex gap-3 overflow-x-auto px-4 [scrollbar-width:none]">
           <Link
-            href="/app/shaker"
+            href="/app/party"
             className="flex h-36 w-44 shrink-0 flex-col justify-between rounded-beat bg-acid p-4 text-black"
           >
             <ShakerWord live className="text-xl" />

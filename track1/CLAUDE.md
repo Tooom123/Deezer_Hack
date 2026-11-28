@@ -40,23 +40,22 @@
 
 **Priorités jusqu'à midi** : voir [TASKS.md](TASKS.md) § Recentrage Shaker Live.
 
-**Parcours implémenté (28/11 soir) : l'app Deezer reconstituée, Shaker Live dedans**
-Structure relevée sur deezer.com avec REA (`rea-agents` 6.10.1, captures CDP du lecteur web, d'Explorer, d'une playlist et de shaker.deezer.com) et sur les captures de l'app mobile. Aucun logo Deezer : uniquement la structure (onglets, mini-lecteur, sections) et le mot « Shaker » en texte.
+**Parcours implémenté (28/11, 21 h) : onglet « Soirée » dans l'app Deezer reconstituée**
+Structure relevée sur deezer.com avec REA (`rea-agents` 6.10.1, captures CDP du lecteur web, d'Explorer, d'une playlist et de shaker.deezer.com) et sur les captures de l'app mobile. Aucun logo Deezer. L'import des goûts reprend le parcours de l'**import officiel de Deezer (Tune My Music)**.
 
 | Étape | Qui | Route | Ce qui se passe |
 |---|---|---|---|
-| 1 | Hôte (Léa, Premium) | `/app` | Accueil Deezer ; carte « Ce soir : Anniv de Léa » + tuile Shaker Live dans « Va plus loin que le streaming » |
-| 2 | Hôte | `/app/explore` → `/app/shaker` | Module Expériences d'Explorer (là où vit Shaker), liste des groupes |
-| 3 | Hôte | `/app/shaker/anniv-lea` | Groupe Shaker : onglets Mix · **Live** (nouveau) · Fun facts · Membres (plateformes : Spotify, Apple Music…) ; « Lancer la soirée » crée la soirée (`POST /api/parties`) |
-| 4 | Hôte | `/app/live/[code]` | Pilotage (connexion `console`) : QR + code, « Diffuser sur la TV » (`/stage/[code]`), compatibilité **sur la piste** (unisson) contre **sur le papier** (Shaker), titre en cours et suivant, invités, blind test, « Terminer la soirée » (`replay.build`) |
-| 5 | Invités | `/join/[code]` | Télécommande existante, bandeau « Shaker Live chez Léa · sans compte » |
-| 6 | Invités | fin de soirée | Feuille « C'est fini, Inès ! » sur la télécommande (`replay.ready`) → « Récupérer ma soirée » |
-| 7 | Invité | `/app/welcome/[code]` | Sa soirée (titres, pic, plus chanté…) → **« Garder ma soirée sur Deezer »** → compte gratuit (maquette, stockage local) |
-| 8 | Invité devenu utilisateur gratuit | `/app/favourites`, `/app/playlist/[code]` | « Notre soirée » dans ses playlists ; carte « Organise la prochaine » |
-| 9 | Boucle | `/app/shaker/new` | Il crée son groupe et invite ceux de la soirée → il sera l'hôte suivant (parrainage) |
+| 1 | Hôte (Léa, Premium) | `/app` | App Deezer : Accueil · Explorer · **Soirée** (onglet central) · Favoris · Recherche ; carte « Ce soir, c'est toi le DJ ? » |
+| 2 | Hôte | `/app/party` | **Lancer ma soirée** (nom), rejoindre par code, « Tes soirées » (historique Souvenirs → récaps) |
+| 3 | Hôte | `/app/party/[code]` | Salon : QR + code + lien, **invités et leurs goûts en direct**, « le mix de la salle » (artistes partagés ×N), « Lancer la musique sur la TV » (`/stage/[code]`), unisson, titre en cours, blind test, **Terminer** (`replay.build`) |
+| 4 | Invités | `/join/[code]` | Prénom → **« Qu'est-ce que tu aimes ? »** : barre de recherche d'artistes (catalogue Deezer) + en bas **Importer depuis Spotify / Apple Music** (parcours Tune My Music simulé) → `taste.submit` → capteurs |
+| 5 | Invités | fin | Feuille « C'est fini, Inès ! » → **Voir le wrap-up** (`/night/[id]/wrapped`, stories) ; « Garder ma soirée sur Deezer » |
+| 6 | Invité | fin du wrap-up | Carte story + **Garder ma soirée sur Deezer** (si le téléphone n'a pas Deezer) ; fermer → **récap de la soirée** (`/night/[id]` : titres, Space, moments, photos) |
+| 7 | Invité | `/app/welcome/[code]` | Sa soirée → compte gratuit (maquette) → Favoris avec « Notre soirée » (+ wrap-up et récap) → onglet Soirée : il lance la prochaine (boucle) |
+| 7 bis | Hôte | fin | « C'était une sacrée soirée » : wrap-up, récap, playlist, enregistrer sur son compte Deezer (réel) |
 
-Code : `apps/web/src/app/app/` (pages), `apps/web/src/components/deezer/` (cadre, données, feuille de fin). Hooks dans l'existant : `RemoteScreen.tsx` (feuille de fin), `Onboarding.tsx` (bandeau), lien « Shaker Live » sur `/`. Aucun changement du back.
-Limites assumées : groupes Shaker simulés (pas d'API Shaker) ; le pool musical reste celui du compte de la Scène (favoris) ; le compte gratuit est une maquette (stockage local). Parcours testé de bout en bout (`.tmp-shaker/flow.mjs`, hôte + invité, 0 erreur console). Entre deux répétitions : `/app?reset=1` remet le téléphone en « Léa, Premium ».
+Code : `apps/web/src/app/app/` (pages), `apps/web/src/components/deezer/` (cadre, données, feuille de fin), `components/remote/StepTastes.tsx` (goûts). Branchements : `RemoteScreen.tsx` (étapes prénom → goûts → capteurs, feuille de fin), `Onboarding.tsx` (bandeau Shaker Live), `NightWrapped.tsx` (bouton « Garder ma soirée sur Deezer » pour l'invité). Aucun changement du back (`taste.submit` existait). **Revient sur la décision du 28/11 « plus de choix d'artistes sur le téléphone »** : les goûts de chacun sont de retour, en une étape, avec import.
+Limites assumées : import Spotify / Apple Music simulé (artistes tirés du catalogue Deezer ; en production : Tune My Music) ; compte gratuit en maquette (stockage local). Testé de bout en bout : `.tmp-shaker/flow2.mjs` (hôte + invité, 0 erreur console) et `e2e/join.spec.ts` (4/4). Entre deux répétitions : `/app?reset=1` remet le téléphone en « Léa, Premium ».
 
 ---
 
