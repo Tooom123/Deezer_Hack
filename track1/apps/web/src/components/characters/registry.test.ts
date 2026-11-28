@@ -17,6 +17,18 @@ describe("personnages sur le tempo", () => {
     }
     expect(clipTime(1, 8, rouge) - clipTime(0, 8, rouge)).toBeCloseTo(1 / 3);
   });
+  it("Jaune, Vert, Nuit : un point bas par temps (2/3 s dans leur boucle de 8 s = 12 temps)", () => {
+    for (const id of ["jaune", "vert", "nuit"]) {
+      const c = CHARACTERS.find((x) => x.id === id)!;
+      expect(c.clipBeats).toBe(12);
+      expect(clipTime(1, 8, c) - clipTime(0, 8, c)).toBeCloseTo(2 / 3);
+    }
+    expect(CHARACTERS.find((x) => x.id === "nuit")!.lockRoot).toBe(true);
+  });
+  it("cinq persos, chacun avec sa planche", () => {
+    expect(CHARACTERS.map((c) => c.id)).toEqual(["brume", "rouge", "jaune", "vert", "nuit"]);
+    for (const c of CHARACTERS) expect(c.sheet).toBe(`/characters/${c.id}.webp`);
+  });
   it("reste dans la boucle, même avec des temps négatifs (décalage de phase)", () => {
     for (const c of CHARACTERS) {
       for (const b of [-3.7, -0.2, 0, 2.9, 1001.3]) {

@@ -106,6 +106,7 @@ async def apply_tastes(
     )
     g.genres = list(await asyncio.gather(*(cat.genre_of(a.id) for a in artists)))
     deezy_service.refresh_dna(g)
+    deezy_service.ensure_character(party, g)
     g.public.onboarded = True
     deezy_service.persist(g)
     await party.update_guest(g)

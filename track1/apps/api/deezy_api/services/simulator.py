@@ -222,6 +222,7 @@ class Simulator:
             shape or SHAPES[idx % 3],
             color or COLORS[idx % len(COLORS)],
         )
+        g.public.deezy.character = deezy_service.least_used_character(self.party, g)
         g.public.liked = [P.ArtistRef(name=n) for n in (liked or prof_liked)]
         g.public.hated = P.ArtistRef(name=hated or prof_hated)
         g.public.onboarded = True

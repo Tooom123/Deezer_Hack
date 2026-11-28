@@ -7,7 +7,7 @@ export interface StoredProfile {
   name: string;
   shape?: "bulle" | "haricot" | "goutte";
   primary?: string;
-  character?: "brume" | "rouge";
+  character?: "brume" | "rouge" | "jaune" | "vert" | "nuit";
 }
 
 const PROFILE_KEY = "deezy.profile";

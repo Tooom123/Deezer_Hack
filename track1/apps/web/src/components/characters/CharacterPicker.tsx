@@ -39,13 +39,16 @@ export function CharacterPicker({
             title={`${current.name}, ${current.move}`}
             className="relative h-full"
           />
+          <p className="absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-chip bg-black/60 px-3 py-1 text-sm font-semibold backdrop-blur">
+            {current.name} · {current.move}
+          </p>
         </div>
       )}
       <div
         role="radiogroup"
         aria-label="Personnage"
-        className="mt-4 grid gap-3"
-        style={{ gridTemplateColumns: `repeat(${Math.min(CHARACTERS.length, 3)}, minmax(0, 1fr))` }}
+        className={`mt-4 grid ${CHARACTERS.length > 3 ? "gap-1.5" : "gap-3"}`}
+        style={{ gridTemplateColumns: `repeat(${CHARACTERS.length}, minmax(0, 1fr))` }}
       >
         {CHARACTERS.map((c) => {
           const on = c.id === value;
@@ -57,7 +60,8 @@ export function CharacterPicker({
               aria-checked={on}
               disabled={disabled}
               onClick={() => onChange(c.id)}
-              className={`relative flex flex-col items-center overflow-hidden rounded-card border-2 px-2 pb-3 pt-2 text-left transition-[border-color,transform] duration-quick active:scale-[0.97] ${
+              aria-label={`${c.name}, ${c.move}`}
+              className={`relative flex flex-col items-center overflow-hidden rounded-card border-2 px-1 pb-2 pt-1.5 text-left transition-[border-color,transform] duration-quick active:scale-[0.97] ${
                 on ? "border-white" : "border-transparent"
               }`}
               style={{

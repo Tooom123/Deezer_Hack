@@ -72,7 +72,7 @@ Limites assumées : import Spotify / Apple Music simulé (artistes tirés du cat
 - **Tempo partout** : `components/ui/SiteBeat.tsx` écrit `--beat` et `--bar` (classes `beat-*` dans `globals.css`) et pose un fond violet qui respire sur chaque temps.
 - **Scène** : nouveau décor `StageBackdrop.tsx` (ciel violet, disque-vinyle sur l'horizon, faisceaux, égaliseur, piste néon au BPM). Le canevas 3D est transparent par-dessus, sans bloom. Le même décor sert au rendu 2D.
 
-**Personnages GLB** : Brume et Rouge pour l'instant (environ 5 à terme).
+**Personnages GLB (5)** : Brume (pas balancé), Rouge (running man), Jaune (twist disco), Vert (charleston), Nuit (moonwalk, recul du fichier neutralisé par `lockRoot`). **Chaque téléphone qui scanne reçoit un perso dès son arrivée** : le moins porté de la soirée (`services/deezy.py`, `ensure_character`), modifiable à l'étape « Choisis ton perso ». Les clones passent par `SkeletonUtils.clone`, car le pantalon de Nuit est un maillage à squelette.
 - **Registre** : `components/characters/registry.ts`, avec `Character` côté `protocol.py`. `DeezyDNA.character` est choisi à l'onboarding et dans le profil.
 - **Scène 3D** : `CharacterDancer`, avec le rebond calé sur chaque temps.
 - **Ailleurs** (téléphone, accueil, replay, profil) : planches animées WebP (`CharacterSprite`), générées par `node scripts/sprites.mjs` via la page `/studio`. Les Deezy SVG ne s'affichent plus (`Deezy2DLegacy`).

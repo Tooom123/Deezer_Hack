@@ -429,7 +429,10 @@
             {
               "enum": [
                 "brume",
-                "rouge"
+                "rouge",
+                "jaune",
+                "vert",
+                "nuit"
               ],
               "type": "string"
             },
@@ -552,7 +555,10 @@
             {
               "enum": [
                 "brume",
-                "rouge"
+                "rouge",
+                "jaune",
+                "vert",
+                "nuit"
               ],
               "type": "string"
             },

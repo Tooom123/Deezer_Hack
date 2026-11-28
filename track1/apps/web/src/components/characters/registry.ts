@@ -26,6 +26,8 @@ export interface CharacterDef {
   clipBeats: number;
   /** décalage (en temps) du point bas du rebond dans la boucle */
   downbeat: number;
+  /** le fichier déplace tout le corps (moonwalk) : on le garde sur place */
+  lockRoot?: boolean;
 }
 
 export const CHARACTERS: readonly CharacterDef[] = [
@@ -52,6 +54,43 @@ export const CHARACTERS: readonly CharacterDef[] = [
     // boucle de 8 s, rebond tous les 1/3 s (points bas à 0, 1/3, 2/3… s) : 24 temps
     clipBeats: 24,
     downbeat: 0,
+  },
+  {
+    id: "jaune",
+    name: "Jaune",
+    move: "le twist disco",
+    url: "/characters/jaune.glb",
+    sheet: "/characters/jaune.webp",
+    sheetBeats: 4, // la danse se répète tous les 4 temps (2,67 s)
+    color: "#FFD21F",
+    // boucle de 8 s, rebond tous les 2/3 s (points bas à 0,04 / 0,71 / 1,38… s) : 12 temps
+    clipBeats: 12,
+    downbeat: 0.0625,
+  },
+  {
+    id: "vert",
+    name: "Vert",
+    move: "le charleston",
+    url: "/characters/vert.glb",
+    sheet: "/characters/vert.webp",
+    sheetBeats: 2, // la danse se répète tous les 2 temps (1,33 s)
+    color: "#8DB33A",
+    // boucle de 8 s, point bas principal tous les 2/3 s (0 / 0,67 / 1,33… s) : 12 temps
+    clipBeats: 12,
+    downbeat: 0,
+  },
+  {
+    id: "nuit",
+    name: "Nuit",
+    move: "le moonwalk",
+    url: "/characters/nuit.glb",
+    sheet: "/characters/nuit.webp",
+    sheetBeats: 2, // un pas glissé par temps, la pose revient tous les 2 temps (1,33 s)
+    color: "#3B3F9E",
+    // boucle de 8 s, un pas tous les 2/3 s : 12 temps ; le fichier recule de 3 m, on le fixe
+    clipBeats: 12,
+    downbeat: 0,
+    lockRoot: true,
   },
 ];
 
