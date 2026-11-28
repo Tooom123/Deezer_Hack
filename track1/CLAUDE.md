@@ -15,8 +15,8 @@ Procédure (une seule personne par équipe, avec le rôle « Participants ») :
 3. Portail : `https://unaite.deezer.events/redeem` → API, jeton JFrog, fichier `.env`, lien vers le dataset.
 4. Guides et kits Python, TypeScript, iOS et Android : `https://unaite.deezer.events/docs` (protégé par mot de passe).
 5. Dataset (portail) : `https://unaite.deezer.events/dataset`.
-   - Jeu principal : **9,53 Go** (playlists d'entraînement, test-input, métadonnées des tracks).
-   - Embeddings audio : **43,38 Go**, optionnels.
+   - Plateforme Data Challenge : **9,9 Gio au total**, 34 fichiers Parquet : playlists d'entraînement (8 fichiers, 2,3 Gio), test-input (2 fichiers, 1,4 Mio), métadonnées des morceaux (6 fichiers, 1,9 Gio), embeddings audio (18 fichiers, 5,8 Gio).
+   - Embeddings audio : optionnels, **5,8 Gio** (le portail affichait 9,53 Go + 43,38 Go : chiffres à ne pas utiliser). **Téléchargés dans `data_challenge/dataset/`.**
    - Script Python de téléchargement fourni (reprise après interruption, vérification des fichiers). Liens valables 6 h. Une copie par équipe suffit.
 
 Commandes utiles : `/acces retrouver` (retrouver le code), `/aide`. Ne pas créer un deuxième lot pour la même équipe. Support : `#support-technique`. Les comptes Premium apparaissent dans le portail après provisionnement.

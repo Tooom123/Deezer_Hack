@@ -73,7 +73,7 @@
 
 - Piste 1 (API, SDK, Premium, dataset du portail) : voir [track1/CLAUDE.md](track1/CLAUDE.md) § Accès.
 - Piste 2 (plateforme Data Challenge) : voir [data_challenge/CLAUDE.md](data_challenge/CLAUDE.md) § Accès.
-- Le dataset (9,53 Go + 43,38 Go d'embeddings) est commun : **une seule copie pour l'équipe**, dans `data/` (ignoré par git).
+- Le dataset (9,9 Gio, dont 5,8 Gio d'embeddings audio) est commun : **une seule copie pour l'équipe**, dans `data_challenge/dataset/` (ignoré par git). Script : `data_challenge/download-datasets.py`.
 
 ---
 

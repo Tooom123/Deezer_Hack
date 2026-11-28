@@ -8,8 +8,8 @@
 ## 1. Accès
 
 - Dataset (portail Unaite, même dataset) : `https://unaite.deezer.events/dataset`.
-- Jeu principal : **9,53 Go** (playlists d'entraînement, test-input, métadonnées des tracks).
-- Embeddings audio : **43,38 Go**, optionnels.
+- Plateforme Data Challenge : **9,9 Gio au total**, 34 fichiers Parquet : playlists d'entraînement (8 fichiers, 2,3 Gio), test-input (2 fichiers, 1,4 Mio), métadonnées des morceaux (6 fichiers, 1,9 Gio), embeddings audio (18 fichiers, 5,8 Gio).
+- Embeddings audio : optionnels, **5,8 Gio** (le portail affichait 9,53 Go + 43,38 Go : chiffres à ne pas utiliser). **Téléchargés dans `data_challenge/dataset/`.**
 - Script Python de téléchargement fourni (reprise après interruption, vérification des fichiers). Liens valables 6 h. Une copie par équipe suffit.
 
 
@@ -28,7 +28,7 @@
 
 - **Tâche** : pour chaque playlist de test, recommander **50 morceaux**, **en excluant les morceaux déjà fournis** dans la playlist.
 - **Métriques** : **NDCG@50** et **Recall@50**. Vérifier sur la page Info laquelle sert au classement et comment les ex-aequo sont départagés.
-- **Données** : playlists d'entraînement, `test-input` (playlists partielles à compléter), métadonnées des tracks (9,53 Go) ; embeddings audio en option (43,38 Go).
+- **Données** : playlists d'entraînement, `test-input` (playlists partielles à compléter), métadonnées des tracks ; embeddings audio en option (9,9 Gio au total, dont 5,8 Gio d'audio).
 - Fournis : **script d'évaluation** et **notebook de départ** (page Info). Le format exact du CSV est sur la page Info.
 - **Quota : 1 soumission valide par heure.** De samedi environ 12 h à dimanche 12 h, ça fait **au maximum une vingtaine de soumissions**. Chacune compte.
 
@@ -80,7 +80,7 @@ Lancer les entraînements longs (EASE sur beaucoup d'items, embeddings audio) **
 ## 5. Contraintes d'ingénierie
 
 - 9,5 Go de données principales : utiliser **polars** ou **pyarrow** (lecture paresseuse), des matrices creuses `scipy.sparse.csr_matrix` en int32 / float32, et réindexer les identifiants de tracks en entiers contigus.
-- Embeddings audio de 43 Go : ne télécharger que si utiles (cold start, features). Les charger en `np.memmap` ou en float16 ; FAISS (`IndexFlatIP` ou IVF) pour les plus proches voisins.
+- Embeddings audio (5,8 Gio, déjà téléchargés) : utiles pour le cold start et les features. Les charger en `np.memmap` ou en float16 ; FAISS (`IndexFlatIP` ou IVF) pour les plus proches voisins.
 - Liens de téléchargement valables 3 h (plateforme Data Challenge) ou 6 h (portail) : télécharger tôt, une seule copie pour l'équipe, vérifier les sommes de contrôle.
 - Tout le code dans `data_challenge/`, avec des scripts reproductibles : `prepare.py`, `split.py`, `candidates_*.py`, `rerank.py`, `make_submission.py`, `validate_submission.py`.
 
