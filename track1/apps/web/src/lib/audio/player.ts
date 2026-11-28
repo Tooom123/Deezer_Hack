@@ -2,7 +2,7 @@
 
 /**
  * Lecteur d'extraits (adaptateur PLAYER=preview) : WebAudio, programmation en temps serveur,
- * fondus calés sur le temps, vitesse ±4 %, ducking du DJ (−10 dB en 150 ms) et analyseur
+ * fondus calés sur le temps, vitesse ±4 %, ducking du DJ (−12 dB en 150 ms) et analyseur
  * (énergie audio pour les lumières de la Scène).
  */
 import type { ServerClock } from "@/lib/clock";
@@ -22,7 +22,7 @@ interface Voice {
   rate: number;
 }
 
-const DUCK_DB = -10;
+const DUCK_DB = -12;
 const DUCK_RAMP_S = 0.15;
 
 export class PreviewPlayer {
@@ -167,7 +167,7 @@ export class PreviewPlayer {
     this.setVolume(this.volume);
   }
 
-  /** Ducking : la musique baisse de 10 dB en 150 ms pendant que le DJ parle. */
+  /** Ducking : la musique baisse de 12 dB en 150 ms pendant que le DJ parle. */
   duckFor(ms: number): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
