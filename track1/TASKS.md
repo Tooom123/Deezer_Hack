@@ -54,7 +54,7 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 
 **Avant 13 h : les vrais téléphones**
 - [ ] `make tunnel` (ou `make certs`) et partage de connexion : les 3 iPhones rejoignent via le QR en HTTPS. *Tunnel prêt et testé (HTTPS + WebSocket, QR de la Scène) ; sous Windows : `scripts/tunnel.ps1`. Reste : faire rejoindre les 3 iPhones.*
-- [ ] Page invité : permission DeviceMotion sur iPhone (bouton « Je rejoins la soirée »), **Wake Lock** (`navigator.wakeLock.request("screen")`), reconnexion automatique de la WebSocket. *Code prêt (reconnexion immédiate au retour au premier plan, bouton pour réactiver le mouvement après un rechargement). Reste : vérifier sur iPhone.*
+- [ ] Page invité : permission DeviceMotion sur iPhone (bouton « Je rejoins la soirée »), **Wake Lock** (`navigator.wakeLock.request("screen")`), reconnexion automatique de la WebSocket. *Code prêt (reconnexion immédiate au retour au premier plan, l'invité garde son identité après une coupure ou un rechargement, bouton pour réactiver le mouvement). Reste : vérifier sur iPhone.*
 - [ ] Vérifier que le mouvement des 3 iPhones arrive bien dans `sensors.py` et que l'indice bouge sur la Scène.
 
 **13 h – 18 h : l'indice et le Flair**
