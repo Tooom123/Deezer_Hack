@@ -98,6 +98,64 @@ class ReplayService:
                 self.guest_energy_sum[gid] += float(pg.energy)
                 self.guest_energy_n[gid] += 1
 
+    def top_genres(self, limit: int = 3) -> list[dict[str, Any]]:
+        """Top des genres, pondérés par le temps réellement joué (échantillons de la soirée)."""
+        from .catalog import catalog
+
+        cat = catalog()
+        weights: dict[str, float] = defaultdict(float)
+        for st in self.tracks:
+            genre = cat._known_genre(st.track.artist_id) or cat.seed_genres.get(
+                st.track.artist.lower()
+            )
+            if genre:
+                weights[genre.lower()] += max(1, st.samples)
+        total = sum(weights.values())
+        if not total:
+            return []
+        ranked = sorted(weights.items(), key=lambda kv: kv[1], reverse=True)[:limit]
+        return [
+            {"genre": g, "label": genre_label(g), "share": round(100.0 * w / total)}
+            for g, w in ranked
+        ]
+
+    def podium(self, limit: int = 3) -> list[dict[str, Any]]:
+        """Les invités les plus impliqués : synchro avec le groupe et mouvement, à parts égales."""
+        rows: list[dict[str, Any]] = []
+        for g in self.party.guests.values():
+            sync = (
+                100.0 * self.guest_sync_sum[g.id] / self.guest_sync_n[g.id]
+                if self.guest_sync_n.get(g.id)
+                else None
+            )
+            energy = (
+                100.0 * self.guest_energy_sum[g.id] / self.guest_energy_n[g.id]
+                if self.guest_energy_n.get(g.id)
+                else None
+            )
+            parts = [v for v in (sync, energy) if v is not None]
+            if not parts:
+                continue
+            rows.append(
+                {
+                    "guestId": g.id,
+                    "name": g.name,
+                    "score": round(sum(parts) / len(parts)),
+                    "_exact": sum(parts) / len(parts),
+                    "sync": round(sync) if sync is not None else None,
+                    "energy": round(energy) if energy is not None else None,
+                    "primary": g.public.deezy.primary if g.public.deezy else "#A238FF",
+                    "shape": g.public.deezy.shape if g.public.deezy else "bulle",
+                    "dna": g.public.deezy.model_dump(by_alias=True) if g.public.deezy else None,
+                }
+            )
+        rows.sort(key=lambda r: r["_exact"], reverse=True)  # égalités affichées : score exact
+        for i, r in enumerate(rows[:limit], 1):
+            r["rank"] = i
+        for r in rows:
+            r.pop("_exact", None)
+        return rows[:limit]
+
     def build_summary(self, replay_id: str | None = None) -> dict[str, Any]:
         rid = replay_id or self.last_replay_id or f"{self.party.code}-{secrets.token_hex(3)}"
         self.last_replay_id = rid
@@ -219,6 +277,9 @@ class ReplayService:
                 }
             )
 
+        top_genres = self.top_genres()
+        podium = self.podium()
+
         # Récap DJ
         guest_count = len(self.party.guests)
         peak = round(self.peak_u)
@@ -228,6 +289,10 @@ class ReplayService:
         if ranked:
             recap_parts.append(
                 f"La piste a explosé sur « {ranked[0].track.title} » de {ranked[0].track.artist}."
+            )
+        if top_genres:
+            recap_parts.append(
+                f"Le son de la soirée : {top_genres[0]['label']} ({top_genres[0]['share']} %)."
             )
         if blindtest_winner:
             recap_parts.append(
@@ -276,9 +341,30 @@ class ReplayService:
             "djRecap": " ".join(recap_parts),
             "playlist": playlist,
             "curve": self.curve,
+            "topGenres": top_genres,
+            "podium": podium,
         }
         save_replay(rid, data)
         return data
+
+
+GENRE_LABELS = {
+    "pop": "Pop",
+    "electro": "Électro",
+    "rap": "Rap",
+    "funk": "Funk",
+    "chanson": "Chanson française",
+    "rock": "Rock",
+    "mpb": "MPB",
+    "jazz": "Jazz",
+    "rnb": "R&B",
+    "reggaeton": "Reggaeton",
+    "house": "House",
+}
+
+
+def genre_label(genre: str) -> str:
+    return GENRE_LABELS.get(genre.lower(), genre.capitalize())
 
 
 def save_replay(replay_id: str, data: dict[str, Any]) -> None:
