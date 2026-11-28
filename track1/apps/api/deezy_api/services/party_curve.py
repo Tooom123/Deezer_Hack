@@ -25,6 +25,24 @@ KEYFRAMES: list[tuple[float, float, P.CurvePhase]] = [
 ]
 
 
+# Énergie de départ associée à chaque intention d'arrivée (« tu viens pour… »)
+INTENT_ENERGY: dict[str, float] = {"decompress": 0.25, "friends": 0.45, "meet": 0.5, "letgo": 0.75}
+INTENT_WEIGHT = 0.5
+
+
+def intent_offset(intents: list[str], frac: float) -> float:
+    """Principe iso : on part de l'état d'arrivée de la salle, l'écart s'efface au pic.
+
+    Moyenne des énergies d'intention comparée à l'échauffement prévu (0,45), pondérée par
+    ``1 - frac / 0,5`` : plein effet à l'arrivée, nul à la moitié de la soirée.
+    """
+    known = [INTENT_ENERGY[i] for i in intents if i in INTENT_ENERGY]
+    if not known:
+        return 0.0
+    fade = max(0.0, 1.0 - frac / 0.5)
+    return INTENT_WEIGHT * (sum(known) / len(known) - 0.45) * fade
+
+
 def planned_point(frac: float) -> tuple[float, P.CurvePhase]:
     """Énergie planifiée et phase à la fraction ``frac`` ∈ [0, 1] de la soirée."""
     f = max(0.0, min(1.0, frac))
@@ -65,7 +83,8 @@ class PartyCurve:
         u = float(unisson.u) if unisson is not None else 0.5
         # Correction en direct par l'indice : si la salle accroche, on pousse légèrement.
         correction = 0.12 * (u - 0.5)
-        target = base + correction + self.manual_offset
+        intents = [g.public.intent for g in self.party.guests.values() if g.public.intent]
+        target = base + correction + intent_offset(intents, frac) + self.manual_offset
         if self.party.ambiance == "apero":
             target = min(target, 0.48)
         self.target_energy = round(max(0.2, min(0.95, target)), 3)

@@ -12,6 +12,8 @@
 
 **Phrase du pitch** : *« Shaker prépare la soirée, Shaker Live la joue. »*
 
+**Vision (29/11, après autocritique jury) : « La soirée est le cold start de Deezer. »** Version longue : *« Deezer connaît vos goûts. Shaker Live connaît votre soirée, et la soirée recrute le prochain utilisateur Deezer. »* Le contexte de l'invité n'est pas une feature de plus : c'est **ce que la soirée transmet à son compte Deezer gratuit** (intention d'arrivée, titres où il a décollé, ce qui marche pour lui en groupe). Les goûts, Deezer les a déjà ; le contexte vécu, non. Spotify Jam fidélise des abonnés ; Shaker Live en crée. On ne prétend jamais mesurer l'émotion : on mesure des réactions simultanées et une intention déclarée. Un seul nom (Shaker Live), on dit « animateur » plutôt que « DJ » dans le pitch.
+
 **Pain point visé (brief marché)** : en France, Deezer a environ 4 M d'abonnés payants (≈ 30 % des payants Deezer + Spotify) mais **moins d'1 M d'utilisateurs gratuits** (moins de 10 % des gratuits des deux services, environ 10 fois moins que Spotify), et cette audience gratuite baisse en France comme au Brésil. Deux fois moins de gens envisagent de payer pour Deezer, faute de contact via le gratuit. Priorités écrites de Deezer : plus d'inscriptions gratuites, garder les nouveaux gratuits actifs le premier mois, croître par le parrainage des payants. Cible : 18-34 ans, France et Brésil.
 
 **Pourquoi Shaker** : Shaker (groupe de 15 par lien, import de la bibliothèque depuis Spotify, Apple Music, YouTube Music…, mix de 70 titres, compatibilité) est déjà la porte d'entrée de Deezer vers les non-abonnés. Mais il **s'arrête avant la soirée** : playlist figée, rien pendant, rien qui ramène l'invité vers Deezer après.
@@ -20,7 +22,7 @@
 1. **Avant** : un abonné Deezer lance la soirée à partir de son groupe Shaker. Le mix sert de **point de départ**, pas de liste figée.
 2. **Arrivée** : les invités scannent le QR, donnent leur prénom, c'est tout. **Pas de goûts à la voix, pas de file d'attente, pas de vote.** Les goûts viennent de Shaker (import déjà fait par Deezer) ; sans profil, Deezy apprend de la salle.
 3. **Pendant** : le DJ réordonne le mix en direct selon la salle (unisson + Flair). **La compatibilité que Shaker calcule sur le papier devient mesurée en vrai** et bouge à l'écran. Un temps fort de démo : le blind test.
-4. **Après** : chaque invité repart avec « Notre soirée » et sa story. Pour la retrouver : **Deezer gratuit** (inscription = conversion ; écoute le premier mois = rétention).
+4. **Après** : chaque invité repart avec « Notre soirée » et sa story. Pour la retrouver : **Deezer gratuit** (inscription = conversion ; écoute le premier mois = rétention). Son compte ne part pas vide : **« Ton Deezer démarre avec ta soirée »** (Flow du lendemain, échauffement du vendredi, tirés de ce qu'il a vécu).
 
 **Ce qu'on dit honnêtement au jury**
 - Pas d'API Shaker : Shaker Live est une extension **imaginée pour** Shaker, avec notre propre groupe et notre propre mix.
@@ -48,10 +50,10 @@ Structure relevée sur deezer.com avec REA (`rea-agents` 6.10.1, captures CDP du
 | 1 | Hôte (Léa, Premium) | `/app` | App Deezer : Accueil · Explorer · **Soirée** (onglet central) · Favoris · Recherche ; carte « Ce soir, c'est toi le DJ ? » |
 | 2 | Hôte | `/app/party` | **Lancer ma soirée** (nom), rejoindre par code, « Tes soirées » (historique Souvenirs → récaps) |
 | 3 | Hôte | `/app/party/[code]` | Salon : QR + code + lien, **invités et leurs goûts en direct**, « le mix de la salle » (artistes partagés ×N), « Lancer la musique sur la TV » (`/stage/[code]`), unisson, titre en cours, blind test, **Terminer** (`replay.build`) |
-| 4 | Invités | `/join/[code]` | Prénom → **« Qu'est-ce que tu aimes ? »** : barre de recherche d'artistes (catalogue Deezer) + en bas **Importer depuis Spotify / Apple Music** (parcours Tune My Music simulé) → `taste.submit` → capteurs |
+| 4 | Invités | `/join/[code]` | Prénom → **« Ce soir, tu viens pour… »** (décompresser / voir les potes / rencontrer du monde / me lâcher, un geste, `deezy.update {intent}` → `GuestPublic.intent` ; la courbe de soirée part de l'énergie d'arrivée de la salle et l'écart s'efface à mi-soirée, principe iso, `party_curve.intent_offset`) → **« Ta musique dans la soirée »** : barre de recherche d'artistes (catalogue Deezer) + en bas **Importer depuis Spotify / Apple Music** (parcours Tune My Music simulé) → `taste.submit` → capteurs |
 | 5 | Invités | fin | Feuille « C'est fini, Inès ! » → **Voir le wrap-up** (`/night/[id]/wrapped`, stories) ; « Garder ma soirée sur Deezer » |
 | 6 | Invité | fin du wrap-up | Carte story + **Garder ma soirée sur Deezer** (si le téléphone n'a pas Deezer) ; fermer → **récap de la soirée** (`/night/[id]` : titres, Space, moments, photos) |
-| 7 | Invité | `/app/welcome/[code]` | Sa soirée → compte gratuit (maquette) → Favoris avec « Notre soirée » (+ wrap-up et récap) → onglet Soirée : il lance la prochaine (boucle) |
+| 7 | Invité | `/app/welcome/[code]` | Sa soirée → carte **« Ton Deezer démarre avec ta soirée »** (son intention, l'heure et le titre où il a décollé, « Ton Flow du lendemain » et « Ton échauffement » ; données réelles du replay : `guests[].intent`, `takeoff`, `topTracks` calculés par `ReplayService.guest_context`) → compte gratuit (maquette) → Favoris avec « Notre soirée » (+ wrap-up et récap) → onglet Soirée : il lance la prochaine (boucle) |
 | 7 bis | Hôte | fin | « C'était une sacrée soirée » : wrap-up, récap, playlist, enregistrer sur son compte Deezer (réel) |
 
 Code : `apps/web/src/app/app/` (pages), `apps/web/src/components/deezer/` (cadre, données, feuille de fin), `components/remote/StepTastes.tsx` (goûts). Branchements : `RemoteScreen.tsx` (étapes prénom → goûts → capteurs, feuille de fin), `Onboarding.tsx` (bandeau Shaker Live), `NightWrapped.tsx` (bouton « Garder ma soirée sur Deezer » pour l'invité). Aucun changement du back (`taste.submit` existait). **Revient sur la décision du 28/11 « plus de choix d'artistes sur le téléphone »** : les goûts de chacun sont de retour, en une étape, avec import.

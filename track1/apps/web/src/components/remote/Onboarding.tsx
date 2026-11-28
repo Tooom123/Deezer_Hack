@@ -11,7 +11,65 @@ import { guestSensors, useSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
 import { MicButton, RemoteFrame, StepTitle, fieldClass, haptic } from "./ui";
 
-const TOTAL = 4;
+const TOTAL = 5;
+
+/* ---------------------------------------------------------- intention d'arrivée */
+export type Intent = NonNullable<GuestPublic["intent"]>;
+
+const INTENTS: { id: Intent; label: string; hint: string }[] = [
+  { id: "decompress", label: "Décompresser", hint: "grosse semaine, on démarre en douceur" },
+  { id: "friends", label: "Voir les potes", hint: "la musique accompagne, on parle" },
+  { id: "meet", label: "Rencontrer du monde", hint: "des classiques que tout le monde connaît" },
+  { id: "letgo", label: "Me lâcher", hint: "la piste, tout de suite" },
+];
+
+/** Un seul geste : le contexte de l'invité (pas ses goûts). Le DJ part de là où la salle arrive. */
+export function StepIntent({
+  code,
+  onDone,
+  onBack,
+}: {
+  code: string;
+  onDone: (intent: Intent | null) => void;
+  onBack?: () => void;
+}) {
+  return (
+    <RemoteFrame
+      code={code}
+      step={2}
+      total={TOTAL}
+      onBack={onBack}
+      action={
+        <button
+          type="button"
+          onClick={() => onDone(null)}
+          className="w-full py-2 text-sm font-semibold text-muted"
+        >
+          Passer
+        </button>
+      }
+    >
+      <StepTitle>Ce soir, tu viens pour…</StepTitle>
+      <p className="mt-2 text-muted">Le DJ part de là où vous arrivez, puis vous emmène.</p>
+      <div className="mt-6 flex flex-col gap-3">
+        {INTENTS.map((it) => (
+          <button
+            key={it.id}
+            type="button"
+            onClick={() => {
+              haptic();
+              onDone(it.id);
+            }}
+            className="flex flex-col items-start rounded-beat bg-white/[0.08] px-5 py-4 text-left transition-colors duration-quick hover:bg-white/[0.14] active:scale-[0.98]"
+          >
+            <span className="font-display text-xl font-extrabold">{it.label}</span>
+            <span className="text-sm text-muted">{it.hint}</span>
+          </button>
+        ))}
+      </div>
+    </RemoteFrame>
+  );
+}
 
 /* ------------------------------------------------------------------ prénom */
 export function StepName({
@@ -117,7 +175,7 @@ export function StepDeezy({
   return (
     <RemoteFrame
       code={code}
-      step={3}
+      step={4}
       total={TOTAL}
       onBack={onBack}
       action={
@@ -165,7 +223,7 @@ export function StepSensors({
   return (
     <RemoteFrame
       code={code}
-      step={4}
+      step={5}
       total={TOTAL}
       onBack={onBack}
       action={

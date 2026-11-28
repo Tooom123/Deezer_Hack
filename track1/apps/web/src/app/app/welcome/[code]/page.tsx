@@ -117,6 +117,8 @@ export default function ShakerLiveWelcome() {
           )}
         </div>
 
+        <ContextHeritage night={night} me={me} />
+
         <h2 className="mt-7 text-lg font-extrabold">Les titres qui ont fait bouger la salle</h2>
         <ul className="mt-2">
           {[...night.playlist]
@@ -165,7 +167,7 @@ export default function ShakerLiveWelcome() {
               </button>
             </div>
             <ul className="mt-3 space-y-1.5 text-sm text-muted">
-              {["La playlist de la soirée dans tes favoris", "Le wrap-up, le récap et tes photos", "Lance ta propre soirée quand tu veux"].map((x) => (
+              {["La playlist de la soirée dans tes favoris", "Ton Flow démarre avec ce que la soirée a appris de toi", "Lance ta propre soirée quand tu veux"].map((x) => (
                 <li key={x} className="flex items-center gap-2">
                   <IconCheck size={16} className="text-acid" /> {x}
                 </li>
@@ -198,5 +200,67 @@ export default function ShakerLiveWelcome() {
         </div>
       )}
     </AppShell>
+  );
+}
+
+type Guest = NightReplay["guests"][number];
+
+const INTENT_LINE: Record<NonNullable<Guest["intent"]>, string> = {
+  decompress: "Tu étais là pour décompresser",
+  friends: "Tu étais là pour voir les potes",
+  meet: "Tu étais là pour rencontrer du monde",
+  letgo: "Tu étais là pour te lâcher",
+};
+
+function clock(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/**
+ * La soirée est le démarrage à froid de Deezer : le nouveau compte gratuit ne part pas vide,
+ * il hérite du contexte mesuré pendant la soirée (intention d'arrivée, titre où l'invité a décollé,
+ * ses titres les plus dansés) et le traduit en deux Flow datés.
+ */
+function ContextHeritage({ night, me }: { night: NightReplay; me: Guest | undefined }) {
+  const byRoom = [...night.playlist].sort((a, b) => b.avgUnisson - a.avgUnisson);
+  const mine = me?.topTracks?.length ? me.topTracks : byRoom.slice(0, 3).map((t) => ({ ...t, trackId: t.id }));
+  const calm = [...byRoom].reverse().slice(0, 4);
+  const takeoff = me?.takeoff;
+  const intro = [
+    me?.intent ? INTENT_LINE[me.intent] : null,
+    takeoff ? `tu as décollé à ${clock(takeoff.ts)} sur « ${takeoff.title} »` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  if (mine.length === 0) return null;
+
+  return (
+    <div className="mt-7 rounded-beat bg-gradient-to-br from-purple-700/70 to-raised p-4">
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-acid">Ton Deezer démarre avec ta soirée</p>
+      {intro && (
+        <p className="mt-2 font-bold leading-snug">
+          {intro.charAt(0).toUpperCase() + intro.slice(1)}.
+        </p>
+      )}
+      <ul className="mt-4 space-y-3">
+        <li className="flex items-center gap-3">
+          <Mosaic covers={calm.map((t) => t.cover ?? null)} className="h-14 w-14 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-xs text-muted">Demain, 11 h</p>
+            <p className="font-bold leading-tight">Ton Flow du lendemain</p>
+            <p className="truncate text-xs text-muted">en douceur, avec {calm.map((t) => t.artist).slice(0, 2).join(", ")}</p>
+          </div>
+        </li>
+        <li className="flex items-center gap-3">
+          <Mosaic covers={mine.map((t) => t.cover ?? null)} className="h-14 w-14 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-xs text-muted">Vendredi, 19 h</p>
+            <p className="font-bold leading-tight">Ton échauffement</p>
+            <p className="truncate text-xs text-muted">les titres qui t&apos;ont fait bouger : {mine.map((t) => t.title).slice(0, 2).join(", ")}</p>
+          </div>
+        </li>
+      </ul>
+    </div>
   );
 }

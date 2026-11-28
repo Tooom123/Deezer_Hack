@@ -7,6 +7,15 @@ import { useEffect, useState } from "react";
  */
 
 
+/** Titre vu par un invité (héritage de contexte vers son compte Deezer). */
+export interface NightTrackRef {
+  trackId: number;
+  title: string;
+  artist: string;
+  cover?: string | null;
+  coverProxy?: string | null;
+}
+
 /** Bilan de soirée renvoyé par /api/replays/{code} (champs utilisés ici). */
 export interface NightReplay {
   id: string;
@@ -14,7 +23,14 @@ export interface NightReplay {
   hostName?: string | null;
   guestCount: number;
   peakUnisson: number;
-  guests: { id: string; name: string; primary: string }[];
+  guests: {
+    id: string;
+    name: string;
+    primary: string;
+    intent?: "decompress" | "letgo" | "friends" | "meet" | null;
+    takeoff?: (NightTrackRef & { energy: number; ts: number }) | null;
+    topTracks?: (NightTrackRef & { energy: number })[];
+  }[];
   playlist: {
     id: number;
     title: string;

@@ -592,6 +592,24 @@
           ],
           "default": null,
           "title": "Deezyid"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "enum": [
+                "decompress",
+                "letgo",
+                "friends",
+                "meet"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
         }
       },
       "title": "DeezyUpdate",
@@ -921,6 +939,24 @@
           "default": false,
           "title": "Onboarded",
           "type": "boolean"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "enum": [
+                "decompress",
+                "letgo",
+                "friends",
+                "meet"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
         },
         "sensors": {
           "$ref": "#/$defs/SensorState"

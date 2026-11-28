@@ -150,6 +150,11 @@ await phone
   .getByRole("button", { name: "Continuer" })
   .click()
   .catch(() => {});
+// contexte d'arrivée : une intention en un geste
+await phone
+  .getByRole("button", { name: /Me lâcher/ })
+  .click({ timeout: 10000 })
+  .catch(() => {});
 // étape goûts : Deezer au centre (profil public retrouvé par pseudo), import d'une autre app en second
 const tastes = await phone
   .getByRole("heading", { name: /Ta musique dans la soirée/ })

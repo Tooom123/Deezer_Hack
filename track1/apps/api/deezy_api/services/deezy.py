@@ -185,6 +185,8 @@ def attach(party: Party) -> None:
             g.public.deezy.primary = data.primary
         if data.character:
             g.public.deezy.character = data.character
+        if data.intent:
+            g.public.intent = data.intent
         ensure_character(party, g)
         g.public.onboarded = bool(g.public.liked) and g.public.deezy is not None
         persist(g)

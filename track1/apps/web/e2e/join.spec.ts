@@ -57,6 +57,11 @@ test.describe("Rejoindre une soirée", () => {
     await page.goto(`/join/${code}`);
     await page.locator("#name").fill("Inès");
     await page.getByRole("button", { name: "Continuer" }).click();
+    // contexte d'arrivée : une intention, un seul geste
+    await expect(page.getByRole("heading", { name: /Ce soir, tu viens pour/ })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.getByRole("button", { name: /Me lâcher/ }).click();
     await expect(page.getByRole("heading", { name: /Ta musique dans la soirée/ })).toBeVisible({
       timeout: 10_000,
     });

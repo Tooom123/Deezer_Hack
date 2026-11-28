@@ -25,7 +25,7 @@ Cliquer une fois sur la Scène (« Toucher pour lancer le son ») pour déverrou
 
 ### 2. Un vrai téléphone rejoint la piste (1:30 – 2:30)
 - Scanner le QR code affiché sur la Scène (via `make tunnel` ou sur le même réseau local).
-- Onboarding express (prénom, goûts, silhouette Deezy, capteurs) : le Deezy du téléphone apparaît immédiatement sur la Scène 3D et en solo sur la Télécommande.
+- Onboarding express (prénom, intention « ce soir, tu viens pour… », goûts, perso, capteurs) : le Deezy du téléphone apparaît immédiatement sur la Scène 3D et en solo sur la Télécommande.
 - Tester le bouton **Parler au DJ** (ou le champ texte) : par exemple *« dédicace pour Inès »* ou *« calme le son »*.
 
 ### 3. Mode Blindé (2:30 – 4:00)

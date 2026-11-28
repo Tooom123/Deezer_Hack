@@ -6,12 +6,12 @@ import { guestStorage } from "@/lib/guestStorage";
 import { useConnection } from "@/lib/useConnection";
 import { guestSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
-import { StepDeezy, StepName, StepSensors } from "./Onboarding";
+import { StepDeezy, StepIntent, StepName, StepSensors } from "./Onboarding";
 import { RemoteLive } from "./RemoteLive";
 import { StepTastes } from "./StepTastes";
 import { PartyOverSheet } from "@/components/deezer/PartyOverSheet";
 
-type Step = "name" | "tastes" | "deezy" | "sensors" | "live";
+type Step = "name" | "intent" | "tastes" | "deezy" | "sensors" | "live";
 
 export function RemoteScreen({ code }: { code: string }) {
   // Lecture du stockage local après le montage (pas de SSR) : même invité après rechargement.
@@ -106,7 +106,18 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
           initial={guest?.name && guest.name !== "Invité" ? guest.name : initialName}
           onDone={(name) => {
             conn.send("deezy.update", { name });
-            setStep(guest?.onboarded ? "sensors" : "tastes");
+            setStep(guest?.onboarded ? "sensors" : "intent");
+          }}
+        />
+      );
+    case "intent":
+      return (
+        <StepIntent
+          code={code}
+          onBack={() => setStep("name")}
+          onDone={(intent) => {
+            if (intent) conn.send("deezy.update", { intent });
+            setStep("tastes");
           }}
         />
       );
@@ -114,9 +125,9 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
       return (
         <StepTastes
           code={code}
-          step={2}
-          total={4}
-          onBack={() => setStep("name")}
+          step={3}
+          total={5}
+          onBack={() => setStep("intent")}
           onDone={(liked) => {
             // Goûts de l'invité (recherche ou import) ; liste vide : le serveur prend les favoris du compte
             conn.send("taste.submit", {

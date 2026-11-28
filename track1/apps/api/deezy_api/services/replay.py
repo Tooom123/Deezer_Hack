@@ -37,6 +37,8 @@ class ReplayService:
         self.guest_sync_n: dict[str, int] = defaultdict(int)
         self.guest_energy_sum: dict[str, float] = defaultdict(float)
         self.guest_energy_n: dict[str, int] = defaultdict(int)
+        # énergie de chaque invité par titre : (somme, échantillons, pic, instant du pic)
+        self.guest_track: dict[tuple[str, int], list[float]] = {}
         self.peak_u: float = 0.0
         self.peak_ts: int = party.created_at
         self.peak_chorus: float = 0.0
@@ -97,6 +99,40 @@ class ReplayService:
             if not pg.dropped:
                 self.guest_energy_sum[gid] += float(pg.energy)
                 self.guest_energy_n[gid] += 1
+                if cur_track is not None:
+                    e = float(pg.energy)
+                    acc = self.guest_track.setdefault((gid, cur_track.id), [0.0, 0.0, 0.0, 0.0])
+                    acc[0] += e
+                    acc[1] += 1
+                    if e > acc[2]:
+                        acc[2], acc[3] = e, float(ts)
+
+    def guest_context(self, gid: str, limit: int = 3) -> dict[str, Any]:
+        """Ce que la soirée transmet au compte Deezer de l'invité : ses titres et son décollage."""
+        by_id = {st.track.id: st.track for st in self.tracks}
+        rows = [
+            (tid, acc[0] / acc[1], acc[2], int(acc[3]))
+            for (g, tid), acc in self.guest_track.items()
+            if g == gid and acc[1] >= 2 and tid in by_id
+        ]
+        rows.sort(key=lambda r: r[1], reverse=True)
+
+        def info(tid: int) -> dict[str, Any]:
+            t = by_id[tid]
+            return {
+                "trackId": t.id,
+                "title": t.title,
+                "artist": t.artist,
+                "cover": t.cover,
+                "coverProxy": f"/api/cover/{t.id}",
+            }
+
+        top = [{**info(tid), "energy": round(100.0 * avg)} for tid, avg, _p, _ts in rows[:limit]]
+        takeoff = None
+        if rows:
+            tid, _avg, peak, peak_ts = max(rows, key=lambda r: r[2])
+            takeoff = {**info(tid), "energy": round(100.0 * peak), "ts": peak_ts}
+        return {"topTracks": top, "takeoff": takeoff}
 
     def top_genres(self, limit: int = 3) -> list[dict[str, Any]]:
         """Top des genres, pondérés par le temps réellement joué (échantillons de la soirée)."""
@@ -339,6 +375,8 @@ class ReplayService:
                         if self.guest_energy_n.get(g.id)
                         else None
                     ),
+                    "intent": g.public.intent,
+                    **self.guest_context(g.id),
                 }
                 for g in self.party.guests.values()
             ],

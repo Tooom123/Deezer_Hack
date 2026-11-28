@@ -34,6 +34,8 @@ Character = Literal["brume", "rouge", "jaune", "vert", "nuit"]
 CHARACTERS: tuple[str, ...] = ("brume", "rouge", "jaune", "vert", "nuit")
 DanceMove = Literal["bounce", "sway", "armsUp", "spin", "jump", "headbang", "sit"]
 CurvePhase = Literal["echauffement", "montee", "pic", "redescente"]
+# intention déclarée à l'arrivée (contexte de l'invité, un seul geste)
+Intent = Literal["decompress", "letgo", "friends", "meet"]
 
 
 class ArtistRef(Msg):
@@ -98,6 +100,7 @@ class GuestPublic(Msg):
     hated: ArtistRef | None = None
     connected: bool = True
     onboarded: bool = False
+    intent: Intent | None = None
     sensors: SensorState = Field(default_factory=SensorState)
     joined_at: int = 0
 
@@ -294,6 +297,7 @@ class DeezyUpdate(Msg):
     character: Character | None = None
     primary: str | None = None
     deezy_id: str | None = None
+    intent: Intent | None = None
 
 
 class GameBuzz(Msg):

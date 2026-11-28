@@ -195,6 +195,7 @@ export interface DeezyUpdate {
   character?: ("brume" | "rouge" | "jaune" | "vert" | "nuit") | null;
   primary?: string | null;
   deezyId?: string | null;
+  intent?: ("decompress" | "letgo" | "friends" | "meet") | null;
 }
 /**
  * This interface was referenced by `ProtocolRoot`'s JSON-Schema
@@ -343,6 +344,7 @@ export interface GuestPublic {
   hated?: ArtistRef | null;
   connected?: boolean;
   onboarded?: boolean;
+  intent?: ("decompress" | "letgo" | "friends" | "meet") | null;
   sensors?: SensorState;
   joinedAt?: number;
 }
