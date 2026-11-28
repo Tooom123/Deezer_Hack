@@ -78,6 +78,32 @@
   .safe-bottom {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.6 .6 .6 0 -.4 .6 .6 .6 0 -.4 .6 .6 .6 0 -.4 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 150px 150px;
+  }
+  .orb-spin {
+    animation: orb-rotate var(--orb-t) linear infinite var(--orb-state, running);
+  }
+  .orb-shade {
+    box-shadow:
+      0 calc(var(--orb-d) * 0.055) calc(var(--orb-d) * 0.11) 0 var(--orb-highlight) inset,
+      0 calc(var(--orb-d) * 0.11) calc(var(--orb-d) * 0.165) 0 var(--orb-halo) inset,
+      0 calc(var(--orb-d) * 0.33) calc(var(--orb-d) * 0.33) 0 var(--orb-core) inset;
+  }
+  .orb-shade-alt {
+    box-shadow:
+      0 calc(var(--orb-d) * 0.055) calc(var(--orb-d) * 0.11) 0 var(--orb-highlight) inset,
+      0 calc(var(--orb-d) * 0.11) calc(var(--orb-d) * 0.055) 0 var(--orb-halo-alt) inset,
+      0 calc(var(--orb-d) * 0.22) calc(var(--orb-d) * 0.33) 0 var(--orb-core-alt) inset;
+    animation: orb-alt var(--orb-t) linear infinite var(--orb-state, running);
+  }
+  .orb-letter {
+    display: inline-block;
+    opacity: var(--orb-rest);
+    animation: orb-letter var(--orb-t) infinite var(--orb-state, running);
+    animation-delay: calc(var(--orb-i) * var(--orb-stagger));
+  }
 }
 
 @keyframes rise-in {
@@ -111,6 +137,59 @@
   }
 }
 
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdrop-drift {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(14deg) translate(4%, 3%);
+  }
+}
+
+@keyframes orb-rotate {
+  from {
+    transform: rotate(90deg);
+  }
+  to {
+    transform: rotate(450deg);
+  }
+}
+
+@keyframes orb-alt {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes orb-letter {
+  0%,
+  100% {
+    opacity: var(--orb-rest);
+    transform: none;
+  }
+  20% {
+    opacity: 1;
+    transform: scale(var(--orb-pop));
+  }
+  40% {
+    opacity: 0.7;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -119,6 +198,9 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+  .orb-letter {
+    opacity: 1;
   }
 }
 
