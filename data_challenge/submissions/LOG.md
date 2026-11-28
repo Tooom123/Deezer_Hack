@@ -2,3 +2,39 @@
 
 | Date/heure | Modèle | Score local (NDCG@50 / Recall@50) | Score public | Commentaire |
 |---|---|---|---|---|
+| 28/11 12:45 — déposé | `2026-11-28_knn_v0.csv` : playlists voisines (Kelen), meilleur réglage par scénario, repli titre exact puis popularité ; `eda/knn_full.py` | 0,203 / 0,158 → score 0,178 (2 999 playlists) | **0,172** (NDCG 0,209 / Recall 0,147) | Validé par `validate_submission.py`. Sans les 128 contrôles. Prochain créneau : 13 h 45. |
+| 28/11 13:45 — créneau passé | — | — | — | Aucun CSV ne remplit la règle 2 (harnais v2 en construction). Pas de sonde. |
+
+## Référence à battre (règle 1)
+
+Recette du CSV de 12 h 45, rejouée à l'identique par le harnais v2 (`dc.gen_knn ref` → `dc.make_run ref_v0 knn_ref` → `dc.harness score ref_v0`). Réglage par scénario retrouvé en rejouant la grille d'origine (`data/logs/ref_grid_replay.log`, 0,1780 sur les 2 999 playlists, identique au journal) : titre seul → comptage du titre exact ; titre + 1 → K 3 000, α 2, titre 0,07 ; 5 sans titre → K 300, α 1 ; 10 sans titre → K 3 000, α 2 ; titre + 10 → K 3 000, α 2, poids de position 1 ; titre + 25 au hasard → K 1 000, α 2.
+
+Base `val` : train moins les 65 000 playlists de validation (rr_train 30 000, dev 10 000, dev_uniform 10 000, holdout 10 000, lock 5 000). 10 000 playlists par tirage, proportions exactes du test.
+
+| Run `ref_v0` | Score | NDCG@50 | Recall@50 | Titre seul | Titre + 1 | 5 sans titre | 10 sans titre | Titre + 10 | Titre + 25 hasard |
+|---|---|---|---|---|---|---|---|---|---|
+| `dev` (au moins 10 masqués) — **tirage principal** | **0,1678** | 0,2041 | 0,1424 | 0,0993 | 0,1492 | 0,1770 | 0,1672 | 0,1644 | 0,2647 |
+| `dev_uniform` | 0,1749 | 0,1992 | 0,1559 | 0,1040 | 0,1620 | 0,1667 | 0,1764 | 0,1738 | 0,2725 |
+| Public (28/11 12:45) | 0,172 | 0,209 | 0,147 | | | | | | |
+
+Écart public − `dev` filtré : +0,004 (NDCG +0,005, rappel +0,005). La base `val` a 6,5 % de playlists en moins que la base complète, ce qui va dans ce sens.
+
+### Plafond réel du re-ranking sur `dev` (rappel@50 d'un classement parfait des N premiers candidats)
+
+| Générateur | Scénario | @50 (actuel) | @300 | @500 | @1 000 |
+|---|---|---|---|---|---|
+| `knn_ref` | Titre seul | 0,083 | 0,183 | 0,214 | 0,254 |
+| `knn_ref` | Titre + 1 | 0,125 | 0,262 | 0,304 | 0,359 |
+| `knn_ref` | 5 sans titre | 0,150 | 0,310 | 0,357 | 0,412 |
+| `knn_ref` | 10 sans titre | 0,144 | 0,310 | 0,361 | 0,428 |
+| `knn_ref` | Titre + 10 | 0,141 | 0,304 | 0,355 | 0,421 |
+| `knn_ref` | Titre + 25 hasard | 0,222 | 0,419 | 0,472 | 0,530 |
+| `knn_ref` | **Tous** | **0,142** | 0,300 | **0,348** | 0,409 |
+
+## Classement public
+
+- 28/11 13:36 : theodoraTEAM 0,180 (NDCG 0,217 / rappel 0,154) ; 7okkathon 0,172 (0,209 / 0,147) ; Deezcovery 0,172 (0,209 / 0,147) ; baseline 0,036. **Nous ne sommes plus premiers.**
+
+## Ouvertures de `holdout` et `lock`
+
+Voir `HOLDOUT.md` (écrit automatiquement par le harnais à chaque ouverture).

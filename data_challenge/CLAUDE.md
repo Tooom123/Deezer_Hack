@@ -88,7 +88,13 @@ Lancer les entraînements longs (EASE sur beaucoup d'items, embeddings audio) **
 
 ## 6. Inconnues à lever (à cocher et compléter)
 
-- [ ] Format du CSV, métrique de classement (NDCG@50 ou Recall@50), départage des ex-aequo.
-- [ ] Protocole de masquage du test-input (début de playlist ou tirage aléatoire ?), nombre de playlists de test.
-- [ ] Équipe Data Challenge validée par un admin ?
-- [ ] Embeddings audio (43 Go) : utiles ? Les identifiants correspondent-ils au jeu principal ?
+- [x] Format du CSV : en-tête `playlist_id,rank,track_id`, rangs 1 à 50, 50 morceaux distincts, aucun morceau fourni. Classement : **moyenne harmonique de NDCG@50 et Recall@50** (chacun moyenné par playlist), arrondie à 3 décimales ; les ex æquo partagent le rang.
+- [x] Masquage du test : 7 000 playlists, six scénarios (titre seul 10 % ; titre + 1er morceau 10 % ; 5 premiers sans titre 10 % ; 10 premiers sans titre 10 % ; titre + 10 premiers 50 % ; titre + 25 au hasard 10 %). Sauf « 25 au hasard », on voit le début et on prédit la suite. Plus 128 playlists de contrôle (facultatives, non notées).
+- [x] Équipe validée (Deezcovery), première soumission le 28/11 à 12 h 45 : 0,172 en public.
+- [ ] Embeddings audio : téléchargés (5,8 Gio, 1 024 dimensions int8, mêmes `song_id`). Utilité non mesurée, priorité basse.
+- [x] Le tirage local « au moins 10 morceaux masqués » reproduit l'équilibre NDCG/rappel du public (un seul point de mesure, à revérifier à chaque soumission).
+- [ ] Le score final est-il celui de la soumission retenue (épinglée ou meilleure en public) ? Déduit du JavaScript du site, non confirmé.
+- [ ] Usage transductif des morceaux visibles du test : statut non établi par le règlement → on ne s'en sert pas.
+- [ ] Données externes : règlement muet → on n'en utilise pas.
+
+> **Conduite du challenge depuis le 28/11 13 h 30** : `prompts/master.md` (règles de décision, validation en quatre ensembles, architecture en deux étages) prévaut sur les sections 3 et 4 ci-dessus. Code dans `dc/` (harnais : `python -m dc.harness`), journal dans `submissions/LOG.md`.
