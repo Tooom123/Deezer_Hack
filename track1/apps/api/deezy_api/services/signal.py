@@ -39,6 +39,10 @@ ENERGY_FLOOR = 0.6  # m/s² : ligne de base minimale (invité immobile)
 # bruit de capteur et ne doit produire ni synchronie ni calage ; pleine contribution dès GATE_HIGH.
 GATE_LOW = 0.15  # m/s² RMS
 GATE_HIGH = 0.45  # m/s² RMS
+# Plancher de hasard : le maximum de corrélation sur ±250 ms de deux enveloppes indépendantes
+# vaut environ 0,15 (mesuré sur signaux synthétiques) ; on le retranche pour que des invités
+# qui bougent chacun de leur côté restent près de zéro.
+SYNC_CHANCE = 0.15
 
 Arr = NDArray[np.float64]
 
@@ -154,7 +158,19 @@ def plv(
         ph = grid.phase(peak_times_ms) * 2.0 * np.pi
     else:
         return None
-    return float(np.abs(np.mean(np.exp(1j * ph))))
+    return debias_plv(float(np.abs(np.mean(np.exp(1j * ph)))), int(peak_times_ms.size))
+
+
+def debias_plv(value: float, n: int) -> float:
+    """Retire le biais de petit échantillon du PLV (cohérence de phase par paires, Vinck 2010).
+
+    Avec n pics au hasard, le PLV brut vaut en moyenne ~1/√n (0,3 pour 10 pics) au lieu de 0.
+    L'estimateur (n·PLV² − 1)/(n − 1) est sans biais ; on en prend la racine, bornée à [0, 1].
+    """
+    if n < 2:
+        return 0.0
+    ppc = (n * value * value - 1.0) / (n - 1.0)
+    return float(np.sqrt(np.clip(ppc, 0.0, 1.0)))
 
 
 def max_lag_corr(a: Arr, b: Arr, max_lag: int) -> float:
@@ -201,7 +217,7 @@ def group_sync(
     per: dict[str, list[float]] = {i: [] for i in ids}
     pairs: list[float] = []
     for a, b in combinations(ids, 2):
-        r = max(0.0, max_lag_corr(envs[a], envs[b], lag))
+        r = max(0.0, (max_lag_corr(envs[a], envs[b], lag) - SYNC_CHANCE) / (1.0 - SYNC_CHANCE))
         if gates is not None:
             r *= min(gates.get(a, 1.0), gates.get(b, 1.0))
         pairs.append(r)

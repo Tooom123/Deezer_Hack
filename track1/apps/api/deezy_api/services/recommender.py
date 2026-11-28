@@ -71,6 +71,7 @@ class LinUCB:
 
 
 FlairBandit = LinUCB
+FLAIR_SWITCH_MARGIN = 0.02
 
 
 def group_affinity(
@@ -94,6 +95,7 @@ class Recommender:
         self.bandit = LinUCB()
         self._contexts: dict[int, np.ndarray] = {}
         self.dedication_targets: list[dict[str, Any]] = []
+        self._flair_idx: int | None = None
 
     def add_dedication(self, to_name: str, artist_ids: list[int] | None = None) -> None:
         self.dedication_targets.append({"to": to_name, "artist_ids": set(artist_ids or [])})
@@ -220,9 +222,7 @@ class Recommender:
                         "pic": "pic de soirée",
                         "redescente": "redescente",
                     }.get(phase, phase)
-                    best_reason = (
-                        f"{phase_lbl} · {bpm} BPM · Flair {round(pred_mean * 100)}"
-                    )
+                    best_reason = f"{phase_lbl} · {bpm} BPM · Flair {round(pred_mean * 100)}"
 
         if best_track is None:
             return None
@@ -253,10 +253,18 @@ class Recommender:
         theta = self.bandit.weights()
         deltas = theta[1:] - PRIOR_WEIGHTS[1 : self.bandit.dim]
         best_rel = (
-            int(np.argmax(deltas))
-            if float(np.max(deltas)) > 1e-4
-            else int(np.argmax(theta[1:]))
+            int(np.argmax(deltas)) if float(np.max(deltas)) > 1e-4 else int(np.argmax(theta[1:]))
         )
+        # Hystérésis : on garde la phrase affichée tant qu'un autre critère ne la dépasse pas
+        # nettement, sinon l'encart change à chaque titre et devient illisible.
+        cur = self._flair_idx
+        if (
+            cur is not None
+            and best_rel != cur
+            and deltas[best_rel] < deltas[cur] + FLAIR_SWITCH_MARGIN
+        ):
+            best_rel = cur
+        self._flair_idx = best_rel
         key, phrase = FLAIR_FEATURES[best_rel + 1]
         return key, f"Le Flair de Deezy : {phrase}"
 
@@ -285,6 +293,8 @@ def attach(party: Party) -> None:
 
     party.decorate_tick(decorate_tick)
 
+    spoken: dict[str, str | None] = {"feature": None}
+
     async def on_track_ended(evt: dict[str, Any]) -> None:
         tid = evt.get("track_id")
         u_mean = evt.get("u_mean")
@@ -293,9 +303,21 @@ def attach(party: Party) -> None:
         ):
             feature, text = rec.flair_insight()
             party.log("flair", text)
+            changed = feature != spoken["feature"]
+            spoken["feature"] = feature
             await party.bus.publish(
                 "flair.insight",
-                {"text": text, "feature": feature, "updates": rec.bandit.updates},
+                {
+                    "text": text,
+                    "feature": feature,
+                    "updates": rec.bandit.updates,
+                    "changed": changed,
+                },
             )
+            # Le DJ ne le dit que lorsque le Flair change d'avis (pas à chaque titre).
+            dj = party.services.get("dj_voice")
+            if changed and dj is not None and party.mode == "party" and party.lang == "fr":
+                phrase = text.split(" : ", 1)[-1]
+                await dj.say("generic", text=f"Mon flair me dit que {phrase} !", priority=1)
 
     party.bus.subscribe("track.ended", on_track_ended)

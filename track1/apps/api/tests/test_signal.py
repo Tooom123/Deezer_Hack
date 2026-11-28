@@ -403,3 +403,32 @@ def test_gate_keeps_real_dancers_and_mutes_pairs_with_a_still_phone() -> None:
     sync, per = S.group_sync(envs, gates=gates)
     assert sync is not None and sync < both / 2
     assert per["still"] == 0.0
+
+
+def test_debias_plv_removes_small_sample_bias() -> None:
+    """Des pics au hasard donnent un PLV brut d'environ 1/√n : corrigé, il retombe près de 0."""
+    rng = np.random.default_rng(3)
+    raw, fixed = [], []
+    for _ in range(300):
+        ph = rng.uniform(0, 2 * np.pi, 10)
+        v = float(np.abs(np.mean(np.exp(1j * ph))))
+        raw.append(v)
+        fixed.append(S.debias_plv(v, 10))
+    assert np.mean(raw) > 0.25
+    assert np.mean(fixed) < 0.15
+    assert S.debias_plv(1.0, 10) == 1.0
+    assert S.debias_plv(0.9, 12) > 0.85
+
+
+def test_independent_movers_stay_near_zero() -> None:
+    """Chacun son tempo : la synchronie corrigée du hasard reste basse, loin des danseurs calés."""
+    t = times()
+    envs = {}
+    for i, tempo in enumerate((0.77, 1.13, 1.41)):
+        f = S.motion_features(
+            bounce(t, tempo=tempo, phase_shift=0.2 * i, seed=i), False, t[-1], GRID
+        )
+        assert f is not None
+        envs[str(i)] = f.envelope
+    sync, _ = S.group_sync(envs)
+    assert sync is not None and sync < 0.2
