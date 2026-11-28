@@ -114,119 +114,138 @@ export default function Home() {
   }
 
   return (
-    <main className="theme-night relative mx-auto grid min-h-dvh max-w-[1440px] grid-rows-[auto_1fr_auto] px-5 pt-6 sm:px-10 lg:px-16">
-      <header className="flex items-center justify-between">
-        <Signature />
-        <LinkButton href="/deezy" tone="ghost">
-          Mon Deezy
-        </LinkButton>
-      </header>
+    <main className="landing theme-night relative mx-auto grid min-h-dvh max-w-[max(90rem,80vw)] grid-rows-[1fr_auto] pl-[max(var(--gutter),env(safe-area-inset-left))] pr-[max(var(--gutter),env(safe-area-inset-right))] [--gutter:1rem] [--title-fit:calc(43vh_-_14.8rem)] sm:[--gutter:2.5rem] lg:[--gutter:4rem] low:[--title-fit:calc(43vh_-_12.25rem)]">
+      <div className="grid grid-rows-[auto_1fr] pt-[max(1rem,env(safe-area-inset-top))] duo:pt-[clamp(0.75rem,2.6vh,1.5rem)] low:min-h-dvh">
+        <header className="flex items-center justify-between gap-3">
+          <Signature className="min-w-0" />
+          <LinkButton href="/deezy" tone="ghost" className="shrink-0 whitespace-nowrap max-sm:px-4">
+            Mon Deezy
+          </LinkButton>
+        </header>
 
-      <div className="grid items-center gap-10 py-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-        <section className="rise-in">
-          <h1 className="text-[clamp(3.6rem,14vw,9.5rem)] font-extrabold leading-[0.9]">
-            La soirée
-            <br />
-            <span className="text-purple">à l&apos;unisson.</span>
-          </h1>
-          <p className="mt-6 max-w-[34ch] text-lg leading-snug text-muted sm:text-xl">
-            Deezy est le DJ qui écoute la salle : il sent quand vous dansez ensemble et choisit la
-            suite avec les goûts de tous. 100&nbsp;% vrais artistes.
-          </p>
-
-          <form onSubmit={join} className="mt-10 max-w-md" noValidate>
-            <label htmlFor="code" className="text-xl font-bold">
-              Rejoindre une soirée
-            </label>
-            <p id="code-help" className="mt-1 text-sm text-muted">
-              Le code à 4 chiffres s&apos;affiche sur l&apos;écran de la Scène.
+        <div className="grid items-center gap-10 py-7 duo:grid-cols-[1.05fr_1fr] duo:gap-[clamp(1.5rem,4.4vw,4rem)] duo:py-[clamp(0.75rem,3.5vh,2rem)]">
+          <section className="rise-in @container">
+            <h1 className="text-[clamp(3.25rem,17vw,6.5rem)] font-extrabold leading-[0.9] whitespace-nowrap duo:text-[length:clamp(3.25rem,min(26cqw,var(--title-fit)),15rem)]">
+              La soirée
+              <br />
+              <span className="text-purple">à l&apos;unisson.</span>
+            </h1>
+            <p className="mt-5 max-w-[34ch] text-lg leading-snug text-muted sm:text-xl duo:mt-[clamp(0.625rem,2.6vh,1.5rem)] short:hidden">
+              Deezy est le DJ qui écoute la salle : il sent quand vous dansez ensemble et choisit la
+              suite avec les goûts de tous. 100&nbsp;% vrais artistes.
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <div className="relative flex gap-2">
-                {Array.from({ length: CODE_LENGTH }, (_, i) => (
-                  <span
-                    key={i}
-                    aria-hidden
-                    data-testid={`code-box-${i}`}
-                    className={`grid h-14 w-12 place-items-center rounded-field bg-surface font-display text-3xl font-extrabold tabular transition-shadow duration-quick ${
-                      focused && i === Math.min(code.length, CODE_LENGTH - 1)
-                        ? "ring-2 ring-inset ring-accent-text"
-                        : ""
-                    }`}
-                  >
-                    {code[i] ??
-                      (focused && i === code.length ? (
-                        <span className="code-caret h-7 w-0.5 rounded-full bg-accent-text" />
-                      ) : (
-                        ""
-                      ))}
-                  </span>
-                ))}
-                <input
-                  ref={codeInput}
-                  id="code"
-                  name="code"
-                  aria-describedby="code-help code-error"
-                  autoComplete="off"
-                  autoFocus
-                  spellCheck={false}
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  enterKeyHint="go"
-                  value={code}
-                  onFocus={() => setFocused(true)}
-                  onBlur={() => setFocused(false)}
-                  onChange={(e) => onCodeInput(e.target.value)}
-                  className="absolute inset-0 h-full w-full cursor-text rounded-field bg-transparent text-[16px] text-transparent caret-transparent focus-visible:outline-none"
-                />
-              </div>
-              <Button type="submit" size="xl" disabled={busy !== null}>
-                {busy === "join" ? <Spinner label="Recherche de la soirée" /> : "Entrer"}
-              </Button>
-            </div>
-            <p
-              id="code-error"
-              role="alert"
-              className="mt-3 min-h-6 text-sm font-semibold text-orange"
+
+            <form
+              onSubmit={join}
+              className="mt-7 max-w-md duo:mt-[clamp(0.875rem,4.4vh,2.5rem)]"
+              noValidate
             >
-              {error}
-            </p>
-          </form>
+              <label htmlFor="code" className="text-xl font-bold">
+                Rejoindre une soirée
+              </label>
+              <p id="code-help" className="mt-1 text-sm text-muted">
+                Le code à 4 chiffres s&apos;affiche sur l&apos;écran de la Scène.
+              </p>
+              <div className="mt-4 flex items-center gap-3">
+                <div className="relative flex min-w-0 gap-2">
+                  {Array.from({ length: CODE_LENGTH }, (_, i) => (
+                    <span
+                      key={i}
+                      aria-hidden
+                      data-testid={`code-box-${i}`}
+                      className={`grid h-14 w-16 min-w-0 place-items-center rounded-field bg-surface font-display text-3xl font-extrabold tabular transition-shadow duration-quick sm:w-12 ${
+                        focused && i === Math.min(code.length, CODE_LENGTH - 1)
+                          ? "ring-2 ring-inset ring-accent-text"
+                          : ""
+                      }`}
+                    >
+                      {code[i] ??
+                        (focused && i === code.length ? (
+                          <span className="code-caret h-7 w-0.5 rounded-full bg-accent-text" />
+                        ) : (
+                          ""
+                        ))}
+                    </span>
+                  ))}
+                  <input
+                    ref={codeInput}
+                    id="code"
+                    name="code"
+                    aria-describedby="code-help code-error"
+                    autoComplete="off"
+                    autoFocus
+                    spellCheck={false}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    enterKeyHint="go"
+                    value={code}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                    onChange={(e) => onCodeInput(e.target.value)}
+                    className="absolute inset-0 h-full w-full cursor-text rounded-field bg-transparent text-[16px] text-transparent caret-transparent focus-visible:outline-none"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  size="xl"
+                  className="min-w-28 shrink-0"
+                  disabled={busy !== null}
+                >
+                  {busy === "join" ? <Spinner label="Recherche de la soirée" /> : "Entrer"}
+                </Button>
+              </div>
+              <p
+                id="code-error"
+                role="alert"
+                className="mt-3 min-h-6 text-sm font-semibold text-orange"
+              >
+                {error}
+              </p>
+            </form>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button tone="light" size="lg" onClick={create} disabled={busy !== null}>
-              {busy === "create" ? <Spinner label="Création de la soirée" /> : "Ouvrir une Scène"}
-            </Button>
-            <span className="text-sm text-muted">
-              sur la TV ou l&apos;ordinateur qui diffuse la musique
-            </span>
-          </div>
-        </section>
+            <div className="mt-4 flex flex-wrap items-center gap-3 duo:mt-[clamp(0.25rem,2.6vh,1.5rem)] @[26rem]:flex-nowrap">
+              <Button
+                tone="light"
+                size="lg"
+                className="shrink-0"
+                onClick={create}
+                disabled={busy !== null}
+              >
+                {busy === "create" ? <Spinner label="Création de la soirée" /> : "Ouvrir une Scène"}
+              </Button>
+              <span className="text-sm text-muted">
+                sur la TV ou l&apos;ordinateur qui diffuse la musique
+              </span>
+            </div>
+          </section>
 
-        <section aria-label="Démonstration de l'indice Unisson" className="relative">
-          <div className="rounded-beat bg-raised p-6 sm:p-10">
-            <div className="flex items-baseline justify-between">
-              <p className="text-sm font-semibold text-muted">Indice Unisson</p>
-              <p className="tabular text-sm text-muted">{BPM} BPM</p>
+          <section aria-label="Démonstration de l'indice Unisson" className="relative">
+            <div className="@container rounded-beat bg-raised p-6 [--beat-h:clamp(5.5rem,min(50cqw,30vh),12rem)] lg:p-10 duo:[--beat-h:clamp(5.5rem,min(50cqw,30vh),26rem)]">
+              <div className="flex items-baseline justify-between">
+                <p className="text-sm font-semibold text-muted">Indice Unisson</p>
+                <p className="tabular text-sm text-muted">{BPM} BPM</p>
+              </div>
+              <p className="tabular font-display text-[clamp(3.5rem,min(30cqw,20vh),8rem)] duo:text-[length:clamp(3.5rem,min(34cqw,20vh,calc(var(--title-fit)*1.2)),16rem)] font-extrabold leading-none">
+                {index}
+              </p>
+              <BeatRow
+                items={items}
+                phase={phase}
+                maxHeight="var(--beat-h)"
+                width="calc(var(--beat-h) / 5.6)"
+                gap="calc(var(--beat-h) / 19)"
+                className="mt-6"
+                ariaLabel="Huit invités représentés par des ovals qui se calent peu à peu sur le même temps"
+              />
+              <div className="mt-4 flex justify-between text-sm text-muted">
+                <span>
+                  {unison > 0.9 ? "Tout le monde sur le même temps" : "Chacun son rythme…"}
+                </span>
+                <span>8 invités</span>
+              </div>
             </div>
-            <p className="tabular font-display text-[clamp(5rem,16vw,11rem)] font-extrabold leading-none">
-              {index}
-            </p>
-            <BeatRow
-              items={items}
-              phase={phase}
-              maxHeight="clamp(120px, 22vw, 240px)"
-              width="clamp(22px, 4.2vw, 52px)"
-              gap="clamp(6px, 1.2vw, 14px)"
-              className="mt-6"
-              ariaLabel="Huit invités représentés par des ovals qui se calent peu à peu sur le même temps"
-            />
-            <div className="mt-4 flex justify-between text-sm text-muted">
-              <span>{unison > 0.9 ? "Tout le monde sur le même temps" : "Chacun son rythme…"}</span>
-              <span>8 invités</span>
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
       <footer className="safe-bottom flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-sm text-muted">

@@ -1,6 +1,22 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@custom-variant duo {
+  @media (width >= 64rem), (width >= 37.5rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+@custom-variant low {
+  @media (height < 52.5rem) {
+    @slot;
+  }
+}
+@custom-variant short {
+  @media (width >= 37.5rem) and (height < 35rem) {
+    @slot;
+  }
+}
+
 @layer base {
   html {
     background: var(--theme-bg);
@@ -11,6 +27,9 @@
     text-rendering: optimizeLegibility;
     scrollbar-color: var(--theme-line) transparent;
     caret-color: var(--color-accent-text);
+  }
+  html:has(.landing) {
+    font-size: clamp(100%, min(0.9vw, 1.75vh), 200%);
   }
   body {
     min-height: 100dvh;
