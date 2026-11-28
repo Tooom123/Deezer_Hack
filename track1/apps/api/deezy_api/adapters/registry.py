@@ -5,6 +5,27 @@ from __future__ import annotations
 from ..protocol import AdapterInfo
 from ..settings import Settings
 
+_ollama_cache: dict[str, tuple[float, bool]] = {}
+
+
+def ollama_ready(url: str, model: str) -> bool:
+    """Ollama répond et le modèle est installé (vérifié au plus toutes les 30 s)."""
+    import time
+
+    import httpx
+
+    key = f"{url}|{model}"
+    hit = _ollama_cache.get(key)
+    if hit and time.monotonic() - hit[0] < 30:
+        return hit[1]
+    try:
+        tags = httpx.get(f"{url.rstrip('/')}/api/tags", timeout=0.5).json().get("models", [])
+        ok = any(m.get("name") == model or m.get("model") == model for m in tags)
+    except Exception:
+        ok = False
+    _ollama_cache[key] = (time.monotonic(), ok)
+    return ok
+
 
 def describe(s: Settings) -> list[AdapterInfo]:
     def info(name: str, impl: str, mock: bool, ready: bool = True, note: str = "") -> AdapterInfo:
@@ -56,12 +77,17 @@ def describe(s: Settings) -> list[AdapterInfo]:
             ready=s.llm == "rules"
             or bool(
                 {
+                    "ollama": ollama_ready(s.ollama_url, s.ollama_model),
                     "anthropic": True,  # clé .env ou profil `ant auth login`
                     "openai": s.openai_api_key,
                     "mistral": s.mistral_api_key,
                 }.get(s.llm)
             ),
-            note="regex + gabarits" if s.llm == "rules" else s.llm,
+            note="regex + gabarits"
+            if s.llm == "rules"
+            else f"local {s.ollama_model} (gratuit)"
+            if s.llm == "ollama"
+            else s.llm,
         ),
         info("hr", s.hr, s.hr == "sim", note="Web Bluetooth 0x180D" if s.hr == "ble" else "simulé"),
         info(
