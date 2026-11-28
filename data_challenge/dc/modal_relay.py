@@ -18,7 +18,7 @@ vol = modal.Volume.from_name("deezcovery-dc")
 image = modal.Image.debian_slim(python_version="3.12").apt_install("openssh-server", "rsync")
 
 
-@app.function(image=image, volumes={"/vol": vol}, cpu=8, memory=8192, timeout=16 * 3600)
+@app.function(image=image, volumes={"/vol": vol}, cpu=1, memory=2048, timeout=16 * 3600)   # small: Modal budget is capped
 def relay(pubkey: str, hours: float = 14.0):
     import os
     os.makedirs("/run/sshd", exist_ok=True)

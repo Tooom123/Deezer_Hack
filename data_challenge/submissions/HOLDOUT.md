@@ -9,3 +9,4 @@
 - 28/11 21:09 · `holdout` ouvert · `f10` contre `f9` — finaliste fige f10 = m_lgb_v8b seul (LightGBM v8 entraine sur Modal, rr_train 100 000), reference sur titre seul, creneau ouvert depuis 20 h 06
 - 28/11 21:13 · `holdout` ouvert · `f11` contre `f9` — finaliste fige f11 = moyenne des rangs m_lgb_v8 + m_lgb_v8b (Modal, rr_train 100 000), reference sur titre seul ; remplace f10 (non soumis) pour le creneau ouvert depuis 20 h 06
 - 28/11 22:43 · `holdout` ouvert · `f12b` contre `f11t` — finaliste fige f12 = f12b (features v9a : v8 + scoreur neuronal nnp1 + EASE ; arbre GPU, rr_train 100 000), contre f11t = f11 soumis reconstruit dans le meme arbre ; creneau ouvert depuis 22 h 20
+- 28/11 23:15 · `holdout` ouvert · `f13a` contre `f11t` — finaliste fige f13a = m_lgb_v9p x3 + m_lgb_v9a + m_lgb_v8 + m_lgb_v8b (bloc px : P(candidat | visible) et titre conditionnel), contre f11t = f11 soumis reconstruit dans le meme arbre

@@ -48,6 +48,8 @@ def main():
     ap.add_argument("--predict-only", action="store_true")
     ap.add_argument("--max-rank", type=int, default=0, help="train and rank only the rows whose knn_rank is below this (0 = all)")
     ap.add_argument("--train-scen", type=int, nargs="*", default=None, help="train on these scenario ids only (see dc.merge_preds)")
+    ap.add_argument("--oof", type=int, default=0, help="K: only write the K-fold out-of-fold scores of rr_train under data/preds/<name>/")
+    ap.add_argument("--oof-rounds", type=int, default=400)
     a = ap.parse_args()
     global FEATURES
     if a.ver.startswith("v2"):
@@ -69,6 +71,37 @@ def main():
     model_path = MODELS / f"{a.name}.txt"
     cols = [i for i, f in enumerate(FEATURES) if f not in a.drop]
     names = [FEATURES[i] for i in cols]
+
+    if a.oof:
+        # Out-of-fold scores of every rr_train row (for a second-stage model): K models, each trained on the queries of
+        # the other folds with a fixed number of rounds (the full model's best iteration), each scoring its own fold.
+        X, k = load(a.ver, "rr_train")
+        ptr, label = k["ptr"], k["label"]
+        nq = len(ptr) - 1
+        r = np.repeat(np.arange(nq), np.diff(ptr))
+        fold = np.arange(nq) % a.oof
+        haspos = np.bincount(r, weights=label, minlength=nq) > 0
+        params = dict(objective=a.objective, learning_rate=a.lr, num_leaves=a.leaves, min_data_in_leaf=a.min_leaf,
+                      feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10.0, max_bin=255,
+                      num_threads=int(os.environ.get("LGB_THREADS", 12)), verbose=-1, seed=2026)
+        if a.objective == "lambdarank":
+            params.update(lambdarank_truncation_level=a.trunc)
+        oof = np.zeros(len(label), np.float32)
+        for f in range(a.oof):
+            trq = (fold != f) & haspos
+            rows = trq[r]
+            dtr = lgb.Dataset(np.asarray(X[rows]), label[rows], group=np.diff(ptr)[trq], feature_name=names, free_raw_data=True)
+            m = lgb.train(params, dtr, num_boost_round=a.oof_rounds)
+            te = np.flatnonzero(fold[r] == f)
+            oof[te] = np.concatenate([m.predict(np.asarray(X[te[i:i + 2_000_000]]), num_threads=int(os.environ.get("LGB_THREADS", 12)))
+                                      for i in range(0, len(te), 2_000_000)])
+            log(f"[{a.name}] fold {f + 1}/{a.oof}: {int(trq.sum()):,} training queries, {len(te):,} rows scored out of fold")
+            del dtr, m
+        pdir = DATA / "preds" / a.name
+        pdir.mkdir(parents=True, exist_ok=True)
+        np.save(pdir / "rr_train.npy", oof)
+        log(f"[{a.name}] out-of-fold scores of rr_train written ({a.oof} folds, {a.oof_rounds} rounds)")
+        return
 
     if not a.predict_only:
         X, k = load(a.ver, "rr_train")

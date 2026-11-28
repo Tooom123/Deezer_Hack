@@ -24,6 +24,23 @@
 | 17:25 | « titre seul » : 8 variantes (titre normalisé, favoris, longueur, position ; dc/title_var.py) | comptage brut | au mieux +0,001 (n. s.) | | on garde le comptage brut |
 | 15:36 | « titre seul » : comptage / freq^β, β ∈ [−0,3 ; 0,5] (`dc/title_beta.py`) | β = 0 | β = 0 est le meilleur sur `dev` et `dev_uniform` | | on garde le comptage brut |
 
+### Expériences du soir (arbre à 100 000 requêtes, `dev`, mêmes réglages LightGBM `lambdarank` ; machines AWS)
+
+| Heure | Expérience | Contre | Δ `dev` [IC 90 %] | Verdict |
+|---|---|---|---|---|
+| 22:25 | v9 = v8 + scoreur neuronal `nnp1` (score, rang, écart) | v8 | +0,0015 [+0,0010 ; +0,0019] | gain réel |
+| 22:38 | v9a = v9 + EASE λ 3 000 et 300 | v8 | +0,0017 [+0,0013 ; +0,0021] | EASE : +0,0002 seulement |
+| 22:30 | candidats propres d'EASE dans l'union, à taille égale | voisinage seul | −0,0001 à −0,0035 de plafond | aucun candidat nouveau |
+| 22:46 | morceaux visibles inconnus retirés (comme le test) ou gardés (comme `dev`) | | 0,0000 [−0,0002 ; +0,0002] | pas d'écart `dev`/`test` à corriger |
+| 23:00 | score rééchelonné et z-score par requête (v9z) | v9a | +0,0000 [−0,0003 ; +0,0003] | mort |
+| 23:11 | **bloc `px`** : P(candidat \| visible) + titre conditionnel (v9p) | v9a | **+0,0011 [+0,0007 ; +0,0014]** | gain réel → `f13a` |
+| 23:22 | objectif `binary` | v9p `lambdarank` | −0,0018 (`dev_uniform`) | perte |
+| 23:26 | top 300 au lieu de 500 | v9p top 500 | −0,0026 [−0,0030 ; −0,0023] | perte : plus de candidats aide → top 1 000 en test |
+| 23:33 | un modèle par scénario | v9p modèle unique | −0,0009 [−0,0012 ; −0,0005] | perte |
+| 23:44 | bloc `px2` (candidat après le visible, poids longueur et favoris, titre à jetons triés) (v9q) | v9p | −0,0004 [−0,0007 ; −0,0000] | mort |
+| | transformer avec le titre en entrée (`nnp5t`) | `nnp1` | n'apprend pas (perte 10,5) | abandonné |
+| | `nnp2`, `nnp3`, `nnp4` (grand vocabulaire ou plan long à lr 1e-3) | `nnp1` | divergent après 45 000 à 60 000 pas | meilleur état gardé désormais (`nnp6`) |
+
 ## Organisation depuis 14 h 40
 
 - Code poussé sur `origin/data-challenge` (accord donné le 28/11 vers 14 h 35). Quatre sessions Devin en mode Ultra codent les chantiers (transitions, titre, FAISS + préfixes, re-ranker v2) sur des **données synthétiques** (`dc/synth.py`) : aucune donnée Deezer ne quitte le portable (choix de l'équipe). Brief commun : `prompts/devin_brief.md`. Chaque session ouvre une PR vers `data-challenge` ; l'orchestrateur relit, fusionne, lance sur les vraies données et renote.
@@ -41,6 +58,7 @@
 | 28/11 21:14 — **à déposer tout de suite** | `2026-11-28_f11_modal_blend.csv` : run `f11` = moyenne des rangs `m_lgb_v8` (lr 0,05, 255 feuilles, 401 itérations, validation 0,3564) + `m_lgb_v8b`, les deux entraînés sur Modal (`rr_train` 100 000) et prédits en local ; « titre seul » = référence (`scripts/f11_final.sh`). | `dev` : **0,1969** (NDCG 0,2410 / rappel 0,1665) ; contre `f9` (soumis, rejoué) Δ +0,0019 [+0,0016 ; +0,0023] ; `dev_uniform` +0,0020 [+0,0015 ; +0,0024]. **`holdout`** (ouverture n° 9) : 0,2020 contre 0,1998, Δ +0,0022 [+0,0018 ; +0,0025] ✔. `m_lgb_v8` seul : +0,0018 sur `dev`. | | Validé par `validate_submission.py`. Public attendu ≈ 0,201. |
 | 28/11 vers 21:20 — `f11` déposé, **public 0,200** (score rapporté par l'équipe à 22 h 37 ; NDCG et rappel non relevés) ; public − `dev` = +0,003, constant. Créneau de 22 h 15 passé sans dépôt (rien de validé au-dessus de `f11`). | | | | |
 | 28/11 22:45 — **à déposer tout de suite** (créneau ouvert depuis environ 22 h 20) | `2026-11-28_f12_f12b.csv` : run `f12b` = moyenne des rangs `m_lgb_v9a` ×2 + `m_lgb_v8` + `m_lgb_v8b`. `m_lgb_v9a` = LightGBM `lambdarank` sur les features **v9a** = v8 + score, rang et écart du scoreur neuronal `nnp1` (`dc/nn_prefix.py` : transformer « début de playlist → morceaux suivants », entraîné 35 min sur le GPU de Modal, base `val` seule) + EASE λ 3 000 et λ 300 (`dc/ease.py`, 70 000 morceaux, GPU AWS) ; 289 itérations, NDCG@50 de validation 0,3598 contre 0,3547 pour le même réglage sur v8. Tout est produit dans l'arbre à 100 000 requêtes copié sur la machine AWS (`scripts/aws_v9a.sh`, `aws_p1.sh`) ; runs rapatriés et notés ici (`scripts/f12_final.sh`). « Titre seul » = référence. | Référence `f11t` = le `f11` soumis reconstruit dans le même arbre (**sur le test, identique à `f11` : mêmes 50 morceaux et même ordre pour 100 % des playlists** ; sur `dev` il vaut 0,1948 et non 0,1969 car la base `val` de cet arbre a 70 000 playlists de moins). `dev` : **0,1965** contre 0,1948, Δ +0,0017 [+0,0014 ; +0,0019] ; `dev_uniform` +0,0015 [+0,0011 ; +0,0018]. **`holdout`** (ouverture n° 10) : 0,2017 contre 0,2001, Δ +0,0016 [+0,0013 ; +0,0019] ✔. Tous les scénarios ≥ 0 ; « 25 au hasard » +0,004. `m9a` seul : +0,0013. Gain réel mais sous le seuil de 0,003. | | Validé par `validate_submission.py` (7 000 + 128 contrôles). Public attendu ≈ 0,201 à 0,202. |
+| 28/11 23:16 — **à déposer au prochain créneau ; remplace `f12b` s'il n'a pas été déposé** | `2026-11-28_f13a_px.csv` : run `f13a` = moyenne des rangs `m_lgb_v9p` ×3 + `m_lgb_v9a` + `m_lgb_v8` + `m_lgb_v8b`. `m_lgb_v9p` = LightGBM `lambdarank` sur **v9p** = v9a + bloc `px` (`dc/pairx.py`, 9 colonnes) : P(candidat \| morceau visible) max, moyenne et nombre de visibles co-apparaissant au moins 2 fois, sur tous les visibles et sur les 3 derniers ; **titre conditionnel** = parmi les playlists de même titre exact qui partagent au moins un morceau visible, nombre et part qui contiennent le candidat, et leur effectif (part moyenne 0,15 sur les masqués contre 0,05 sur les autres). 504 itérations, validation 0,3633 (v9a : 0,3598 ; v8 : 0,3547). Arbre AWS, `scripts/aws_px.sh`, `aws_f13.sh`, `f13_final.sh`. « Titre seul » = référence. | Contre `f11t` (= `f11` soumis, même arbre) : `dev` **0,1973** contre 0,1948, Δ +0,0024 [+0,0021 ; +0,0028] ; `dev_uniform` +0,0025 [+0,0021 ; +0,0029]. **`holdout`** (ouverture n° 11) : 0,2023 contre 0,2001, Δ +0,0022 [+0,0019 ; +0,0025] ✔. Tous les scénarios ≥ 0 (« 25 au hasard » +0,005 ; titre + 10 +0,0025). Contre `f12b` : `dev` +0,0007 [+0,0005 ; +0,0010]. `m9p` seul contre `m9a` : +0,0011 [+0,0007 ; +0,0014]. | | Validé par `validate_submission.py`. Public attendu ≈ 0,202 à 0,203. |
 
 ## Référence à battre (règle 1)
 

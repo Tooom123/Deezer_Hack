@@ -25,6 +25,16 @@ RAW_NAMES = {}
 if "px" in RAW:
     from dc.pairx import NEW as _PX
     RAW_NAMES["px"] = _PX
+for _b in RAW:
+    if _b.startswith("st"):                                    # second-pass list-context blocks (dc.stack_feats), any name st*
+        from dc.stack_feats import NEW as _ST
+        RAW_NAMES[_b] = [c.replace("st_", _b + "_", 1) for c in _ST]
+if "tk" in RAW:
+    from dc.title_tok import NEW as _TK
+    RAW_NAMES["tk"] = _TK
+if "px2" in RAW:
+    from dc.pairx2 import NEW as _PX2
+    RAW_NAMES["px2"] = _PX2
 FEATURES = F8 + [f"{n}_{c}" for n in NAMES for c in COLS] + [f"{c}_z" for c in ZOF] + [c for b in RAW for c in RAW_NAMES[b]]
 
 
