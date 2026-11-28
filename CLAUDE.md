@@ -2,7 +2,7 @@
 
 > Contexte **commun** aux deux pistes : événement, règles, accès, organisation.
 > Le détail de chaque piste est dans son dossier :
-> - **Piste 1 (expérience audio, Unisson)** → [unisson/CLAUDE.md](unisson/CLAUDE.md)
+> - **Piste 1 (expérience audio, Unisson)** → [track1/CLAUDE.md](track1/CLAUDE.md)
 > - **Piste 2 (Data Challenge, continuation de playlists)** → [data_challenge/CLAUDE.md](data_challenge/CLAUDE.md)
 >
 > Claude Code charge ce fichier partout, et le CLAUDE.md du dossier où tu travailles en plus. **Travaille depuis le dossier de ta piste.**
@@ -71,7 +71,7 @@
 
 ## 2. Accès communs
 
-- Piste 1 (API, SDK, Premium, dataset du portail) : voir [unisson/CLAUDE.md](unisson/CLAUDE.md) § Accès.
+- Piste 1 (API, SDK, Premium, dataset du portail) : voir [track1/CLAUDE.md](track1/CLAUDE.md) § Accès.
 - Piste 2 (plateforme Data Challenge) : voir [data_challenge/CLAUDE.md](data_challenge/CLAUDE.md) § Accès.
 - Le dataset (9,53 Go + 43,38 Go d'embeddings) est commun : **une seule copie pour l'équipe**, dans `data/` (ignoré par git).
 
@@ -91,7 +91,7 @@
 
 ### 3.1 Plannings
 
-- Piste 1 : [unisson/CLAUDE.md](unisson/CLAUDE.md) § Planning Unisson.
+- Piste 1 : [track1/CLAUDE.md](track1/CLAUDE.md) § Planning Unisson.
 - Piste 2 : [data_challenge/CLAUDE.md](data_challenge/CLAUDE.md) § Plan de soumissions.
 - **Dimanche 11 h – 12 h** : gel du code, **soumission dans `soumissions` avant 12 h** (lien du dépôt, vidéo, slides, et le CSV final côté Data).
 
@@ -107,7 +107,7 @@ Deezer_Hack/
 ├── shared/
 │   ├── deezer_client.py       # wrapper du SDK ou de l'API (search, track, artist/related, top, playlist create)
 │   └── audio_features.py      # BPM, énergie, sections, embeddings (communs aux deux pistes)
-├── unisson/
+├── track1/
 │   ├── CLAUDE.md              # contexte piste 1
 │   ├── server/                # FastAPI + WS : session, clock sync, ingestion capteurs
 │   │   ├── signal/            # filtres, synchronie, indice Unisson
