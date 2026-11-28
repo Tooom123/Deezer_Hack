@@ -249,3 +249,27 @@ def test_reachable_url_falls_back_to_lan(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(Settings, "tunnel_url", lambda self: "https://x.trycloudflare.com")
     assert s.reachable_url() == "https://x.trycloudflare.com"
     assert Settings(public_url="https://deezy.example").reachable_url() == "https://deezy.example"
+
+
+def test_stale_tunnel_file_is_ignored(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    """Tunnel arrêté : data/.tunnel_url reste, mais son nom ne se résout plus → repli réseau local."""
+    import socket
+
+    from deezy_api import settings as st
+
+    (tmp_path / ".tunnel_url").write_text("https://dead-tunnel.trycloudflare.com\n", encoding="utf-8")
+    monkeypatch.setattr(st, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(st, "_resolved", {})
+
+    def no_dns(*_a: Any, **_k: Any) -> Any:
+        raise socket.gaierror("introuvable")
+
+    monkeypatch.setattr(socket, "getaddrinfo", no_dns)
+    monkeypatch.setattr(st.Settings, "lan_url", lambda self: "http://192.168.1.20:8081")
+    s = st.Settings(public_url="")
+    assert s.tunnel_url() is None
+    assert s.reachable_url() == "http://192.168.1.20:8081"
+
+    monkeypatch.setattr(st, "_resolved", {})
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *_a, **_k: [("ok",)])
+    assert s.tunnel_url() == "https://dead-tunnel.trycloudflare.com"

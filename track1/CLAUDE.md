@@ -529,3 +529,11 @@ scripts/edge-proxy.mjs  proxy unique /api,/ws → :8000, reste → :3000
 - Après toute modif de `protocol.py` : `make gen-protocol`. Après toute modif de `tokens.ts` : `pnpm --filter web gen:tokens`.
 - Couleurs : chaque couleur désigne une chose (violet = Unisson, acid = le temps / mouvement, orange = décrochage, teal = voix / DJ). Secondaires ≤ 30 % de surface.
 - Jalons (MASTER_PROMPT §13) : tests verts + lint propre + commit en français par jalon.
+
+### 7.5 Sous Windows (PowerShell, sans pnpm/uv dans le PATH)
+
+- Le port **8080 peut être pris par Oracle (TNSLSNR)** : lancer le proxy unique sur 8081 (`$env:EDGE_PORT='8081'; node scripts/edge-proxy.mjs`) et **démarrer l'API avec le même `EDGE_PORT=8081`** (adresse réseau local du QR). Sur le poste seul, `http://localhost:3000` suffit (Next réécrit `/api`, `ws.ts` vise `:8000`).
+- Tunnel HTTPS (iPhone) : `cloudflared tunnel --no-autoupdate --url http://localhost:8081`, puis écrire l'URL affichée dans `data/.tunnel_url` (le QR la prend en priorité). Un tunnel arrêté laisse ce fichier : l'API l'ignore dès que le nom ne se résout plus (`settings._host_resolves`), le QR repasse sur le réseau local.
+- API : `apps/api> .\.venv\Scripts\python.exe -m uvicorn deezy_api.main:app --host 0.0.0.0 --port 8000` ; tests : `.\.venv\Scripts\python.exe -m pytest -q`.
+- Web : `apps/web> .\node_modules\.bin\next.cmd dev -p 3000 -H 0.0.0.0` ; `tsc.cmd --noEmit`, `eslint.cmd src`, `vitest.cmd run`.
+- E2E : `$env:E2E_BASE_URL='http://localhost:3000'; .\node_modules\.bin\playwright.cmd test` ; parcours Soirée complet : `track1> node .tmp-shaker/flow2.mjs http://localhost:3000`.
