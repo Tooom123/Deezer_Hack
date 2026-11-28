@@ -3,233 +3,24 @@
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { toPng } from "html-to-image";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StoryCard } from "@/components/replay/StoryCard";
-import { GenreBars, Podium } from "@/components/replay/Wrapped";
+import { StoryBackdrop } from "@/components/replay/StoryBackdrop";
 import { tween } from "@/design/tokens";
+import { welcomeHref, hasDeezerAccount } from "@/components/deezer/data";
+import { guestStorage } from "@/lib/guestStorage";
 import { memoriesApi } from "@/lib/memories";
-import { nightDate } from "@/lib/timeAgo";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { useMe, useResource } from "./hooks";
 import { CloseIcon } from "./icons";
-import { CountUp, EASE_OUT, POP } from "./motion";
-import { CoverThumb, DeezyTile, LoadError, StickerGlyph } from "./parts";
+import { buildSlides } from "./NightWrappedSlides";
+import { LoadError } from "./parts";
+import styles from "./nightWrapped.module.css";
 import type { NightDetail } from "./types";
 
 const SLIDE_MS = 5200;
 
-const BACKDROPS = [
-  "radial-gradient(120% 70% at 50% 0%, rgba(162,56,255,0.55) 0%, rgba(15,13,19,0) 70%)",
-  "radial-gradient(110% 70% at 100% 10%, rgba(110,20,189,0.6) 0%, rgba(15,13,19,0) 72%)",
-  "radial-gradient(110% 70% at 0% 100%, rgba(78,1,147,0.7) 0%, rgba(15,13,19,0) 72%)",
-];
 
-interface Slide {
-  key: string;
-  body: ReactNode;
-}
-
-function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-text">{children}</p>
-  );
-}
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n > 1 ? many : one}`;
-}
-
-function buildSlides(night: NightDetail): Slide[] {
-  const replay = night.replay;
-  const slides: Slide[] = [];
-  const top = night.topMoments[0];
-  const photos = night.cards.filter((c) => c.kind === "photo" && c.photoUrl);
-
-  slides.push({
-    key: "intro",
-    body: (
-      <>
-        <Eyebrow>My Deezer Night</Eyebrow>
-        <h1 className="mt-3 text-[64px] font-extrabold leading-[0.88]">
-          Soirée
-          <br />
-          <span className="tabular text-purple">{night.code}</span>
-        </h1>
-        <p className="mt-5 text-lg text-muted">
-          {nightDate(night.startedAt)} · {plural(night.guestCount, "invité", "invités")}
-        </p>
-        <ul className="mt-8 flex flex-wrap gap-x-3 gap-y-4">
-          {night.guests.slice(0, 8).map((g, i) => (
-            <motion.li
-              key={g.guestId ?? g.deezyId ?? i}
-              className="w-14 text-center"
-              initial={{ opacity: 0, scale: 0, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ ...POP, delay: 0.25 + i * 0.07 }}
-            >
-              <DeezyTile person={g} className="h-14 w-14 rounded-[18px]" />
-              <p className="mt-1 truncate text-[11px] font-semibold text-white/80">{g.name}</p>
-            </motion.li>
-          ))}
-        </ul>
-      </>
-    ),
-  });
-
-  if (night.peakUnisson != null && night.trackCount > 0) {
-    slides.push({
-      key: "peak",
-      body: (
-        <>
-          <Eyebrow>Votre pic d&apos;ambiance</Eyebrow>
-          <p className="tabular mt-2 font-display text-[148px] font-extrabold leading-[0.82] text-acid">
-            <CountUp value={night.peakUnisson} />
-            <span className="ml-1 text-3xl font-bold text-white/50">/100</span>
-          </p>
-          {top && (
-            <div className="mt-8 flex items-center gap-4">
-              <CoverThumb covers={[top.coverProxy || top.cover]} size={72} />
-              <p className="min-w-0 text-lg leading-snug">
-                <span className="text-muted">Toute la salle ensemble sur</span>
-                <br />
-                <span className="block truncate font-extrabold">{top.title}</span>
-                <span className="block truncate text-sm text-muted">{top.artist}</span>
-              </p>
-            </div>
-          )}
-        </>
-      ),
-    });
-  }
-
-  if (night.topMoments.length > 1) {
-    slides.push({
-      key: "tracks",
-      body: (
-        <>
-          <Eyebrow>Vos titres phares</Eyebrow>
-          <h2 className="mt-2 text-4xl font-extrabold leading-none">Ils vous ont réunis</h2>
-          <ol className="mt-6 space-y-3">
-            {night.topMoments.slice(0, 5).map((m, i) => (
-              <motion.li
-                key={`${m.trackId ?? m.title}-${i}`}
-                className="flex items-center gap-3"
-                initial={{ opacity: 0, x: -18 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.36, ease: EASE_OUT, delay: 0.15 + i * 0.09 }}
-              >
-                <span className="tabular w-5 font-display text-xl font-extrabold text-white/50">
-                  {i + 1}
-                </span>
-                <CoverThumb covers={[m.coverProxy || m.cover]} size={48} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold leading-tight">{m.title}</span>
-                  <span className="block truncate text-sm text-muted">{m.artist}</span>
-                </span>
-                <span className="tabular rounded-full bg-purple/25 px-2.5 py-1 text-xs font-bold text-white">
-                  {m.peakUnisson}
-                </span>
-              </motion.li>
-            ))}
-          </ol>
-        </>
-      ),
-    });
-  }
-
-  if (replay?.topGenres?.length) {
-    slides.push({
-      key: "genres",
-      body: (
-        <>
-          <Eyebrow>Le son de la soirée</Eyebrow>
-          <h2 className="mt-2 text-4xl font-extrabold leading-none">
-            {replay.topGenres[0]?.label} en tête
-          </h2>
-          <div className="mt-8">
-            <GenreBars genres={replay.topGenres} tone="story" />
-          </div>
-        </>
-      ),
-    });
-  }
-
-  if (replay?.podium?.length) {
-    slides.push({
-      key: "podium",
-      body: (
-        <>
-          <Eyebrow>Les plus impliqués</Eyebrow>
-          <h2 className="mt-2 text-4xl font-extrabold leading-none">Le podium</h2>
-          <p className="mt-2 text-sm text-muted">
-            Synchro avec le groupe et mouvement, à parts égales
-          </p>
-          <div className="mt-10">
-            <Podium podium={replay.podium} tone="story" />
-          </div>
-        </>
-      ),
-    });
-  }
-
-  if (photos.length > 0) {
-    slides.push({
-      key: "photos",
-      body: (
-        <>
-          <Eyebrow>Le Space</Eyebrow>
-          <h2 className="mt-2 text-4xl font-extrabold leading-none">
-            {plural(photos.length, "photo", "photos")} de la soirée
-          </h2>
-          <ul className={`mt-6 grid gap-2 ${photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-            {photos.slice(0, 4).map((c) => (
-              <li
-                key={c.id}
-                className={`overflow-hidden rounded-[24px] bg-surface ${
-                  photos.length === 1 ? "aspect-[4/5]" : "aspect-square"
-                }`}
-              >
-                <img
-                  src={c.photoUrl ?? ""}
-                  alt={c.caption || `Photo de ${c.authorName}`}
-                  className="h-full w-full object-cover"
-                />
-              </li>
-            ))}
-          </ul>
-        </>
-      ),
-    });
-  }
-
-  if (night.reactions.length > 0) {
-    slides.push({
-      key: "reactions",
-      body: (
-        <>
-          <Eyebrow>Vos réactions</Eyebrow>
-          <h2 className="mt-2 text-4xl font-extrabold leading-none">La salle a répondu</h2>
-          <ul className="mt-8 flex flex-wrap items-end gap-x-6 gap-y-5">
-            {night.reactions.slice(0, 5).map((r, i) => (
-              <motion.li
-                key={r.emoji}
-                className="flex flex-col items-center gap-1.5"
-                initial={{ opacity: 0, scale: 0, rotate: -25 }}
-                animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                transition={{ ...POP, delay: 0.2 + i * 0.1 }}
-              >
-                <StickerGlyph value={r.emoji} size={i === 0 ? 96 : i < 3 ? 64 : 44} />
-                <span className="tabular text-sm font-bold text-white/70">× {r.count}</span>
-              </motion.li>
-            ))}
-          </ul>
-        </>
-      ),
-    });
-  }
-
-  return slides;
-}
 
 /** Le Wrapped d'une soirée : des stories à faire défiler, puis la carte à partager. */
 export function NightWrapped({ id }: { id: string }) {
@@ -244,11 +35,17 @@ export function NightWrapped({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [playlistUrl, setPlaylistUrl] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // Invité qui n'a pas encore Deezer : la fin du wrap-up l'invite à garder sa soirée
+  const [keepHref, setKeepHref] = useState<string | null>(null);
+  useEffect(() => {
+    if (data && !hasDeezerAccount())
+      setKeepHref(welcomeHref(data.code, data.id, guestStorage.profile()?.name ?? ""));
+  }, [data]);
 
   const slides = useMemo(() => (data ? buildSlides(data) : []), [data]);
   const hasFinal = Boolean(data?.replay);
   const total = slides.length + (hasFinal ? 1 : 0);
-  const current = Math.min(index, Math.max(0, total - 1));
+  const current = Math.max(0, Math.min(index, total - 1));
   const onFinal = hasFinal && current === total - 1;
 
   useEffect(() => {
@@ -266,6 +63,7 @@ export function NightWrapped({ id }: { id: string }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!total) return;
       if (e.key === "ArrowRight") setIndex((i) => Math.min(total - 1, i + 1));
       else if (e.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
     };
@@ -325,27 +123,25 @@ export function NightWrapped({ id }: { id: string }) {
   };
 
   const slide = slides[current];
+  const scene = onFinal ? "final" : (slide?.key ?? "intro");
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="theme-night relative mx-auto flex h-dvh max-w-md flex-col overflow-hidden bg-bg px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] text-text">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 transition-opacity duration-scene"
-          style={{ background: BACKDROPS[current % BACKDROPS.length] }}
-        />
-
-        {/* Progression : une barre par story */}
-        <div className="relative z-20 flex items-center gap-3">
+      <main
+        data-scene={scene}
+        className={`theme-night relative mx-auto flex h-dvh max-w-md flex-col overflow-hidden bg-bg pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] ${styles.reader}`}
+      >
+        <StoryBackdrop key={scene} scene={scene} />
+        <header className="relative z-20 mx-5 flex items-center gap-3">
           <ol aria-label={`Story ${current + 1} sur ${total}`} className="flex flex-1 gap-1">
             {Array.from({ length: total }, (_, i) => (
-              <li key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20">
+              <li key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-current/20">
                 {i < current || reduced ? (
-                  <span className={`block h-full ${i <= current ? "bg-white" : ""}`} />
+                  <span className={`block h-full ${i <= current ? "bg-current" : ""}`} />
                 ) : i === current ? (
                   <motion.span
                     key={`bar-${current}`}
-                    className="block h-full origin-left bg-white"
+                    className="block h-full origin-left bg-current"
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{ duration: onFinal ? 0.3 : SLIDE_MS / 1000, ease: "linear" }}
@@ -357,36 +153,18 @@ export function NightWrapped({ id }: { id: string }) {
           <Link
             href={`/night/${data.id}`}
             aria-label="Fermer le Wrapped"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 transition-transform duration-quick active:scale-95"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-current/10 transition-transform duration-quick active:scale-95"
           >
             <CloseIcon size={18} />
           </Link>
-        </div>
-
-        {/* Zones d'appui : gauche = précédent, droite = suivant */}
-        {!onFinal && (
-          <>
-            <button
-              type="button"
-              aria-label="Story précédente"
-              onClick={() => setIndex(Math.max(0, current - 1))}
-              className="absolute inset-y-16 left-0 z-10 w-[32%] cursor-default"
-            />
-            <button
-              type="button"
-              aria-label="Story suivante"
-              onClick={() => setIndex(Math.min(total - 1, current + 1))}
-              className="absolute inset-y-16 right-0 z-10 w-[68%] cursor-default"
-            />
-          </>
-        )}
+        </header>
 
         <AnimatePresence mode="wait" initial={false}>
           {onFinal && data.replay ? (
             <motion.section
               key="final"
               aria-label="Carte à partager"
-              className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center"
+              className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto px-5"
               initial={reduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -400,6 +178,14 @@ export function NightWrapped({ id }: { id: string }) {
                 </div>
               </div>
               <div className="mt-5 flex w-full flex-col gap-2">
+                {keepHref && (
+                  <Link
+                    href={keepHref}
+                    className="grid h-13 min-h-[52px] w-full place-items-center rounded-full bg-purple text-base font-bold text-white transition-transform duration-quick active:scale-[0.98]"
+                  >
+                    Garder ma soirée sur Deezer
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => void download()}
@@ -408,7 +194,7 @@ export function NightWrapped({ id }: { id: string }) {
                 >
                   {exporting ? "Export…" : "Télécharger la story"}
                 </button>
-                {playlistUrl ? (
+                {keepHref ? null : playlistUrl ? (
                   <a
                     href={playlistUrl}
                     target="_blank"
@@ -442,22 +228,32 @@ export function NightWrapped({ id }: { id: string }) {
           ) : slide ? (
             <motion.section
               key={slide.key}
-              className="pointer-events-none relative flex min-h-0 flex-1 flex-col justify-center pb-10"
-              initial={reduced ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
+              className={styles.frame}
+              initial={reduced ? false : { opacity: 0, y: 8, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduced ? { opacity: 1 } : { opacity: 0, y: -5, transition: { duration: 0.12 } }}
               transition={tween.enter}
             >
-              {slide.body}
+              <div className={`relative ${styles.composition}`}>
+                {slide.body}
+                <button type="button" aria-label="Story précédente" disabled={current === 0}
+                  onClick={() => setIndex(current - 1)}
+                  className="absolute inset-y-0 left-0 w-[32%] cursor-default" />
+                <button type="button" aria-label="Story suivante" disabled={current === total - 1}
+                  onClick={() => setIndex(current + 1)}
+                  className="absolute inset-y-0 right-0 w-[68%] cursor-default" />
+              </div>
             </motion.section>
           ) : null}
         </AnimatePresence>
 
         {!onFinal && (
-          <p className="relative text-center text-sm font-medium text-muted">
-            <span className="font-display text-base font-extrabold text-text">Deezy</span> — imaginé
-            pour Deezer
-          </p>
+          <footer className={styles.footer}>
+            <span><b className="font-display text-base">Deezy</b> pour Deezer</span>
+            <span className="tabular tracking-widest" aria-hidden="true">
+              {String(current + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+            </span>
+          </footer>
         )}
       </main>
     </MotionConfig>

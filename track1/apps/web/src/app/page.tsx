@@ -82,9 +82,14 @@ export default function Home() {
     <main className="landing theme-night relative mx-auto flex min-h-dvh max-w-6xl flex-col px-[max(1.25rem,env(safe-area-inset-left))] pt-[max(1rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between gap-3">
         <Signature className="min-w-0" />
-        <LinkButton href="/deezy" tone="ghost" className="shrink-0 whitespace-nowrap max-sm:px-4">
-          Mon perso
-        </LinkButton>
+        <div className="flex shrink-0 gap-2">
+          <LinkButton href="/app" tone="light" className="whitespace-nowrap max-sm:px-4">
+            Shaker Live
+          </LinkButton>
+          <LinkButton href="/deezy" tone="ghost" className="whitespace-nowrap max-sm:px-4">
+            Mon perso
+          </LinkButton>
+        </div>
       </header>
 
       <section className="rise-in flex flex-1 flex-col items-center justify-center py-8 text-center">

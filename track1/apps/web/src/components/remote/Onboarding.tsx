@@ -11,7 +11,7 @@ import { guestSensors, useSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
 import { MicButton, RemoteFrame, StepTitle, fieldClass, haptic } from "./ui";
 
-const TOTAL = 3;
+const TOTAL = 4;
 
 /* ------------------------------------------------------------------ prénom */
 export function StepName({
@@ -55,6 +55,7 @@ export function StepName({
         </Button>
       }
     >
+      <ShakerInvite />
       <StepTitle>Comment tu t&apos;appelles ?</StepTitle>
       <p className="mt-3 text-muted">Ton prénom s&apos;affichera sous ton perso, sur la Scène.</p>
       <form
@@ -116,7 +117,7 @@ export function StepDeezy({
   return (
     <RemoteFrame
       code={code}
-      step={2}
+      step={3}
       total={TOTAL}
       onBack={onBack}
       action={
@@ -164,7 +165,7 @@ export function StepSensors({
   return (
     <RemoteFrame
       code={code}
-      step={3}
+      step={4}
       total={TOTAL}
       onBack={onBack}
       action={
@@ -269,5 +270,17 @@ function SensorRow({
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
+  );
+}
+
+/** Bandeau d'invitation : on arrive dans la soirée Shaker Live de l'hôte, sans compte. */
+function ShakerInvite() {
+  const host = usePartyStore((s) => s.party?.hostName);
+  return (
+    <p className="mb-4 inline-flex items-center gap-2 rounded-chip bg-surface px-3 py-1.5 text-sm font-semibold">
+      <span className="font-display font-extrabold">Shaker</span>
+      <span className="rounded-tag bg-acid px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-black">Live</span>
+      <span className="text-muted">{host ? `chez ${host}` : "invitation"} · sans compte</span>
+    </p>
   );
 }

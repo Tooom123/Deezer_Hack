@@ -5,6 +5,7 @@ import { Deezy2D } from "@/components/deezy/Deezy2D";
 import { brand } from "@/design/tokens";
 import type { ReplayData, ReplayGuest } from "./types";
 import { GenreBars, Podium } from "./Wrapped";
+import { StoryBackdrop } from "./StoryBackdrop";
 
 /** Resample une courbe arbitraire en ``count`` barres d'égaliseur (ovals). */
 export function sampleEqualizer(
@@ -116,22 +117,17 @@ export const StoryCard = forwardRef<HTMLDivElement, { data: ReplayData }>(functi
   return (
     <div
       ref={ref}
-      className="relative flex aspect-[9/16] w-full max-w-[360px] flex-col justify-between gap-2 overflow-hidden rounded-[28px] p-5 text-white shadow-2xl"
-      style={{
-        background:
-          "radial-gradient(120% 55% at 50% 0%, rgba(162,56,255,0.55) 0%, rgba(22,17,31,0) 62%), radial-gradient(90% 40% at 100% 100%, rgba(255,143,216,0.22) 0%, rgba(22,17,31,0) 70%), linear-gradient(168deg, #120E1A 0%, #1F1236 48%, #0C0A10 100%)",
-      }}
+      className="theme-night relative isolate flex aspect-[9/16] w-full max-w-[360px] flex-col justify-between gap-2 overflow-hidden rounded-[28px] bg-bg p-5 text-white"
     >
+      <StoryBackdrop scene="final" still />
       {/* En-tête : titre Wrapped + pic d'unisson */}
       <div>
         <div className="flex items-center justify-between text-[10px] font-extrabold tracking-[0.16em] uppercase text-white/75">
           <span>My Deezer Night</span>
-          <span style={{ color: brand.acid }}>#{data.code}</span>
+          <span>{dateLabel}</span>
         </div>
-        <p className="mt-1.5 font-display text-[24px] leading-[0.95] font-black">
-          Ce soir, vous avez
-          <br />
-          <span style={{ color: brand.acid }}>vibré ensemble.</span>
+        <p className="mt-2 font-display text-[40px] leading-none font-extrabold tracking-[-.055em]">
+          Soirée <span className="text-purple-200">{data.code}</span>
         </p>
         <div className="mt-1.5 flex items-end justify-between">
           <p className="text-[11px] font-bold text-white/80">
@@ -145,14 +141,13 @@ export const StoryCard = forwardRef<HTMLDivElement, { data: ReplayData }>(functi
             <span className="text-white/55">/100</span>
           </p>
           <p className="text-right text-[10px] leading-tight text-white/70">
-            {dateLabel && <span className="block font-semibold text-white">{dateLabel}</span>}
             {data.guestCount} invité{data.guestCount > 1 ? "s" : ""}
           </p>
         </div>
       </div>
 
       {/* Top 3 des genres (sinon : l'égaliseur de la soirée) */}
-      <div className="rounded-2xl border border-white/10 bg-black/35 px-3 py-2.5">
+      <div className="border-t border-white/25 pt-2">
         <p className="mb-1.5 text-[9px] font-extrabold tracking-[0.15em] uppercase text-white/60">
           {genres.length ? "Le son de la soirée" : "L'égaliseur de la soirée"}
         </p>
@@ -177,7 +172,7 @@ export const StoryCard = forwardRef<HTMLDivElement, { data: ReplayData }>(functi
       </div>
 
       {/* Podium des plus impliqués (sinon : la troupe des Deezy) */}
-      <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-2 pt-2.5">
+      <div className="border-t border-white/25 pt-2">
         <p className="mb-1 px-1 text-[9px] font-extrabold tracking-[0.15em] uppercase text-white/60">
           {podium.length ? "Les plus impliqués" : "La troupe de la soirée"}
         </p>
@@ -203,7 +198,7 @@ export const StoryCard = forwardRef<HTMLDivElement, { data: ReplayData }>(functi
 
       {/* Top 3 des titres */}
       {data.topMoments.length > 0 && (
-        <div className="space-y-1 rounded-2xl border border-white/10 bg-white/[0.06] px-2.5 py-2">
+        <div className="space-y-1 border-t border-white/25 pt-2">
           <p className="text-[9px] font-extrabold tracking-[0.15em] uppercase text-white/60">
             Vos titres ensemble
           </p>

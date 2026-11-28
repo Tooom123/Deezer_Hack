@@ -8,8 +8,10 @@ import { guestSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
 import { StepDeezy, StepName, StepSensors } from "./Onboarding";
 import { RemoteLive } from "./RemoteLive";
+import { StepTastes } from "./StepTastes";
+import { PartyOverSheet } from "@/components/deezer/PartyOverSheet";
 
-type Step = "name" | "deezy" | "sensors" | "live";
+type Step = "name" | "tastes" | "deezy" | "sensors" | "live";
 
 export function RemoteScreen({ code }: { code: string }) {
   // Lecture du stockage local après le montage (pas de SSR) : même invité après rechargement.
@@ -48,6 +50,7 @@ export function RemoteScreen({ code }: { code: string }) {
     <ConnectionGate code={code}>
       <LiveBadge />
       <RemoteFlow code={code} initialName={boot?.name ?? ""} />
+      <PartyOverSheet code={code} name={boot?.name ?? ""} />
     </ConnectionGate>
   );
 }
@@ -66,7 +69,7 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
   const initial = useMemo<Step>(() => {
     if (!guest) return "name";
     if (guest.onboarded && guest.deezy) return "live";
-    if (guest.onboarded || guest.liked?.length) return "deezy";
+    if (guest.onboarded || guest.liked?.length) return guest.deezy?.character ? "sensors" : "deezy";
     return "name";
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest?.id]);
@@ -103,8 +106,23 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
           initial={guest?.name && guest.name !== "Invité" ? guest.name : initialName}
           onDone={(name) => {
             conn.send("deezy.update", { name });
-            // Plus de choix d'artistes : le serveur prend les favoris du compte Deezer
-            if (!guest?.onboarded) conn.send("taste.submit", { liked: [], hated: null });
+            setStep(guest?.onboarded ? "sensors" : "tastes");
+          }}
+        />
+      );
+    case "tastes":
+      return (
+        <StepTastes
+          code={code}
+          step={2}
+          total={4}
+          onBack={() => setStep("name")}
+          onDone={(liked) => {
+            // Goûts de l'invité (recherche ou import) ; liste vide : le serveur prend les favoris du compte
+            conn.send("taste.submit", {
+              liked: liked.map((a) => ({ id: a.id, name: a.name, picture: a.picture })),
+              hated: null,
+            });
             setStep("deezy");
           }}
         />
@@ -114,7 +132,7 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
         <StepDeezy
           code={code}
           guest={guest}
-          onBack={() => setStep(onboarded ? "live" : "name")}
+          onBack={() => setStep(onboarded ? "live" : "tastes")}
           onDone={(character) => {
             conn.send("deezy.update", { character });
             setStep("sensors");

@@ -46,7 +46,7 @@ test.describe("Rejoindre une soirée", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("onboarding : plus d'étape goûts, du prénom direct au choix du perso", async ({
+  test("onboarding : prénom, goûts (recherche d'artistes), perso GLB, puis capteurs", async ({
     page,
     request,
   }) => {
@@ -57,16 +57,26 @@ test.describe("Rejoindre une soirée", () => {
     await page.goto(`/join/${code}`);
     await page.locator("#name").fill("Inès");
     await page.getByRole("button", { name: "Continuer" }).click();
-    await expect(page.getByRole("heading", { name: /Choisis ton perso/ })).toBeVisible({
+    await expect(page.getByRole("heading", { name: /Qu'est-ce que tu aimes/ })).toBeVisible({
       timeout: 10_000,
     });
+    // import depuis une autre app : présent en bas de l'écran
+    await expect(page.getByRole("button", { name: "Spotify" })).toBeVisible();
+    await page.locator("#taste-q").fill("Angèle");
+    await page.getByRole("button", { name: /^Angèle/ }).first().click();
+    await page.getByRole("button", { name: /C'est bon \(1\)/ }).click();
     // les personnages GLB (planches animées), plus les anciennes silhouettes SVG
+    await expect(page.getByRole("heading", { name: /Choisis ton perso/ })).toBeVisible();
     await expect(page.getByRole("radio", { name: /Brume/ })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Rouge/ })).toBeVisible();
     await expect(page.getByText("Silhouette")).toHaveCount(0);
-    await expect(page.getByText(/artiste à bannir/i)).toHaveCount(0);
-    await expect(page.getByText(/3 artistes que tu adores/)).toHaveCount(0);
-    // le serveur a bien enregistré l'invité comme accueilli (goûts du compte Deezer / suggestions)
+    await page.getByRole("radio", { name: /Rouge/ }).click();
+    await page.getByRole("button", { name: /Je danse avec Rouge/ }).click();
+    await expect(
+      page
+        .getByRole("button", { name: /Continuer sans capteur|Autoriser le mouvement|Je rejoins/ })
+        .first(),
+    ).toBeVisible();
+    // le serveur a bien enregistré l'invité et ses goûts
     const party = (await (await request.get(`/api/parties/${code}`)).json()) as { guests: number };
     expect(party.guests).toBeGreaterThanOrEqual(1);
   });
