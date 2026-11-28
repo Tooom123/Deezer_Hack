@@ -4,6 +4,12 @@
 |---|---|---|---|---|
 | 28/11 12:45 — déposé | `2026-11-28_knn_v0.csv` : playlists voisines (Kelen), meilleur réglage par scénario, repli titre exact puis popularité ; `eda/knn_full.py` | 0,203 / 0,158 → score 0,178 (2 999 playlists) | **0,172** (NDCG 0,209 / Recall 0,147) | Validé par `validate_submission.py`. Sans les 128 contrôles. Prochain créneau : 13 h 45. |
 | 28/11 13:45 — créneau passé | — | — | — | Aucun CSV ne remplit la règle 2 (harnais v2 en construction). Pas de sonde. |
+| 28/11 14:45 — créneau passé | — | — | — | Re-ranker v1 en entraînement, pas encore comparé sur `dev`. Pas de sonde. |
+
+## Organisation depuis 14 h 40
+
+- Code poussé sur `origin/data-challenge` (accord donné le 28/11 vers 14 h 35). Quatre sessions Devin en mode Ultra codent les chantiers (transitions, titre, FAISS + préfixes, re-ranker v2) sur des **données synthétiques** (`dc/synth.py`) : aucune donnée Deezer ne quitte le portable (choix de l'équipe). Brief commun : `prompts/devin_brief.md`. Chaque session ouvre une PR vers `data-challenge` ; l'orchestrateur relit, fusionne, lance sur les vraies données et renote.
+- GPU : aucun disponible. Portable AMD RX 6500M (pas de CUDA) ; la clé AWS `murmell-gpu-compute` n'a ni `ec2:RunInstances` ni `ec2:StartInstances` (vérifié à blanc, toutes régions et types testés) ; VM Devin sans GPU.
 
 ## Référence à battre (règle 1)
 
