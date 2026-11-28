@@ -410,17 +410,26 @@ export function RemoteLive({
             <GeneratingOrb
               size={128}
               speed={pttActive ? 2.2 : 0.5}
-              text={pttActive ? "J'écoute" : "Parler"}
-              showText={hasMic}
-              textSize={1.0625}
-              restOpacity={0.7}
+              restOpacity={0.85}
               haloColor={pttActive ? brand.teal : purple[100]}
               coreColor={brand.purple}
               haloColorAlt={pttActive ? brand.white : brand.teal}
               coreColorAlt={pttActive ? brand.teal : purple[800]}
               playback={hasMic ? "play" : "pause"}
               className="bg-purple-700"
-            />
+            >
+              <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+                <rect x="8" y="2" width="8" height="13" rx="4" />
+                <path
+                  d="M5 11a7 7 0 0 0 14 0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <path d="M12 18v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </GeneratingOrb>
           </button>
         </div>
         <p

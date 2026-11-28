@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export interface GeneratingOrbProps {
   size?: number;
@@ -22,6 +22,7 @@ export interface GeneratingOrbProps {
   textColor?: string;
   playback?: "play" | "pause";
   className?: string;
+  children?: ReactNode;
 }
 
 export function GeneratingOrb({
@@ -44,6 +45,7 @@ export function GeneratingOrb({
   textColor = "#ffffff",
   playback = "play",
   className = "",
+  children,
 }: GeneratingOrbProps) {
   const vars = {
     width: size,
@@ -71,17 +73,26 @@ export function GeneratingOrb({
         <span className="orb-shade absolute inset-0 rounded-full" />
         <span className="orb-shade-alt absolute inset-0 rounded-full" />
       </span>
-      {showText && (
+      {children ? (
         <span
-          className="relative whitespace-nowrap font-semibold leading-none"
-          style={{ color: textColor, fontSize: `${textSize}rem`, letterSpacing: `${tracking}em` }}
+          className="orb-letter relative grid place-items-center"
+          style={{ color: textColor, "--orb-i": 0 } as CSSProperties}
         >
-          {Array.from(text).map((ch, i) => (
-            <span key={i} className="orb-letter" style={{ "--orb-i": i } as CSSProperties}>
-              {ch === " " ? "\u00a0" : ch}
-            </span>
-          ))}
+          {children}
         </span>
+      ) : (
+        showText && (
+          <span
+            className="relative whitespace-nowrap font-semibold leading-none"
+            style={{ color: textColor, fontSize: `${textSize}rem`, letterSpacing: `${tracking}em` }}
+          >
+            {Array.from(text).map((ch, i) => (
+              <span key={i} className="orb-letter" style={{ "--orb-i": i } as CSSProperties}>
+                {ch === " " ? "\u00a0" : ch}
+              </span>
+            ))}
+          </span>
+        )
       )}
     </span>
   );
