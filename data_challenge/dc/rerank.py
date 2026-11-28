@@ -43,6 +43,8 @@ def main():
     global FEATURES
     if a.ver.startswith("v2"):
         from dc.feats2 import FEATURES
+    elif a.ver.startswith("v3"):
+        from dc.feats3 import FEATURES
     MODELS.mkdir(parents=True, exist_ok=True)
     model_path = MODELS / f"{a.name}.txt"
     cols = [i for i, f in enumerate(FEATURES) if f not in a.drop]
