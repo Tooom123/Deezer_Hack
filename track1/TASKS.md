@@ -1,0 +1,80 @@
+# Piste 1 (Deezy) : répartition des tâches à deux
+
+> Contexte complet : [CLAUDE.md](CLAUDE.md). Lancer le projet : `cd track1 && make install && make dev`, puis ouvrir http://localhost:8080.
+> Cochez au fur et à mesure (`- [x]`) et poussez souvent.
+
+## Le principe : une frontière nette entre les deux rôles
+
+| | **A — Voix et musique** (Tom) | **B — Salle et écran** (Talal) |
+|---|---|---|
+| En une phrase | Tout ce que Deezy **dit, entend et joue** | Tout ce que Deezy **mesure et montre** |
+| Branchements externes | SDK Deezer (lecture, playlist), Gradium (TTS, STT), LLM | Téléphones (capteurs, HTTPS, partage de connexion) |
+| Backend (`apps/api/deezy_api/`) | `adapters/gradium.py`, `adapters/llm.py`, `adapters/catalog_*.py`, `services/player.py`, `dj_voice.py`, `intents.py`, `blindtest.py`, `taste.py`, `catalog.py` | `services/sensors.py`, `signal.py`, `unisson_index.py`, `recommender.py` (le Flair), `dropout.py`, `ambiance.py`, `party_curve.py`, `replay.py`, `recorder.py` |
+| Front (`apps/web/src/`) | `lib/audio/`, `lib/voice/` | `lib/sensors/`, `app/join/`, `app/stage/`, `components/stage/`, `components/remote/`, `components/replay/` |
+| Features | F2 (blind test), F3 côté transitions, F4 côté playlist Deezer | F1 (indice + Flair), F3 côté courbe et ambiance, F4 côté carte et courbe, F5 (qui décroche) |
+
+Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très peu de conflits git. A a les accès du portail Deezer (SDK, JFrog), B a les téléphones en main.
+
+**Fichiers partagés, à toucher en se prévenant :**
+- `apps/api/deezy_api/protocol.py` : contrat des messages WebSocket. Après chaque modification : `make gen-protocol`, commit immédiat, et on prévient l'autre.
+- `services/wiring.py`, `party.py`, `.env.example`.
+
+## Les points de contact (où le travail de l'un dépend de l'autre)
+
+1. **Bouton « parler au DJ »** : B fait le bouton sur la page invité et l'envoi de l'audio ; A fait le pipeline (Gradium STT, puis le LLM qui route l'intention, puis l'action). Le format du message audio est fixé dans `protocol.py` **avant 14 h**.
+2. **Choix du titre suivant** : B fournit l'indice et la prédiction du Flair ; A fournit le pool de goûts et les caractéristiques des titres (catalogue, BPM, sections). `recommender.py` appartient à B, et A n'y touche pas.
+3. **Le DJ commente** : B publie les événements (« indice en hausse », « Inès décroche », « le Flair a compris X ») ; A les transforme en répliques Gradium.
+
+## Tâches de A (Tom) : voix et musique
+
+**Avant 13 h : débloquer les accès**
+- [ ] Lire la doc des kits (`unaite.deezer.events/docs`), installer le SDK via JFrog, puis noter les réponses dans `CLAUDE.md` §6 : audio brut ou lecteur seul ? création de playlist ? champs `bpm` et `gain` ? drapeau IA ?
+- [ ] `.env` : `GRADIUM_API_KEY`, passer `TTS=gradium`, et faire dire une première phrase au DJ avec Gradium.
+- [ ] Voice Design : créer la voix du DJ FR (puis PT) et la renseigner dans `GRADIUM_VOICE_ID_FR` et `_PT`.
+
+**13 h – 18 h : le socle voix**
+- [ ] `STT=gradium` : transcription en streaming, avec la fin de tour sémantique.
+- [ ] `adapters/llm.py` : implémenter `AnthropicLLM.complete_json` (routage d'intention en JSON strict, répliques courtes du DJ).
+- [ ] Pipeline du bouton « parler au DJ » : audio, puis STT, puis intention (`blind_test.start`, `skip`, `dedicace`, `ambiance`, `replay`), puis action.
+- [ ] Onboarding vocal des goûts : « 3 artistes que tu adores, 1 que tu ne supportes pas », puis recherche Deezer et pool du groupe (`taste.py`).
+- [ ] Ducking : la musique baisse d'environ -12 dB quand le DJ parle.
+
+**18 h – 2 h : la musique et le blind test**
+- [ ] `PLAYER=sdk` : lecture complète avec le compte Premium (`services/player.py`, `lib/audio/player.ts`).
+- [ ] **20 h, décision sur les transitions** : beatmatch si on a l'audio brut, sinon fondu de volume calé sur les sections.
+- [ ] F2, blind test : un flux STT par téléphone, mots-clés boostés (titre, artiste, leurres), correspondance approximative, le premier qui répond juste gagne, et l'animateur chambre.
+- [ ] F4 : enregistrer la playlist « Notre soirée » sur Deezer.
+- [ ] Bonus si tout tourne : « Hé Deezy » en mode calme.
+
+## Tâches de B (Talal) : salle et écran
+
+**Avant 13 h : les vrais téléphones**
+- [ ] `make tunnel` (ou `make certs`) et partage de connexion : les 3 iPhones rejoignent via le QR en HTTPS.
+- [ ] Page invité : permission DeviceMotion sur iPhone (bouton « Je rejoins la soirée »), **Wake Lock** (`navigator.wakeLock.request("screen")`), reconnexion automatique de la WebSocket.
+- [ ] Vérifier que le mouvement des 3 iPhones arrive bien dans `sensors.py` et que l'indice bouge sur la Scène.
+
+**13 h – 18 h : l'indice et le Flair**
+- [ ] **Retirer le pouls** : `HR=ble` et `lib/sensors/hr.ts` désactivés, poids de l'indice réglés sur mouvement + voix (`0.6 / 0.3 / 0.1`), plus aucune mention du pouls à l'écran.
+- [ ] Calibrer l'indice sur de vrais mouvements : 3 personnes qui dansent ensemble, puis chacune de son côté. L'écart doit sauter aux yeux.
+- [ ] **Le Flair** : renommer le bandit LinUCB de `recommender.py` en « Flair » dans l'interface, et ajouter l'encart sur la Scène (« Le Flair de Deezy : ce soir, les refrains rapides vous font bouger ensemble »). Publier un événement pour que le DJ le dise.
+- [ ] Bouton « parler au DJ » sur la page invité (appui maintenu), qui envoie l'audio au format fixé avec A.
+
+**18 h – 2 h : la soirée et le replay**
+- [ ] F3 : courbe de soirée et ambiance fusionnées (apéro ou piste, hystérésis d'environ 30 s), puis publier l'énergie cible pour le choix du titre.
+- [ ] F5, qui décroche : avatar qui pâlit, puis événement « dédicace à X ».
+- [ ] F4 : replay, avec la courbe de la soirée, les 5 meilleurs moments et la carte story 1080×1920.
+- [ ] Scène côté blind test : buzz, scores, plateau télé (A fournit les événements de jeu).
+- [ ] Enregistrer une **session de démo rejouable** (`data/sessions/demo_*.jsonl`) avec de vrais mouvements.
+
+## Ensemble
+
+- **20 h** : point d'étape, puis feu vert ou rouge sur les transitions. Rien de la feuille de route avant que F1 à F5 tournent.
+- **2 h – 8 h** : sommeil en relève (A dort de 2 h à 5 h, B de 5 h à 8 h, par exemple), corrections.
+- **8 h – 11 h** : 3 répétitions du scénario de démo (`CLAUDE.md` §4.7), vidéo de secours, slides (Tom : pitch et 3 arguments de §2.4 ; Talal : captures et vidéo).
+- **11 h – 12 h** : gel du code, soumission dans `soumissions` avant midi.
+
+## Règles git
+
+- Une branche par personne : `track1/voix` (A) et `track1/salle` (B). Merge vers `main` à chaque tâche qui marche (au moins toutes les 2 h), après `make test`.
+- Avant chaque commit : `git status`, aucun `.env` ni fichier de données.
+- Commits en français, code en anglais (conventions de `CLAUDE.md` §7).

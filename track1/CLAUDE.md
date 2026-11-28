@@ -1,6 +1,7 @@
 # CLAUDE.md — Piste 1 : Deezy (new-gen audio experience)
 
 > Contexte propre à la piste 1. Les règles, le planning et l'organisation communs sont dans [../CLAUDE.md](../CLAUDE.md).
+> **Répartition des tâches (Tom : voix et musique, Talal : salle et écran) : [TASKS.md](TASKS.md).**
 > Ne jamais inventer d'API : SDK Deezer et protocole Gradium à vérifier dans leur doc.
 
 ---
