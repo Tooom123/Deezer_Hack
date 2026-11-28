@@ -6,6 +6,59 @@
 
 ---
 
+## 00. Cap produit (29/11) : Shaker Live — prime sur tout le reste du fichier
+
+> Décision d'équipe après lecture du brief marché Deezer. Toute feature, slide ou réplique qui ne sert pas cette boucle est gelée.
+
+**Phrase du pitch** : *« Shaker prépare la soirée, Shaker Live la joue. »*
+
+**Pain point visé (brief marché)** : en France, Deezer a environ 4 M d'abonnés payants (≈ 30 % des payants Deezer + Spotify) mais **moins d'1 M d'utilisateurs gratuits** (moins de 10 % des gratuits des deux services, environ 10 fois moins que Spotify), et cette audience gratuite baisse en France comme au Brésil. Deux fois moins de gens envisagent de payer pour Deezer, faute de contact via le gratuit. Priorités écrites de Deezer : plus d'inscriptions gratuites, garder les nouveaux gratuits actifs le premier mois, croître par le parrainage des payants. Cible : 18-34 ans, France et Brésil.
+
+**Pourquoi Shaker** : Shaker (groupe de 15 par lien, import de la bibliothèque depuis Spotify, Apple Music, YouTube Music…, mix de 70 titres, compatibilité) est déjà la porte d'entrée de Deezer vers les non-abonnés. Mais il **s'arrête avant la soirée** : playlist figée, rien pendant, rien qui ramène l'invité vers Deezer après.
+
+**La boucle Shaker Live (le seul produit présenté)**
+1. **Avant** : un abonné Deezer lance la soirée à partir de son groupe Shaker. Le mix sert de **point de départ**, pas de liste figée.
+2. **Arrivée** : les invités scannent le QR, donnent leur prénom, c'est tout. **Pas de goûts à la voix, pas de file d'attente, pas de vote.** Les goûts viennent de Shaker (import déjà fait par Deezer) ; sans profil, Deezy apprend de la salle.
+3. **Pendant** : le DJ réordonne le mix en direct selon la salle (unisson + Flair). **La compatibilité que Shaker calcule sur le papier devient mesurée en vrai** et bouge à l'écran. Un temps fort de démo : le blind test.
+4. **Après** : chaque invité repart avec « Notre soirée » et sa story. Pour la retrouver : **Deezer gratuit** (inscription = conversion ; écoute le premier mois = rétention).
+
+**Ce qu'on dit honnêtement au jury**
+- Pas d'API Shaker : Shaker Live est une extension **imaginée pour** Shaker, avec notre propre groupe et notre propre mix.
+- Import Spotify : l'API Spotify en mode développement est limitée à **5 utilisateurs inscrits à l'avance** (depuis février 2026). Démo possible avec nos comptes seulement ; en production, on réutilise l'import de Shaker.
+- Face à Spotify Jam et aux jukebox à votes (Festify, TopSpot, PartyJam, Juke…) : eux donnent un contrôle **explicite** qui crée des conflits (file écrasée, « playlist hogs ») ; Shaker Live lit un signal **implicite**.
+
+**Garder / geler**
+
+| Statut | Élément |
+|---|---|
+| Cœur | QR sans compte, DJ vocal, unisson à l'écran, mix réordonné par le Flair, playlist « Notre soirée » + story, écran de fin invité vers Deezer |
+| Un seul temps de démo | Blind test |
+| Invisible (tourne, on n'en parle pas) | Courbe de soirée, ambiance |
+| Bonus si les vrais iPhones le permettent | Une paire révélée à l'écran (« Inès et Tom bougent ensemble sur… ») |
+| Gelé, hors démo et hors pitch | Souvenirs (profil, fil, amis, Space, stickers, moment photo), qui décroche, portugais, « Hé Deezy », onboarding vocal des goûts |
+| Slide « et ensuite » | Accès gratuit lié à la soirée (Shaker Pass), rapport de synchronie pour les artistes |
+
+**Priorités jusqu'à midi** : voir [TASKS.md](TASKS.md) § Recentrage Shaker Live.
+
+**Parcours implémenté (28/11, 21 h) : onglet « Soirée » dans l'app Deezer reconstituée**
+Structure relevée sur deezer.com avec REA (`rea-agents` 6.10.1, captures CDP du lecteur web, d'Explorer, d'une playlist et de shaker.deezer.com) et sur les captures de l'app mobile. Aucun logo Deezer. L'import des goûts reprend le parcours de l'**import officiel de Deezer (Tune My Music)**.
+
+| Étape | Qui | Route | Ce qui se passe |
+|---|---|---|---|
+| 1 | Hôte (Léa, Premium) | `/app` | App Deezer : Accueil · Explorer · **Soirée** (onglet central) · Favoris · Recherche ; carte « Ce soir, c'est toi le DJ ? » |
+| 2 | Hôte | `/app/party` | **Lancer ma soirée** (nom), rejoindre par code, « Tes soirées » (historique Souvenirs → récaps) |
+| 3 | Hôte | `/app/party/[code]` | Salon : QR + code + lien, **invités et leurs goûts en direct**, « le mix de la salle » (artistes partagés ×N), « Lancer la musique sur la TV » (`/stage/[code]`), unisson, titre en cours, blind test, **Terminer** (`replay.build`) |
+| 4 | Invités | `/join/[code]` | Prénom → **« Qu'est-ce que tu aimes ? »** : barre de recherche d'artistes (catalogue Deezer) + en bas **Importer depuis Spotify / Apple Music** (parcours Tune My Music simulé) → `taste.submit` → capteurs |
+| 5 | Invités | fin | Feuille « C'est fini, Inès ! » → **Voir le wrap-up** (`/night/[id]/wrapped`, stories) ; « Garder ma soirée sur Deezer » |
+| 6 | Invité | fin du wrap-up | Carte story + **Garder ma soirée sur Deezer** (si le téléphone n'a pas Deezer) ; fermer → **récap de la soirée** (`/night/[id]` : titres, Space, moments, photos) |
+| 7 | Invité | `/app/welcome/[code]` | Sa soirée → compte gratuit (maquette) → Favoris avec « Notre soirée » (+ wrap-up et récap) → onglet Soirée : il lance la prochaine (boucle) |
+| 7 bis | Hôte | fin | « C'était une sacrée soirée » : wrap-up, récap, playlist, enregistrer sur son compte Deezer (réel) |
+
+Code : `apps/web/src/app/app/` (pages), `apps/web/src/components/deezer/` (cadre, données, feuille de fin), `components/remote/StepTastes.tsx` (goûts). Branchements : `RemoteScreen.tsx` (étapes prénom → goûts → capteurs, feuille de fin), `Onboarding.tsx` (bandeau Shaker Live), `NightWrapped.tsx` (bouton « Garder ma soirée sur Deezer » pour l'invité). Aucun changement du back (`taste.submit` existait). **Revient sur la décision du 28/11 « plus de choix d'artistes sur le téléphone »** : les goûts de chacun sont de retour, en une étape, avec import.
+Limites assumées : import Spotify / Apple Music simulé (artistes tirés du catalogue Deezer ; en production : Tune My Music) ; compte gratuit en maquette (stockage local). Testé de bout en bout : `.tmp-shaker/flow2.mjs` (hôte + invité, 0 erreur console) et `e2e/join.spec.ts` (4/4). Entre deux répétitions : `/app?reset=1` remet le téléphone en « Léa, Premium ».
+
+---
+
 ## 0. État actuel (28/11, 18 h) : cette section fait foi
 
 > Le reste du fichier garde le raisonnement d'origine ; en cas d'écart, **cette section l'emporte**. Détail technique : [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md), [docs/DEEZER_SDK.md](docs/DEEZER_SDK.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tâches : [TASKS.md](TASKS.md).

@@ -56,6 +56,7 @@ export function StepName({
         </Button>
       }
     >
+      <ShakerInvite />
       <StepTitle>Comment tu t&apos;appelles ?</StepTitle>
       <p className="mt-3 text-muted">Ton prénom s&apos;affichera sous ton Deezy, sur la Scène.</p>
       <form
@@ -333,5 +334,17 @@ function SensorRow({
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
+  );
+}
+
+/** Bandeau d'invitation : on arrive dans la soirée Shaker Live de l'hôte, sans compte. */
+function ShakerInvite() {
+  const host = usePartyStore((s) => s.party?.hostName);
+  return (
+    <p className="mb-4 inline-flex items-center gap-2 rounded-chip bg-surface px-3 py-1.5 text-sm font-semibold">
+      <span className="font-display font-extrabold">Shaker</span>
+      <span className="rounded-tag bg-acid px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-black">Live</span>
+      <span className="text-muted">{host ? `chez ${host}` : "invitation"} · sans compte</span>
+    </p>
   );
 }

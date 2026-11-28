@@ -76,9 +76,11 @@ const STEP = {
 const STEP_COLORS: Record<number, string> = { 1: brand.purple, 2: brand.teal, 3: brand.orange };
 
 /** Podium : 2e à gauche, 1er au centre (plus haut, couronné), 3e à droite. */
-export function Podium({ podium, tone }: { podium: ReplayPodiumGuest[]; tone: Tone }) {
+export function Podium({ podium, tone }: { podium: ReplayPodiumGuest[]; tone: Tone | "stage" }) {
   if (!podium.length) return null;
   const story = tone === "story";
+  const stage = tone === "stage";
+  const dark = story || stage;
   const order = [2, 1, 3]
     .map((r) => podium.find((p) => p.rank === r))
     .filter((p): p is ReplayPodiumGuest => !!p);
@@ -97,7 +99,7 @@ export function Podium({ podium, tone }: { podium: ReplayPodiumGuest[]; tone: To
             key={p.guestId}
             role="listitem"
             aria-label={`${step.label} : ${p.name}, implication ${p.score} sur 100`}
-            className="flex flex-col items-center"
+            className="flex min-w-0 flex-col items-center"
             style={{ width: story ? (big ? 104 : 86) : big ? 150 : 120 }}
           >
             <Deezy2D
@@ -115,7 +117,7 @@ export function Podium({ podium, tone }: { podium: ReplayPodiumGuest[]; tone: To
             />
             <p
               className={`max-w-full truncate font-extrabold ${story ? "text-[11px]" : "mt-1 text-sm"} ${
-                story ? "text-white" : "text-[#121016]"
+                dark ? "text-white" : "text-[#121016]"
               }`}
             >
               {p.name}
@@ -124,18 +126,20 @@ export function Podium({ podium, tone }: { podium: ReplayPodiumGuest[]; tone: To
               className={`flex w-full flex-col items-center justify-start rounded-t-2xl ${story ? "mt-0.5 pt-1" : "mt-1 pt-1.5"}`}
               style={{
                 height: Math.round(stepMax * step.h) + (story ? 26 : 28),
-                background: STEP_COLORS[p.rank],
+                background: stage
+                  ? `linear-gradient(180deg, ${big ? brand.purple : "#523967"}, rgba(30,0,57,.72))`
+                  : STEP_COLORS[p.rank],
               }}
             >
               <span
                 className={`font-display leading-none font-black ${story ? "text-[14px]" : "text-2xl"}`}
-                style={{ color: p.rank === 1 ? "#fff" : "#121016" }}
+                style={{ color: stage || big ? "#fff" : "#121016" }}
               >
                 {step.label}
               </span>
               <span
                 className={`font-mono font-bold tabular-nums ${story ? "text-[10px]" : "text-xs"}`}
-                style={{ color: p.rank === 1 ? "rgba(255,255,255,0.85)" : "rgba(18,16,22,0.75)" }}
+                style={{ color: stage || big ? "rgba(255,255,255,0.85)" : "rgba(18,16,22,0.75)" }}
               >
                 {p.score}/100
               </span>
