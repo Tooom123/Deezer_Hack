@@ -102,7 +102,7 @@ Inspirée de l'écran de lecture d'Apple Music, aux couleurs de Deezy :
 - Grain de pellicule sur tout l'écran (`.grain`, fusion `overlay`), au-dessus du contenu.
 - Surfaces en blanc translucide (8 %) avec un liseré clair : carte du titre, champ, jauges, pastilles. Le flou d'arrière-plan réel est réservé à la réplique du DJ, qui se pose sur le bas de son Deezy sans déplacer le bouton.
 - Carte du titre : pochette, titre, artiste, barre de lecture blanche avec temps écoulé et temps restant.
-- Bouton Parler au DJ : sphère violette (dégradé, reflet, halo). Pendant l'appui, la lueur `voice-glow` (type `mobile`) suit le niveau du micro ; pendant la transcription, elle se rassemble en un faisceau qui balaie le bas de l'écran.
+- Bouton Parler au DJ : un orbe violet (`components/ui/GeneratingOrb.tsx`). Un reflet en tourne le bord en 4 s, du lilas au turquoise de la voix, autour de l'icône du micro qui pulse à chaque tour ; à l'appui, il accélère et vire au turquoise. Pendant l'appui, la lueur `voice-glow` (type `mobile`) suit le niveau du micro ; pendant la transcription, elle se rassemble en un faisceau qui balaie le bas de l'écran.
 - Texte non sélectionnable (un appui long ne surligne plus les textes voisins), sauf dans les champs.
 
 ### Écrans Souvenirs (profil, soirée, fil)
