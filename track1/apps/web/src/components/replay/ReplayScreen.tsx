@@ -23,6 +23,8 @@ export function ReplayScreen({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [selectedMoment, setSelectedMoment] = useState<number | null>(0);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
@@ -108,6 +110,29 @@ export function ReplayScreen({ id }: { id: string }) {
     utt.onerror = () => setSpeaking(false);
     setSpeaking(true);
     synth.speak(utt);
+  };
+
+  const saveToDeezer = async () => {
+    if (!data || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const res = await fetch(`/api/replays/${encodeURIComponent(data.id)}/deezer-playlist`, {
+        method: "POST",
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        id?: string;
+        url?: string;
+        added?: number;
+        detail?: string;
+      };
+      if (!res.ok || !body.url || !body.id) throw new Error(body.detail ?? "Enregistrement impossible");
+      setData({ ...data, deezerPlaylist: { id: body.id, url: body.url, added: body.added ?? 0 } });
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Enregistrement impossible");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const copyPlaylist = async () => {
@@ -604,14 +629,42 @@ export function ReplayScreen({ id }: { id: string }) {
                 {data.playlist.length > 1 ? "s" : ""} ensemble
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void copyPlaylist()}
-              className="rounded-full border border-black/15 px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-black/5"
-            >
-              {copied ? "Copié !" : "Copier la playlist"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {data.deezerPlaylist?.url ? (
+                <a
+                  href={data.deezerPlaylist.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider text-white"
+                  style={{ background: brand.purple }}
+                >
+                  Ouvrir sur Deezer
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void saveToDeezer()}
+                  disabled={saving || data.playlist.length === 0}
+                  className="rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                  style={{ background: brand.purple }}
+                >
+                  {saving ? "Enregistrement…" : "Enregistrer sur Deezer"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void copyPlaylist()}
+                className="rounded-full border border-black/15 px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-black/5"
+              >
+                {copied ? "Copié !" : "Copier la playlist"}
+              </button>
+            </div>
           </div>
+          {saveError && (
+            <p role="alert" className="mt-2 text-sm font-semibold text-[#C2410C]">
+              {saveError}
+            </p>
+          )}
 
           <ul className="mt-4 divide-y divide-black/10">
             {data.playlist.map((t) => (

@@ -204,6 +204,33 @@ async def build_party_replay(code: str) -> dict[str, Any]:
     return res
 
 
+@router.post("/replays/{replay_id}/deezer-playlist")
+async def save_replay_to_deezer(replay_id: str) -> dict[str, Any]:
+    """Enregistre la playlist « Notre soirée » sur le compte Deezer de la Scène (une seule fois)."""
+    from .services.deezer_playlist import PlaylistError, save_party_playlist
+    from .services.replay import save_replay
+
+    data = load_replay(replay_id)
+    if data is None:
+        raise HTTPException(404, "Replay introuvable")
+    existing = data.get("deezerPlaylist")
+    if isinstance(existing, dict) and existing.get("url"):
+        return existing
+    tracks = [int(t["id"]) for t in data.get("playlist", []) if str(t.get("id", "")).isdigit()]
+    code = str(data.get("code") or replay_id.split("-")[0])
+    try:
+        saved = await save_party_playlist(
+            f"Notre soirée Deezy · {code}",
+            "Les titres qui ont fait vibrer la salle, choisis par Deezy, le DJ qui écoute la salle.",
+            tracks,
+        )
+    except PlaylistError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    data["deezerPlaylist"] = saved
+    save_replay(replay_id, data)
+    return saved
+
+
 @router.get("/replays/{replay_id}")
 async def get_replay(replay_id: str) -> dict[str, Any]:
     saved = load_replay(replay_id)
