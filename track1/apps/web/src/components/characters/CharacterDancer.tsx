@@ -6,13 +6,15 @@
  * tête, épaules, coudes, hanches, genoux, chevilles). La pose est recalculée depuis l'horloge
  * de tempo (pas d'accumulation, donc pas de dérive). L'énergie de l'invité règle l'amplitude.
  * La taille est mesurée sur le modèle, pour que tous les persos aient la même.
+ * Sur la Scène, `fx` branche le shader d'intégration (liseré, piste, projecteurs, décrochage).
  */
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Box3, Euler, Mesh, Quaternion, Vector3, type Group, type Object3D } from "three";
 import { clone as cloneWithSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { dancePose, type Joint } from "@/lib/dances";
+import { applyCharacterFx, type CharacterFx } from "./characterFx";
 import { CHARACTERS, type CharacterDef } from "./registry";
 
 /** nom de l'articulation dans les fichiers (espaces devenus « _ » au chargement) */
@@ -43,7 +45,10 @@ export function CharacterDancer({
   getWeight,
   rotationY = 0,
   height = 1.7,
+  fx,
 }: {
+  /** Scène : éclairage du perso par la piste et les projecteurs (uniforms écrits à chaque image) */
+  fx?: CharacterFx;
   def: CharacterDef;
   /** temps musicaux écoulés pour ce danseur (phase de groupe ou décalée) */
   getBeats: () => number;
@@ -56,7 +61,7 @@ export function CharacterDancer({
   const body = useRef<Group>(null);
   // une copie par invité, géométries partagées. SkeletonUtils.clone rebranche les maillages à
   // squelette (pantalon de Nuit) sur les os de la copie.
-  const { model, scale, lift, rig } = useMemo(() => {
+  const { model, scale, lift, rig, disposeFx } = useMemo(() => {
     const m = cloneWithSkeleton(scene);
     m.traverse((o: Object3D) => {
       if (o instanceof Mesh) {
@@ -77,8 +82,10 @@ export function CharacterDancer({
       const node = names.map((n) => byName.get(n)).find(Boolean);
       if (node) joints.push({ joint, node, rest: node.quaternion.clone() });
     }
-    return { model: m, scale: s, lift: -box.min.y * s, rig: { joints } };
-  }, [scene, height]);
+    const disposeFx = fx ? applyCharacterFx(m, fx) : null;
+    return { model: m, scale: s, lift: -box.min.y * s, rig: { joints }, disposeFx };
+  }, [scene, height, fx]);
+  useEffect(() => () => disposeFx?.(), [disposeFx]);
 
   const tmp = useMemo(() => ({ e: new Euler(), q: new Quaternion() }), []);
 
