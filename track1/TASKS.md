@@ -2,6 +2,8 @@
 
 > Contexte complet : [CLAUDE.md](CLAUDE.md). Lancer le projet : `cd track1 && make install && make dev`, puis ouvrir http://localhost:8080.
 > Cochez au fur et à mesure (`- [x]`) et poussez souvent.
+>
+> **Nuit du 28 au 29/11 : plan démo et business en cours → [PLAN_DEMO.md](PLAN_DEMO.md)** (5 lots sur des branches séparées, qui fait quoi, quels fichiers sont pris, suivi à jour).
 
 ## Recentrage Shaker Live (29/11) : prioritaire sur tout le reste
 
