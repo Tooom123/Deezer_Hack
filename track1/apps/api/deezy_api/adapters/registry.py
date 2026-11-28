@@ -49,7 +49,7 @@ def describe(s: Settings) -> list[AdapterInfo]:
             ready=s.llm == "rules"
             or bool(
                 {
-                    "anthropic": s.anthropic_api_key,
+                    "anthropic": True,  # clé .env ou profil `ant auth login`
                     "openai": s.openai_api_key,
                     "mistral": s.mistral_api_key,
                 }.get(s.llm)

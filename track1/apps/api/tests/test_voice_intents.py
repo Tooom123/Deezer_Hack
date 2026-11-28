@@ -357,3 +357,18 @@ async def test_dj_queues_non_game_lines_during_blindtest() -> None:
     dj._busy_until = 0
     await dj.on_tick(1_000_000)
     assert len(dj._deferred) == 0
+
+
+@pytest.mark.parametrize(
+    "heard", ["Salut c'est Dizzy", "aqui é o Dizy", "hé disi lance", "Deezie !", "DEEZY"]
+)
+def test_fix_brand(heard: str) -> None:
+    from deezy_api.services.voice_input import fix_brand
+
+    assert "Deezy" in fix_brand(heard)
+    assert fix_brand("des disques et des idées") == "des disques et des idées"
+
+
+def test_wake_word_variants() -> None:
+    parsed = parse_intent("Hé Dizzy, lance un blind test")
+    assert parsed is not None and parsed.name == "blindtest"
