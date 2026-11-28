@@ -34,6 +34,8 @@
 | 28/11 18:02 — **à déposer à l'ouverture** | `2026-11-28_f5a_rerank_v5.csv` : run `f5a` = `lgb_lr_v5` (57 features = v4 [v3 + score/rang du générateur `prefix` de Devin] + `dc/feats5.py` : quasi-doublons, transitions normalisées, cosinus avec les 3 derniers visibles ; 290 itérations) ; « titre seul » = référence. | `dev` : **0,1919** ; contre `f3b` (soumis, rejoué) Δ +0,0038 [+0,0031 ; +0,0045] ; `dev_uniform` +0,0041. **`holdout`** (ouverture n° 4, `f5a` contre `f3b`) : 0,1972 contre 0,1921, Δ +0,0051 [+0,0044 ; +0,0059] ✔. Écarté : `f5b` (v5×2 + v3 + v2h) +0,0025 seulement. | | Validé. Public attendu ≈ 0,195. |
 | 28/11 18:04 — `f5a` déposé, **public 0,195** (NDCG 0,237 / rappel 0,166), 2ᵉ derrière Double track 0,199 ; public − `dev` = +0,003, constant depuis `f1` | | | | |
 | 28/11 19:04 — **à déposer à l'ouverture** | 2026-11-28_f8b_blend_v8.csv : run 8b = moyenne des rangs lgb_lr_v8 ×2 (84 features = v6 + co-occurrences morceau-à-morceau dc/feats8.py) + lgb_lr_v6 + lgb_lr_v5 ; « titre seul » = référence. Remplace 6b (v6 + v5 ; dev 0,1933, holdout ouverture n° 5 : +0,0010), prêt mais jamais soumis. | dev : **0,1944** ; contre 5a (soumis, rejoué) Δ +0,0025 [+0,0021 ; +0,0028] ; dev_uniform +0,0025. **holdout** (ouverture n° 6) : 0,1993 contre 0,1972, Δ +0,0021 [+0,0017 ; +0,0024] ✔. | | Validé. Public attendu ≈ 0,197–0,198. |
+| 28/11 vers 19:04 — `f8b` déposé, **public 0,198** (NDCG 0,241 / rappel 0,168), 3ᵉ ; public − `dev` = +0,004. Ligne écrite à 19 h 45 d'après le classement public (heure exacte du dépôt non notée, WSL a redémarré à 19 h 38). | | | | |
+| 28/11 20:04 — **à déposer à l'ouverture** | `2026-11-28_f9_blend.csv` : run `f9` = moyenne des rangs `lgb_lr_v8` ×2 + `lgb_lr_v8h` ×2 (v8, lr 0,05, 255 feuilles) + `lgb_lr_v7` + `lgb_lr_v6` + `lgb_lr_v5` ; « titre seul » = référence. Commit `9dd7d5e`. | `dev` : **0,1950** ; contre `f8b` (soumis, rejoué) Δ +0,0006 [+0,0004 ; +0,0008] ; `dev_uniform` +0,0006 [+0,0003 ; +0,0008]. **`holdout`** (ouverture n° 7, recalculée à 19 h 44 sans nouveau choix) : 0,1998 contre 0,1993, Δ +0,0005 [+0,0003 ; +0,0007] ✔. Gain réel mais petit (sous le seuil de 0,003 de la règle 3) : soumis au titre de « aucun créneau à vide si un gain validé existe ». | | Validé par `validate_submission.py` (7 000 + 128 contrôles). Public attendu ≈ 0,198 à 0,199. |
 
 ## Référence à battre (règle 1)
 
@@ -63,6 +65,7 @@ Base `val` : train moins les 65 000 playlists de validation (rr_train 30 000, de
 
 ## Classement public
 
+- 28/11 19:43 : 12 0,206 (NDCG 0,248 / rappel 0,175) ; Double track 0,199 ; **Deezcovery 0,198 (3ᵉ)** ; theodoraTEAM 0,196 ; chopin42 0,193 ; ABAPE_RECO 0,192 ; 7okkathon 0,189 ; Kira 0,182. Écart au 1er : 0,008, hors de portée d'un simple mélange de LightGBM → il faut le pipeline Modal (rr_train à 100 000) ou de nouveaux candidats.
 - 28/11 15:02 : **Deezcovery 0,186 (1er)** ; 7okkathon 0,184 ; theodoraTEAM 0,184 ; ABAPE_RECO 0,181 ; Double track 0,176 ; chopin42 0,173. Prochain créneau : 16 h 00.
 - 28/11 13:36 : theodoraTEAM 0,180 (NDCG 0,217 / rappel 0,154) ; 7okkathon 0,172 (0,209 / 0,147) ; Deezcovery 0,172 (0,209 / 0,147) ; baseline 0,036. **Nous ne sommes plus premiers.**
 
