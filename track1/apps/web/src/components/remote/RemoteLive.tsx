@@ -20,7 +20,7 @@ import { dictationAvailable, startDictation, type DictationHandle } from "@/lib/
 import type { TrackInfo } from "@/protocol/messages";
 import { guestSensors, useSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
-import { RemoteFrame, glass, glassChip } from "./ui";
+import { RemoteFrame, glass, glassButton } from "./ui";
 import { BlindtestRemote } from "./BlindtestRemote";
 import { PhotoMoment } from "./PhotoMoment";
 
@@ -250,6 +250,16 @@ export function RemoteLive({
       code={code}
       className="select-none [-webkit-touch-callout:none] [&_input]:select-text"
       backdrop={<Backdrop cover={track?.cover ?? null} />}
+      footer={
+        <PhotoMoment
+          code={code}
+          extra={
+            <button type="button" onClick={onEdit} className={glassButton}>
+              Mon perso
+            </button>
+          }
+        />
+      }
       overlay={
         <div
           aria-hidden
@@ -301,10 +311,18 @@ export function RemoteLive({
           <span className="tabular block font-display text-5xl font-extrabold leading-none">
             {Math.round(u)}
           </span>
+          <button
+            type="button"
+            onClick={onSensors}
+            className="tabular mt-1 block text-xs text-white/60 underline-offset-2 hover:underline"
+          >
+            toi {sensors.motion === "on" ? `${energyPct} %` : "capteur coupé"}
+            {mine?.sync != null ? ` · synchro ${Math.round(mine.sync * 100)} %` : ""}
+          </button>
         </p>
       </div>
 
-      <div className="relative mx-auto mt-2 h-[min(26vh,220px)] w-full">
+      <div className="relative mx-auto mt-1 min-h-0 w-full flex-1">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-8 bottom-0 top-4 rounded-full transition-opacity duration-scene ease-in-out-quart"
@@ -354,7 +372,7 @@ export function RemoteLive({
       {(sensors.motion === "off" || sensors.motion === "denied") && (
         <Button
           tone="acid"
-          className="mt-2 w-full"
+          className="mt-2 w-full shrink-0"
           onClick={() => void guestSensors.enableMotion()}
         >
           {sensors.motion === "denied"
@@ -365,8 +383,8 @@ export function RemoteLive({
 
       {guestId && <BlindtestRemote conn={conn} guestId={guestId} />}
 
-      <div className="mt-5 flex flex-col items-center">
-        <div className="relative grid h-36 w-36 place-items-center">
+      <div className="mt-2 flex shrink-0 flex-col items-center">
+        <div className="relative grid h-28 w-28 place-items-center">
           <span
             aria-hidden
             className={`pointer-events-none absolute inset-0 rounded-full ${glass}`}
@@ -396,7 +414,7 @@ export function RemoteLive({
             aria-pressed={pttActive}
             aria-label="Parler au DJ"
             style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
-            className={`relative grid h-32 w-32 touch-none select-none place-items-center rounded-full transition-[box-shadow,filter,transform] duration-quick ease-out ${
+            className={`relative grid h-24 w-24 touch-none select-none place-items-center rounded-full transition-[box-shadow,filter,transform] duration-quick ease-out ${
               pttActive
                 ? "scale-95 shadow-[0_0_56px_-8px_rgb(150_249_243/0.75)]"
                 : hasMic
@@ -408,7 +426,7 @@ export function RemoteLive({
             }
           >
             <GeneratingOrb
-              size={128}
+              size={96}
               speed={pttActive ? 2.2 : 0.5}
               restOpacity={0.85}
               haloColor={pttActive ? brand.teal : purple[100]}
@@ -418,7 +436,7 @@ export function RemoteLive({
               playback={hasMic ? "play" : "pause"}
               className="bg-purple-700"
             >
-              <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+              <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
                 <rect x="8" y="2" width="8" height="13" rx="4" />
                 <path
                   d="M5 11a7 7 0 0 0 14 0"
@@ -434,7 +452,7 @@ export function RemoteLive({
         </div>
         <p
           role="status"
-          className={`mt-4 flex min-h-5 items-center gap-2 text-center text-sm font-medium ${
+          className={`mt-1 flex min-h-5 items-center gap-2 text-center text-sm font-medium ${
             pttActive || transcribing || cmdFeedback ? "text-teal" : "text-white/60"
           }`}
         >
@@ -442,7 +460,7 @@ export function RemoteLive({
           {pttStatus}
         </p>
         <form
-          className="mt-5 flex w-full items-center gap-2"
+          className="mt-2 flex w-full items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             sendIntent(cmdInput, "text");
@@ -479,35 +497,6 @@ export function RemoteLive({
             </svg>
           </button>
         </form>
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Meter
-          label="Ton énergie"
-          value={`${energyPct}`}
-          unit="%"
-          color="bg-acid"
-          fill={energyPct / 100}
-        />
-        <Meter
-          label="Synchronie"
-          value={mine?.sync != null ? `${Math.round(mine.sync * 100)}` : "—"}
-          unit={mine?.sync != null ? "%" : ""}
-          color="bg-purple"
-          fill={mine?.sync ?? 0}
-        />
-      </div>
-
-      <PhotoMoment code={code} />
-
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={onSensors} className={glassChip}>
-          Capteur : {sensors.motion === "on" ? "mouvement actif" : "mouvement coupé"}
-          {sensors.wakeLock === "on" ? " · écran allumé" : ""}
-        </button>
-        <button type="button" onClick={onEdit} className={glassChip}>
-          Modifier mon Deezy
-        </button>
       </div>
     </RemoteFrame>
   );
@@ -658,41 +647,6 @@ function NowPlayingCard({
           />
         </span>
         <span ref={remaining} className="w-7 text-right" />
-      </div>
-    </div>
-  );
-}
-
-function Meter({
-  label,
-  value,
-  unit,
-  color,
-  fill,
-}: {
-  label: string;
-  value: string;
-  unit: string;
-  color: string;
-  fill: number;
-}) {
-  return (
-    <div className={`flex items-center gap-3 rounded-field p-3 ${glass}`}>
-      <div
-        className="relative h-10 w-6 shrink-0 overflow-hidden rounded-[50%] bg-white/15"
-        aria-hidden
-      >
-        <div
-          className={`absolute inset-x-0 bottom-0 ${color} transition-[height] duration-scene ease-out-quart`}
-          style={{ height: `${Math.round(fill * 100)}%` }}
-        />
-      </div>
-      <div>
-        <p className="text-xs font-medium text-white/60">{label}</p>
-        <p className="tabular font-display text-2xl font-extrabold leading-none">
-          {value}
-          <span className="ml-1 font-text text-sm font-medium text-white/60">{unit}</span>
-        </p>
       </div>
     </div>
   );

@@ -12,6 +12,8 @@ export interface DanceOffset {
   z: number;
   /** rotation (rad) autour de l'axe vertical */
   ry: number;
+  /** balancement (rad) de gauche à droite */
+  rz: number;
 }
 
 export const MOVE_NAMES = ["pas chassé", "avant-arrière", "le carré", "le tour"] as const;
@@ -30,11 +32,11 @@ export function danceOffset(
   together: boolean,
   energy: number,
 ): DanceOffset {
-  const amp = 0.45 + 0.55 * Math.max(0, Math.min(1, energy));
+  const amp = 0.65 + 0.35 * Math.max(0, Math.min(1, energy)); // danse même sans capteur
   const b = together ? beats : beats + (salt % 2) * 2; // en canon de 2 temps quand c'est libre
   const frac = ((b % 1) + 1) % 1;
   // saut : décolle après le temps, retombe sur le temps suivant (parabole)
-  const y = 0.09 * amp * 4 * frac * (1 - frac);
+  const y = 0.17 * amp * 4 * frac * (1 - frac);
   const inBar = ((b % 4) + 4) % 4; // 0..4 dans la mesure
   let x = 0;
   let z = 0;
@@ -75,5 +77,7 @@ export function danceOffset(
       break;
     }
   }
-  return { x, y, z, ry };
+  // balancement de tout le corps sur 2 temps (sauf pendant le tour)
+  const rz = ry === 0 ? 0.09 * amp * Math.sin((Math.PI * b) / 2) : 0;
+  return { x, y, z, ry, rz };
 }

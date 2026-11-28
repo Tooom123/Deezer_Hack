@@ -17,6 +17,7 @@ export function CharacterSprite({
   title,
   dim = false,
   still = false,
+  groove = 1,
 }: {
   def: CharacterDef;
   /** temps écoulés (par défaut : l'horloge de tempo de la soirée, 120 BPM sinon) */
@@ -26,6 +27,8 @@ export function CharacterSprite({
   dim?: boolean;
   /** image fixe (listes, vignettes) */
   still?: boolean;
+  /** amplitude du groove ajouté par-dessus la planche (saut, écrasement, balancement) */
+  groove?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -48,16 +51,28 @@ export function CharacterSprite({
     };
     if (still || reduced) {
       show(0);
+      el.style.transform = "";
       return;
     }
     const loop = () => {
       const b = beatsRef.current ? beatsRef.current() : beatNow().beats;
       show(sheetFrame(b, def));
+      if (groove > 0) {
+        // saut qui retombe pile sur le temps, écrasement à la réception, balancement sur 2 temps
+        const f = ((b % 1) + 1) % 1;
+        const hop = 4 * f * (1 - f);
+        const land = Math.exp(-f * 9);
+        const sway = Math.sin((Math.PI * b) / 2);
+        el.style.transform =
+          `translateY(${(-hop * 7 * groove).toFixed(2)}%) ` +
+          `rotate(${(sway * 5 * groove).toFixed(2)}deg) ` +
+          `scale(${(1 + 0.05 * land * groove).toFixed(3)}, ${(1 - 0.08 * land * groove).toFixed(3)})`;
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [def, still, reduced, rows]);
+  }, [def, still, reduced, rows, groove]);
 
   return (
     <div
@@ -65,7 +80,7 @@ export function CharacterSprite({
       role={title ? "img" : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
-      className={`bg-no-repeat transition-[filter,opacity] duration-scene ${dim ? "opacity-50 grayscale" : ""} ${className}`}
+      className={`origin-bottom bg-no-repeat transition-[filter,opacity] duration-scene ${dim ? "opacity-50 grayscale" : ""} ${className}`}
       style={{
         aspectRatio: `${SHEET.w} / ${SHEET.h}`,
         backgroundImage: `url(${def.sheet})`,

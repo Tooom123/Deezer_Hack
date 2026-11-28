@@ -150,23 +150,33 @@ await phone
   .getByRole("button", { name: "Continuer" })
   .click()
   .catch(() => {});
-// étape goûts (Talal) : on choisit un artiste par la recherche
+// étape goûts : Deezer au centre (profil public retrouvé par pseudo), import d'une autre app en second
 const tastes = await phone
-  .getByRole("heading", { name: /Qu'est-ce que tu aimes/ })
-  .isVisible({ timeout: 8000 })
+  .getByRole("heading", { name: /Ta musique dans la soirée/ })
+  .waitFor({ timeout: 10000 })
+  .then(() => true)
   .catch(() => false);
-check(2, "étape goûts (recherche d'artistes)", tastes);
 await phone
-  .locator("#taste-q")
-  .fill("Angèle")
+  .getByRole("button", { name: /Continuer avec Deezer/ })
+  .click()
   .catch(() => {});
 await phone
-  .getByRole("button", { name: /^Angèle/ })
+  .locator("#deezer-q")
+  .fill("dadbond")
+  .catch(() => {});
+await phone
+  .getByRole("button", { name: /C'est moi/ })
   .first()
-  .click({ timeout: 8000 })
+  .click({ timeout: 10000 })
   .catch(() => {});
+const imported = await phone
+  .getByRole("button", { name: /C'est parti \(\d+ artistes\)/ })
+  .waitFor({ timeout: 20000 })
+  .then(() => true)
+  .catch(() => false);
+check(2, "goûts : profil Deezer retrouvé, favoris importés", tastes && imported, `écran ${tastes} · import ${imported}`);
 await phone
-  .getByRole("button", { name: /C'est bon \(1\)/ })
+  .getByRole("button", { name: /C'est parti/ })
   .click({ timeout: 5000 })
   .catch(() =>
     phone
@@ -200,6 +210,20 @@ await phone.screenshot({ path: `${SHOTS}/final-telephone.png` });
 const party = await (await stage.request.get(`${BASE}/api/parties/${code}`)).json();
 check(2, "invité accueilli côté serveur", party.guests >= 1, `${party.guests} invité(s)`);
 const rougeOnPhone = await phone.locator('[style*="rouge.webp"]').count();
+const phoneScroll = await phone.evaluate(
+  () => document.scrollingElement.scrollHeight - innerHeight,
+);
+check(
+  2,
+  "téléphone : pas de défilement, Space dans la barre du bas",
+  phoneScroll <= 1 && (await phone.getByRole("navigation", { name: "La soirée" }).count()) === 1,
+  `${phoneScroll} px`,
+);
+check(
+  2,
+  "téléphone : code de la soirée non affiché",
+  (await phone.getByText(code, { exact: true }).count()) === 0,
+);
 check(2, "perso attitré sur le téléphone (Rouge choisi)", rougeOnPhone > 0);
 
 // ------------------------------------------------------------ 3. musique

@@ -22,7 +22,7 @@ const GHOST = glassButton;
  * d'une minute), la photo libre, et l'accès au Space de la soirée. La photo se prend sans
  * quitter la page : les capteurs continuent de tourner.
  */
-export function PhotoMoment({ code }: { code: string }) {
+export function PhotoMoment({ code, extra }: { code: string; extra?: React.ReactNode }) {
   const conn = usePartyStore((s) => s.conn);
   const guestId = usePartyStore((s) => s.guestId);
   const nightId = usePartyStore((s) => s.party?.nightId ?? null);
@@ -70,7 +70,7 @@ export function PhotoMoment({ code }: { code: string }) {
           href={`/night/${replayId}`}
           target="_blank"
           rel="noreferrer"
-          className="rise-in mt-4 flex items-center justify-between gap-3 rounded-card bg-purple px-4 py-3 text-white"
+          className="rise-in mb-2 flex items-center justify-between gap-3 rounded-card bg-purple px-4 py-3 text-white"
         >
           <span className="min-w-0">
             <span className="block text-sm font-bold">Le bilan de la soirée est prêt</span>
@@ -84,7 +84,7 @@ export function PhotoMoment({ code }: { code: string }) {
         </a>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <nav aria-label="La soirée" className="grid grid-cols-3 gap-2">
         <FilePick
           capture
           onPick={(file) => pick(file, active ? prompt : null)}
@@ -96,10 +96,11 @@ export function PhotoMoment({ code }: { code: string }) {
         </FilePick>
         {nightId && (
           <a href={`/night/${nightId}`} target="_blank" rel="noreferrer" className={GHOST}>
-            Space de la soirée
+            Space
           </a>
         )}
-      </div>
+        {extra}
+      </nav>
 
       {active && prompt && !shot && (
         <Portal>

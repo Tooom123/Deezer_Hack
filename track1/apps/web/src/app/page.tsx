@@ -76,8 +76,6 @@ export default function Home() {
     }
   }
 
-  const [left, right] = [CHARACTERS[0]!, CHARACTERS[1] ?? CHARACTERS[0]!];
-
   return (
     <main className="landing theme-night relative mx-auto flex min-h-dvh max-w-6xl flex-col px-[max(1.25rem,env(safe-area-inset-left))] pt-[max(1rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between gap-3">
@@ -93,11 +91,6 @@ export default function Home() {
       </header>
 
       <section className="rise-in flex flex-1 flex-col items-center justify-center py-8 text-center">
-        <div aria-hidden className="mb-3 flex items-end gap-1 md:hidden">
-          {CHARACTERS.map((c) => (
-            <CharacterSprite key={c.id} def={c} className="h-32" />
-          ))}
-        </div>
         <p className="font-display text-sm font-bold uppercase tracking-[0.22em] text-accent-text sm:text-base">
           Le DJ qui facilite vos soirées
         </p>
@@ -108,7 +101,6 @@ export default function Home() {
         </h1>
 
         <div className="relative mt-8 flex w-full items-end justify-center gap-[clamp(0.5rem,3vw,3rem)] sm:mt-10">
-          <Dancer def={left} side="left" />
           <form onSubmit={join} className="relative z-10 flex flex-col items-center" noValidate>
             <label htmlFor="code" className="font-display text-xl font-extrabold sm:text-2xl">
               Entre le code de la soirée
@@ -175,10 +167,11 @@ export default function Home() {
               {error}
             </p>
           </form>
-          <Dancer def={right} side="right" />
         </div>
 
-        <ul className="mt-6 grid w-full max-w-4xl gap-3 text-left sm:grid-cols-3">
+        <Troupe />
+
+        <ul className="mt-4 grid w-full max-w-4xl gap-3 text-left sm:grid-cols-3">
           {PROMISES.map((p, i) => (
             <li key={p.title} className="flex gap-3 rounded-card bg-white/[0.05] p-4">
               <span
@@ -213,18 +206,20 @@ export default function Home() {
   );
 }
 
-/** Un perso qui danse à côté du code (caché sur les petits écrans, où le code prend tout). */
-function Dancer({ def, side }: { def: (typeof CHARACTERS)[number]; side: "left" | "right" }) {
+/** Tous les persos, en rang sur une piste lumineuse, qui dansent au tempo (120 BPM ici). */
+function Troupe() {
   return (
-    <div
-      aria-hidden
-      className={`relative hidden h-[clamp(12rem,32vh,22rem)] shrink-0 md:block ${side === "left" ? "-rotate-3" : "rotate-3"}`}
-    >
-      <div
-        className="beat-halo absolute bottom-[4%] left-1/2 aspect-square h-[70%] -translate-x-1/2 rounded-full blur-2xl"
-        style={{ background: `radial-gradient(closest-side, ${def.color}99, transparent)` }}
-      />
-      <CharacterSprite def={def} className="relative h-full" />
+    <div aria-hidden className="relative mt-2 flex w-full max-w-4xl items-end justify-center">
+      <div className="beat-halo absolute bottom-[2%] left-1/2 h-[30%] w-[86%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(162,56,255,0.65),transparent)] blur-md" />
+      {CHARACTERS.map((c, i) => (
+        <div
+          key={c.id}
+          className="relative -mx-[0.4vw] flex flex-col items-center sm:-mx-[1.2vw]"
+          style={{ zIndex: i === Math.floor(CHARACTERS.length / 2) ? 2 : 1 }}
+        >
+          <CharacterSprite def={c} className="h-[clamp(5.5rem,18vw,13rem)]" title={c.name} />
+        </div>
+      ))}
     </div>
   );
 }

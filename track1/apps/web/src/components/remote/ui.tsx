@@ -15,13 +15,13 @@ export const glassChip = `h-9 px-3 text-xs ${glassControl}`;
 export function RemoteFrame({
   step,
   total,
-  code,
   children,
   action,
   onBack,
   backdrop,
   overlay,
   className = "",
+  footer,
 }: {
   step?: number;
   total?: number;
@@ -32,10 +32,12 @@ export function RemoteFrame({
   backdrop?: ReactNode;
   overlay?: ReactNode;
   className?: string;
+  /** barre du bas, toujours visible (Space de la soirée, photo, mon perso) */
+  footer?: ReactNode;
 }) {
   return (
     <main
-      className={`theme-night relative isolate mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] ${className}`}
+      className={`theme-night relative isolate mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden px-4 pt-[max(0.5rem,env(safe-area-inset-top))] ${className}`}
     >
       <div
         aria-hidden
@@ -81,16 +83,12 @@ export function RemoteFrame({
         ) : (
           <span className="font-display text-xl font-extrabold">Deezy</span>
         )}
-        <p className={`tabular ml-auto rounded-full px-3 py-1 text-sm font-semibold ${glass}`}>
-          <span className="font-medium text-white/60">Soirée</span> {code}
-        </p>
       </header>
-      <div className="rise-in flex flex-1 flex-col pb-4 pt-4">{children}</div>
-      {action && (
-        <div className="safe-bottom sticky bottom-0 -mx-4 bg-gradient-to-t from-bg via-bg to-transparent px-4 pt-6">
-          {action}
-        </div>
-      )}
+      <div className="rise-in flex min-h-0 flex-1 flex-col overflow-hidden pb-3 pt-3">
+        {children}
+      </div>
+      {action && <div className="safe-bottom shrink-0 pt-2">{action}</div>}
+      {footer && <div className="safe-bottom -mx-4 shrink-0 px-4 pt-1">{footer}</div>}
       {overlay}
       <div
         aria-hidden

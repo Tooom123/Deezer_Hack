@@ -57,14 +57,19 @@ test.describe("Rejoindre une soirée", () => {
     await page.goto(`/join/${code}`);
     await page.locator("#name").fill("Inès");
     await page.getByRole("button", { name: "Continuer" }).click();
-    await expect(page.getByRole("heading", { name: /Qu'est-ce que tu aimes/ })).toBeVisible({
+    await expect(page.getByRole("heading", { name: /Ta musique dans la soirée/ })).toBeVisible({
       timeout: 10_000,
     });
-    // import depuis une autre app : présent en bas de l'écran
+    // Deezer au centre, import d'une autre app en second, pas de recherche d'artistes
     await expect(page.getByRole("button", { name: "Spotify" })).toBeVisible();
-    await page.locator("#taste-q").fill("Angèle");
-    await page.getByRole("button", { name: /^Angèle/ }).first().click();
-    await page.getByRole("button", { name: /C'est bon \(1\)/ }).click();
+    await expect(page.locator("#taste-q")).toHaveCount(0);
+    await page.getByRole("button", { name: /Continuer avec Deezer/ }).click();
+    await page.locator("#deezer-q").fill("dadbond");
+    await page
+      .getByRole("button", { name: /C'est moi/ })
+      .first()
+      .click({ timeout: 15_000 });
+    await page.getByRole("button", { name: /C'est parti/ }).click({ timeout: 15_000 });
     // les personnages GLB (planches animées), plus les anciennes silhouettes SVG
     await expect(page.getByRole("heading", { name: /Choisis ton perso/ })).toBeVisible();
     await expect(page.getByRole("radio", { name: /Brume/ })).toBeVisible();

@@ -56,6 +56,7 @@ class Settings(BaseSettings):
 
     public_url: str = ""
     edge_port: int = 8080
+    edge_https_port: int = 8443
     demo_mode: bool = True
     party_curve_minutes: float = 30.0
     log_level: str = "INFO"
@@ -82,6 +83,9 @@ class Settings(BaseSettings):
             return None
         if ip.startswith("127."):
             return None
+        # HTTPS local disponible (scripts/https-local.sh) : l'iPhone y autorise l'accéléromètre
+        if (REPO_ROOT / "certs" / "local.pem").exists():
+            return f"https://{ip}:{self.edge_https_port}"
         return f"http://{ip}:{self.edge_port}"
 
     def reachable_url(self) -> str | None:

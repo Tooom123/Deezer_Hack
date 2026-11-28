@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import re
 from typing import Any
 
 import httpx
@@ -40,6 +42,76 @@ async def tts_audio(say_id: str) -> Response:
 async def search_artists(q: str = Query("", max_length=80)) -> list[dict[str, Any]]:
     hits = await catalog().search_artists(q, limit=8)
     return [{"id": a.id, "name": a.name, "picture": a.picture, "genre": a.genre} for a in hits]
+
+
+# ------------------------------------------------- profil Deezer public d'un invité
+# Les téléphones ne peuvent pas passer par la connexion Deezer (un seul callback enregistré :
+# localhost). L'invité retrouve donc son profil public (pseudo ou lien de partage) et ses
+# artistes favoris arrivent par l'API publique, sans mot de passe.
+DEEZER_API = "https://api.deezer.com"
+PROFILE_RE = re.compile(r"deezer\.com/(?:[a-z]{2}/)?profile/(\d+)")
+
+
+async def _deezer_get(path: str, **params: Any) -> dict[str, Any]:
+    data: dict[str, Any] = {}
+    async with httpx.AsyncClient(timeout=6.0, follow_redirects=True) as client:
+        for attempt in range(3):
+            res = await client.get(f"{DEEZER_API}{path}", params=params)
+            data = res.json() if res.status_code == 200 else {}
+            # quota de l'API publique (50 requêtes / 5 s) : on réessaie un peu plus tard
+            if (data.get("error") or {}).get("code") == 4 and attempt < 2:
+                await asyncio.sleep(1.0 + attempt)
+                continue
+            break
+    if "error" in data:
+        raise HTTPException(404, "profil Deezer introuvable ou privé")
+    return data
+
+
+async def _profile_id_from_link(text: str) -> str | None:
+    m = PROFILE_RE.search(text)
+    if m:
+        return m.group(1)
+    if "deezer.page.link" in text or "link.deezer.com" in text:
+        url = re.search(r"https?://\S+", text)
+        if url:
+            try:
+                async with httpx.AsyncClient(timeout=6.0, follow_redirects=True) as client:
+                    res = await client.get(url.group(0))
+                m = PROFILE_RE.search(str(res.url)) or PROFILE_RE.search(res.text[:20000])
+            except httpx.HTTPError:
+                return None
+            return m.group(1) if m else None
+    return None
+
+
+@router.get("/deezer-profile/search")
+async def deezer_profile_search(q: str = Query("", max_length=200)) -> list[dict[str, Any]]:
+    """Pseudo ou lien de profil → profils Deezer publics correspondants."""
+    q = q.strip()
+    if len(q) < 2:
+        return []
+    pid = await _profile_id_from_link(q) or (q if q.isdigit() else None)
+    if pid:
+        u = await _deezer_get(f"/user/{pid}")
+        return [{"id": str(u["id"]), "name": u.get("name", ""), "picture": u.get("picture_medium")}]
+    data = await _deezer_get("/search/user", q=q, limit=8)
+    return [
+        {"id": str(u["id"]), "name": u.get("name", ""), "picture": u.get("picture_medium")}
+        for u in data.get("data", [])
+    ]
+
+
+@router.get("/deezer-profile/{user_id}/artists")
+async def deezer_profile_artists(user_id: str) -> list[dict[str, Any]]:
+    """Artistes favoris publics d'un profil Deezer (ceux de son « Coup de cœur »)."""
+    if not user_id.isdigit():
+        raise HTTPException(400, "identifiant de profil invalide")
+    data = await _deezer_get(f"/user/{user_id}/artists", limit=30)
+    return [
+        {"id": int(a["id"]), "name": a.get("name", ""), "picture": a.get("picture_medium")}
+        for a in data.get("data", [])
+    ]
 
 
 @router.get("/catalog/suggestions")

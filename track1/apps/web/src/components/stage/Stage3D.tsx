@@ -47,8 +47,9 @@ function brumeBeats(guestId: string, index: number, reduced: boolean): number {
 /** Amplitude 0..1 : l'énergie de l'invité ; presque immobile quand il décroche. */
 function brumeWeight(guestId: string): number {
   const pg = usePartyStore.getState().tick?.perGuest?.[guestId];
-  if (pg?.dropped) return 0.2;
-  return 0.55 + 0.45 * Math.max(0, Math.min(1, pg?.energy ?? 0.35));
+  if (pg?.dropped) return 0.3;
+  // pleine danse même sans accéléromètre (Safari sans HTTPS) : l'énergie ajoute un peu
+  return 0.85 + 0.15 * Math.max(0, Math.min(1, pg?.energy ?? 0.35));
 }
 
 const floorLive = { beats: 0, together: 0, level: 0, u: 0 };
@@ -300,11 +301,12 @@ function Dancer({
     const pg = usePartyStore.getState().tick?.perGuest?.[guest.id];
     const energy = pg?.dropped ? 0.05 : (pg?.energy ?? 0.4);
     const o = reduced
-      ? { x: 0, y: 0, z: 0, ry: 0 }
+      ? { x: 0, y: 0, z: 0, ry: 0, rz: 0 }
       : danceOffset(live.beat.beats, index, live.together > 0.5, energy);
     if (g) {
       g.position.set(o.x, o.y, o.z);
       g.rotation.y = o.ry;
+      g.rotation.z = o.rz;
     }
     const spot = floorSpots[index % MAX_SPOTS];
     if (spot) {

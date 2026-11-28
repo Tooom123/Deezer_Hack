@@ -5,7 +5,7 @@ export PATH := $(HOME)/.local/bin:$(PATH)
 API := apps/api
 WEB := apps/web
 
-.PHONY: help install dev api web edge test test-api test-web e2e lint fmt gen-protocol precompute tunnel certs clean
+.PHONY: help install dev api web edge test test-api test-web e2e lint fmt gen-protocol precompute tunnel certs https clean
 
 help:
 	@echo "make install       installe les dépendances (uv + pnpm)"
@@ -75,6 +75,9 @@ tunnel:
 
 certs:
 	bash scripts/certs.sh
+
+https:
+	bash scripts/https-local.sh
 
 clean:
 	rm -rf $(WEB)/.next $(API)/.pytest_cache $(API)/.mypy_cache $(API)/.ruff_cache

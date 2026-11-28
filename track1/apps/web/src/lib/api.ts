@@ -13,6 +13,12 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+export interface DeezerProfile {
+  id: string;
+  name: string;
+  picture: string | null;
+}
+
 export interface ArtistHit {
   id: number;
   name: string;
@@ -32,6 +38,10 @@ export const api = {
     ),
   config: () =>
     req<{ publicUrl: string | null; demoMode: boolean; serverTs: number }>("/api/config"),
+  deezerProfiles: (q: string) =>
+    req<DeezerProfile[]>(`/api/deezer-profile/search?q=${encodeURIComponent(q)}`),
+  deezerProfileArtists: (id: string) =>
+    req<ArtistHit[]>(`/api/deezer-profile/${encodeURIComponent(id)}/artists`),
   searchArtists: (q: string) => req<ArtistHit[]>(`/api/catalog/artists?q=${encodeURIComponent(q)}`),
   suggestedArtists: (lang = "fr") => req<ArtistHit[]>(`/api/catalog/suggestions?lang=${lang}`),
   get: <T>(path: string) => req<T>(path),

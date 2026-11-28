@@ -279,7 +279,9 @@ function ShakerInvite() {
   return (
     <p className="mb-4 inline-flex items-center gap-2 rounded-chip bg-surface px-3 py-1.5 text-sm font-semibold">
       <span className="font-display font-extrabold">Shaker</span>
-      <span className="rounded-tag bg-acid px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-black">Live</span>
+      <span className="rounded-tag bg-acid px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-black">
+        Live
+      </span>
       <span className="text-muted">{host ? `chez ${host}` : "invitation"} · sans compte</span>
     </p>
   );
