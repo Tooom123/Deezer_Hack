@@ -21,7 +21,11 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 
 ## Les points de contact (où le travail de l'un dépend de l'autre)
 
-1. **Bouton « parler au DJ »** : B fait le bouton sur la page invité et l'envoi de l'audio ; A fait le pipeline (Gradium STT, puis le LLM qui route l'intention, puis l'action). Le format du message audio est fixé dans `protocol.py` **avant 14 h**.
+1. **Bouton « parler au DJ »** : B fait le bouton sur la page invité et l'envoi de l'audio ; A fait le pipeline (Gradium STT, puis le LLM qui route l'intention, puis l'action). ✅ **Contrat fixé** (`protocol.py`, sur `main`) :
+   - le téléphone envoie `voice.audio` : `{utterance: "<id unique>", purpose: "command" | "answer" | "taste", seq: 0, 1, 2…, sampleRate: 24000, pcm: "<base64 PCM 16 bits LE mono>", ts: <début de parole, temps serveur>}`, morceaux d'environ 80 à 500 ms, puis un dernier message `{utterance, purpose, seq, final: true}` ;
+   - **24 kHz obligatoire** : rééchantillonner côté navigateur (l'`AudioContext` iPhone est en 48 kHz) ; 15 s au maximum ;
+   - le serveur répond `voice.transcript` : `{utterance, purpose, text, ok, engine, error}`. Si `ok` est faux et `engine` vaut `"none"` (pas de clé Gradium), le téléphone garde la reconnaissance du navigateur et envoie `intent.text` comme aujourd'hui ;
+   - `purpose` : `command` pour le bouton parler au DJ, `answer` pendant une manche de blind test, `taste` pour l'onboarding des goûts.
 2. **Choix du titre suivant** : B fournit l'indice et la prédiction du Flair ; A fournit le pool de goûts et les caractéristiques des titres (catalogue, BPM, sections). `recommender.py` appartient à B, et A n'y touche pas.
 3. **Le DJ commente** : B publie les événements (« indice en hausse », « Inès décroche », « le Flair a compris X ») ; A les transforme en répliques Gradium.
 
@@ -29,15 +33,15 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 
 **Avant 13 h : débloquer les accès**
 - [ ] Lire la doc des kits (`unaite.deezer.events/docs`), installer le SDK via JFrog, puis noter les réponses dans `CLAUDE.md` §6 : audio brut ou lecteur seul ? création de playlist ? champs `bpm` et `gain` ? drapeau IA ?
-- [ ] `.env` : `GRADIUM_API_KEY`, passer `TTS=gradium`, et faire dire une première phrase au DJ avec Gradium.
+- [ ] `.env` : `GRADIUM_API_KEY`, passer `TTS=gradium`, et faire dire une première phrase au DJ avec Gradium. *(Code prêt : synthèse REST, cache, `GET /api/tts/{id}.wav`, repli navigateur.)*
 - [ ] Voice Design : créer la voix du DJ FR (puis PT) et la renseigner dans `GRADIUM_VOICE_ID_FR` et `_PT`.
 
 **13 h – 18 h : le socle voix**
-- [ ] `STT=gradium` : transcription en streaming, avec la fin de tour sémantique.
-- [ ] `adapters/llm.py` : implémenter `AnthropicLLM.complete_json` (routage d'intention en JSON strict, répliques courtes du DJ).
-- [ ] Pipeline du bouton « parler au DJ » : audio, puis STT, puis intention (`blind_test.start`, `skip`, `dedicace`, `ambiance`, `replay`), puis action.
-- [ ] Onboarding vocal des goûts : « 3 artistes que tu adores, 1 que tu ne supportes pas », puis recherche Deezer et pool du groupe (`taste.py`).
-- [ ] Ducking : la musique baisse d'environ -12 dB quand le DJ parle.
+- [x] `STT=gradium` : transcription Gradium côté serveur (`services/voice_input.py`), règle de fin de tour prête. *Reste : tester avec la vraie clé.*
+- [x] `adapters/llm.py` : `AnthropicLLM.complete_json` (sortie structurée), routage d'intention regex puis Claude. *Reste : tester avec la vraie clé.*
+- [x] Pipeline serveur du bouton « parler au DJ » : `voice.audio`, puis Gradium, puis `voice.transcript`, puis `intent.text` ou `game.answer`.
+- [x] Onboarding vocal des goûts côté serveur (`purpose: "taste"`, extraction par Claude ou par règles, puis `apply_tastes`).
+- [x] Ducking : -12 dB quand le DJ parle (durée réelle du WAV Gradium).
 
 **18 h – 2 h : la musique et le blind test**
 - [ ] `PLAYER=sdk` : lecture complète avec le compte Premium (`services/player.py`, `lib/audio/player.ts`).
