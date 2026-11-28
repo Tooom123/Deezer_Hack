@@ -35,6 +35,9 @@ data/cache/covers/
 # Sessions Deezer persistées (jetons OAuth) : jamais dans git
 data/secrets/
 
+# Photos des invités (Space des soirées) : jamais dans git
+data/media/
+
 # Scripts de test temporaires
 .tmp-*
 data/cache/dj_takes/

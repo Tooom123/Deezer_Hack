@@ -9,6 +9,7 @@ import type {
   GuestPublic,
   LogEntry,
   PartyInfo,
+  PhotoPrompt,
   StateSnapshot,
   StateTick,
   StatuesState,
@@ -70,6 +71,8 @@ export interface PartyState {
   dedication: DedicationInfo | null;
   self: { jokers: number; score: number; prompt: string | null; canAnswer: boolean } | null;
   lastReplayId: string | null;
+  /** moment photo en cours (connu aussi d'un écran ouvert après son lancement) */
+  photoPrompt: PhotoPrompt | null;
 }
 
 const initial: Omit<PartyState, "conn"> = {
@@ -100,6 +103,7 @@ const initial: Omit<PartyState, "conn"> = {
   dedication: null,
   self: null,
   lastReplayId: null,
+  photoPrompt: null,
 };
 
 export const usePartyStore = create<PartyState>(() => ({ conn: null, ...initial }));
@@ -142,6 +146,7 @@ export function bindConnection(conn: DeezyConnection): () => void {
         scenario: d.scenario ?? null,
         recording: d.recording ?? false,
         cue: nextCue,
+        photoPrompt: d.photoPrompt ?? null,
       });
     }),
     conn.on("state.tick", (d) => {
@@ -217,6 +222,7 @@ export function bindConnection(conn: DeezyConnection): () => void {
       set({ reactions: [...get().reactions.filter((x) => Date.now() - x.at < 4000), r] });
     }),
     conn.on("replay.ready", (d) => set({ lastReplayId: d.replayId })),
+    conn.on("photo.prompt", (d) => set({ photoPrompt: d })),
   ];
   return () => offs.forEach((off) => off());
 }

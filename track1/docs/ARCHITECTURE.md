@@ -36,6 +36,9 @@ Les services sont branchés dans un ordre déterministe par `wiring.py` :
 14. `replay.py` — collecte des pics d'Unisson, playlist « Notre soirée », distinctions et persistance JSON.
 15. `intents.py` — parseur d'intentions vocales/texte FR & PT (`blindtest`, `skip`, `calmer`, `danser`, `dedicace`, `statues`, `langue`, `replay`, `veto`).
 16. `simulator.py` & `recorder.py` — oscillateurs couplés, 5 scénarios YAML, enregistrement et rejeu.
+17. `memories.py` — souvenirs de soirée (branché juste après `replay.py`) : inscrit chaque invité réel à la soirée sous un `night_id` stable, diffuse et compte les réactions emoji, lance le « moment photo » (pic d'Unisson ≥ 75 tenu 3 s, ou commande Console `photo.prompt`), sauvegarde le bilan chaque minute et à l'arrêt.
+
+Persistance des souvenirs : `memories_db.py` (tables `night`, `nightattendance`, `spacecard`, `cardreaction`, `profileextra`, créées au démarrage sans migration) et photos dans `data/media/photos/` (hors git). Routes REST dans `routes_memories.py` : `GET /api/deezy/{id}/feed`, `GET /api/nights/{id}`, `POST /api/parties/{code}/photos` (JPEG, PNG ou WebP brut, 6 Mo au plus), `POST /api/cards`, `PATCH`/`DELETE /api/cards/{id}`, `POST /api/cards/{id}/reactions`, `PUT /api/deezy/{id}/stickers`. Pas de comptes : l'identité est le `deezyId` gardé par le téléphone ; écrire dans une soirée exige d'y avoir participé.
 
 ## Écrans front-end (`apps/web/src/app/`)
 
@@ -47,5 +50,9 @@ Les services sont branchés dans un ordre déterministe par `wiring.py` :
 | `/console/[code]` | Sombre | Régie : scénarios, courbe de soirée, lecteur, adaptateurs actifs, interrupteurs bonus, logs |
 | `/radio/[code]` | Sombre | Radio Deezy synchronisée (`startAtServerTs`), réactions emoji |
 | `/replay/[id]` | Clair | My Deezer Night : carte Story 9:16 PNG (`html-to-image`), top 5 moments, distinctions, playlist Deezer |
-| `/deezy` | Clair | Mon Deezy : profil persistant, 3D, XP, niveau, accessoires |
+| `/deezy`, `/u/[id]` | Sombre | Profil : Deezy et stickers, titre en écoute, RÉCENT (soirées, favoris), SPACE (photos, titres, mots), réglages du Deezy |
+| `/night/[id]` | Sombre | Page d'une soirée : participants, titres écoutés, Space commun, invitation |
+| `/night/[id]/wrapped` | Sombre | Wrapped de la soirée en stories, carte 9:16 et playlist Deezer |
+| `/deezy/feed` | Sombre | Fil des moments (cartes empilées Titre / Le mot / Photo, roue de réactions) |
+| `/deezy/friends`, `/deezy/nights` | Sombre | Amis croisés en soirée, historique des soirées |
 | `/artist-report/[trackId]` | Clair | Rapport Artiste : courbe d'Unisson agrégée, pic, vetos |

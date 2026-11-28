@@ -41,6 +41,7 @@ const FLAG_LABELS: Record<string, string> = {
   fredonne: "Manche « Fredonne-le »",
   bilingual: "Bascule FR/PT",
   artist_report: "Rapport artistes",
+  photo_moments: "Moment photo au pic d'Unisson",
 };
 
 export function ConsoleScreen({ code }: { code: string }) {
@@ -180,6 +181,38 @@ function Console({ code }: { code: string }) {
                 Forcer piste
               </button>
             </div>
+          </Panel>
+          <Panel title="Souvenirs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="h-10 rounded-full bg-acid px-4 font-display font-bold text-black hover:brightness-95"
+                onClick={() => send("photo.prompt")}
+              >
+                Lancer un moment photo
+              </button>
+              <button
+                type="button"
+                className="h-10 rounded-full bg-surface px-4 font-semibold hover:bg-line"
+                onClick={() => send("replay.build")}
+              >
+                Envoyer le bilan aux invités
+              </button>
+              {party?.nightId && (
+                <a
+                  className="h-10 rounded-full bg-surface px-4 font-semibold leading-10 hover:bg-line"
+                  href={`/night/${party.nightId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Page de la soirée ↗
+                </a>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              Chaque téléphone a une minute pour prendre une photo ; elle s&apos;affiche sur la
+              Scène et entre dans le Space de la soirée.
+            </p>
           </Panel>
           <Panel title="Simulateur" kbd="A · X">
             <div className="flex flex-wrap gap-2">

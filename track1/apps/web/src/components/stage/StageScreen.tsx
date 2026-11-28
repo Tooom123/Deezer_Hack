@@ -17,6 +17,7 @@ import { useWakeWord } from "@/lib/voice/wakeWord";
 import { NowPlaying } from "./NowPlaying";
 import { BlindtestOverlay } from "./BlindtestOverlay";
 import { BonusOverlays } from "./BonusOverlays";
+import { PhotoMoments } from "./PhotoMoments";
 import { Stage2D } from "./Stage2D";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
@@ -251,6 +252,7 @@ function Stage({ code }: { code: string }) {
       </div>
       <BlindtestOverlay />
       <BonusOverlays />
+      <PhotoMoments />
     </main>
   );
 }
