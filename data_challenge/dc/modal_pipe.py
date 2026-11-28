@@ -15,14 +15,21 @@ import modal
 
 app = modal.App("deezcovery-pipe")
 vol = modal.Volume.from_name("deezcovery-dc", create_if_missing=True)
-image = (modal.Image.debian_slim(python_version="3.12")
+_base = (modal.Image.debian_slim(python_version="3.12")
          .apt_install("libgomp1")
          .pip_install("numpy==2.5.5", "scipy==1.18.1", "pyarrow==26.0.1", "polars==2.2.0", "duckdb==2.0.1",
                       "numba==0.68.1", "scikit-learn==1.9.1", "lightgbm==4.7.0", "catboost==1.2.10",
-                      "xgboost==3.4.1", "faiss-cpu==1.16.0")
-         .add_local_dir("dc", "/root/Deezer_Hack/data_challenge/dc", ignore=["__pycache__"])
-         .add_local_dir("scripts", "/root/Deezer_Hack/data_challenge/scripts")
-         .add_local_file("evaluate.py", "/root/Deezer_Hack/data_challenge/evaluate.py"))
+                      "xgboost==3.4.1", "faiss-cpu==1.16.0"))
+
+
+def _code(img):
+    return (img.add_local_dir("dc", "/root/Deezer_Hack/data_challenge/dc", ignore=["__pycache__"])
+            .add_local_dir("scripts", "/root/Deezer_Hack/data_challenge/scripts")
+            .add_local_file("evaluate.py", "/root/Deezer_Hack/data_challenge/evaluate.py"))
+
+
+image = _code(_base)
+image_gpu = _code(_base.pip_install("torch"))               # GPU jobs only (dc.nn_prefix)
 CORES = 32
 
 
@@ -69,7 +76,7 @@ def cpu_job(script_text, name, code=""):
     return _run(script_text, name, code)
 
 
-@app.function(image=image, volumes={"/vol": vol}, gpu="L40S", cpu=16, memory=131072, timeout=6 * 3600)
+@app.function(image=image_gpu, volumes={"/vol": vol}, gpu="L40S", cpu=16, memory=131072, timeout=6 * 3600)
 def gpu_job(script_text, name, code=""):
     return _run(script_text, name, code)
 

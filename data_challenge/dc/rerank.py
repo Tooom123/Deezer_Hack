@@ -8,6 +8,7 @@ Selection between models is always done with `dc.harness score <run> --vs <refer
 """
 import argparse
 import json
+import os
 
 import lightgbm as lgb
 import numpy as np
@@ -21,6 +22,12 @@ def load(ver, set_name, mmap=True):
     X = np.load(FEATS / ver / f"{set_name}.X.npy", mmap_mode="r" if mmap else None)
     k = np.load(FEATS / ver / f"{set_name}.keys.npz")
     return X, k
+
+
+def column(X, name):
+    """One feature column of a (memory-mapped) matrix, read by blocks."""
+    j = FEATURES.index(name)
+    return np.concatenate([np.asarray(X[i:i + 4_000_000, j]) for i in range(0, len(X), 4_000_000)])
 
 
 def main():
@@ -39,10 +46,14 @@ def main():
     ap.add_argument("--drop", nargs="*", default=[], help="features to ignore")
     ap.add_argument("--neg-per-pos", type=float, default=0, help="binary only: keep this many negatives per positive (0 = all)")
     ap.add_argument("--predict-only", action="store_true")
+    ap.add_argument("--max-rank", type=int, default=0, help="train and rank only the rows whose knn_rank is below this (0 = all)")
+    ap.add_argument("--train-scen", type=int, nargs="*", default=None, help="train on these scenario ids only (see dc.merge_preds)")
     a = ap.parse_args()
     global FEATURES
     if a.ver.startswith("v2"):
         from dc.feats2 import FEATURES
+    elif a.ver.startswith("v9"):
+        from dc.feats9 import FEATURES
     elif a.ver.startswith("v8"):
         from dc.feats8 import FEATURES
     elif a.ver.startswith("v7"):
@@ -65,14 +76,21 @@ def main():
         nq = len(ptr) - 1
         n_tr = min(a.n_train, nq - a.n_valid)
 
+        rowmask = np.ones(len(label), bool)                      # optional restrictions of the training rows
+        if a.max_rank:
+            rowmask &= column(X, "knn_rank") < a.max_rank
+        if a.train_scen is not None:
+            rowmask &= np.isin(column(X, "scen"), a.train_scen)
+
         def part(q0, q1, rng=None):
-            cnt = np.diff(ptr[q0:q1 + 1])
-            pos_q = np.add.reduceat(label[ptr[q0]:ptr[q1]].astype(np.int64), (ptr[q0:q1] - ptr[q0])[cnt > 0])
-            keep_q = np.zeros(q1 - q0, bool)
-            keep_q[np.where(cnt > 0)[0][pos_q > 0]] = True          # queries with at least one positive
-            rows = np.repeat(keep_q, cnt)
-            y = label[ptr[q0]:ptr[q1]][rows]
-            Xp = np.asarray(X[ptr[q0]:ptr[q1]][rows][:, cols] if len(cols) < len(FEATURES) else X[ptr[q0]:ptr[q1]][rows])
+            sl = slice(ptr[q0], ptr[q1])
+            m = rowmask[sl]
+            r = np.repeat(np.arange(q1 - q0), np.diff(ptr[q0:q1 + 1]))
+            cnt = np.bincount(r[m], minlength=q1 - q0)
+            keep_q = np.bincount(r[m], weights=label[sl][m], minlength=q1 - q0) > 0     # queries with at least one positive
+            rows = m & keep_q[r]
+            y = label[sl][rows]
+            Xp = np.asarray(X[sl][rows][:, cols] if len(cols) < len(FEATURES) else X[sl][rows])
             return Xp, y, cnt[keep_q]
 
         Xt, yt, gt = part(0, n_tr)
@@ -91,7 +109,7 @@ def main():
         gc.collect()
         params = dict(objective=a.objective, learning_rate=a.lr, num_leaves=a.leaves, min_data_in_leaf=a.min_leaf,
                       feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10.0, max_bin=255,
-                      num_threads=12, verbose=-1, metric="ndcg", eval_at=[50], seed=2026)
+                      num_threads=int(os.environ.get("LGB_THREADS", 12)), verbose=-1, metric="ndcg", eval_at=[50], seed=2026)
         if a.objective == "lambdarank":
             params.update(lambdarank_truncation_level=a.trunc)
         model = lgb.train(params, dtr, num_boost_round=a.rounds, valid_sets=[dva], valid_names=["valid"],
@@ -114,6 +132,8 @@ def main():
             raise SystemExit(f"features of `{s}` are not aligned with its queries")
         pred = np.concatenate([model.predict(np.asarray(X[i:i + 2_000_000][:, cols] if len(cols) < len(FEATURES) else X[i:i + 2_000_000]),
                                              num_threads=12) for i in range(0, len(tid), 2_000_000)]) if len(tid) else np.zeros(0)
+        if a.max_rank:
+            pred[column(X, "knn_rank") >= a.max_rank] = -1e30
         pdir = DATA / "preds" / a.name
         pdir.mkdir(parents=True, exist_ok=True)
         np.save(pdir / f"{s}.npy", pred.astype(np.float32))           # raw scores, for dc.ens
