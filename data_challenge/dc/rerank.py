@@ -75,8 +75,16 @@ def main():
         Xv, yv, gv = part(nq - a.n_valid, nq)
         log(f"train: {len(gt):,} queries, {len(yt):,} rows, {yt.mean():.4f} positives · valid: {len(gv):,} queries, {len(yv):,} rows")
         cat = [names.index("scen")] if "scen" in names else []
-        dtr = lgb.Dataset(Xt, yt, group=gt, feature_name=names, categorical_feature=cat, free_raw_data=True)
+        # v6 on: `scen` is numeric (7 ordered-enough values) so that the raw matrices can be freed after binning
+        lowmem = a.ver[:2] >= "v6"
+        dtr = lgb.Dataset(Xt, yt, group=gt, feature_name=names, categorical_feature="auto" if lowmem else cat,
+                          free_raw_data=True)
         dva = lgb.Dataset(Xv, yv, group=gv, reference=dtr)
+        if lowmem:
+            dva.construct()                               # bins both; the raw float matrices can go (RAM)
+        del Xt, Xv
+        import gc
+        gc.collect()
         params = dict(objective=a.objective, learning_rate=a.lr, num_leaves=a.leaves, min_data_in_leaf=a.min_leaf,
                       feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10.0, max_bin=255,
                       num_threads=12, verbose=-1, metric="ndcg", eval_at=[50], seed=2026)
@@ -90,7 +98,7 @@ def main():
         log(f"best iteration {model.best_iteration}, valid ndcg@50 {model.best_score['valid']['ndcg@50']:.4f}")
         log("gain: " + ", ".join(f"{n} {g / tot:.1%}" for g, n in imp[:15]))
         (MODELS / f"{a.name}.json").write_text(json.dumps({"args": vars(a), "features": names, "best_iteration": model.best_iteration}, indent=1))
-        del Xt, Xv, dtr, dva
+        del dtr, dva
     model = lgb.Booster(model_file=str(model_path))
 
     pops = {}
