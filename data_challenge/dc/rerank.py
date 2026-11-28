@@ -41,7 +41,7 @@ def main():
     ap.add_argument("--predict-only", action="store_true")
     a = ap.parse_args()
     global FEATURES
-    if a.ver == "v2":
+    if a.ver.startswith("v2"):
         from dc.feats2 import FEATURES
     MODELS.mkdir(parents=True, exist_ok=True)
     model_path = MODELS / f"{a.name}.txt"

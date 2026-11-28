@@ -12,6 +12,7 @@ New columns:
   alb_mass                   candidates of the same artist are in the top 500; same for the album
   n_same_artist_last3        visible tracks among the last 3 with the candidate's artist
 """
+import os
 import sys
 
 import numpy as np
@@ -23,6 +24,8 @@ from dc.feats import meta
 NEW = ["pos_mean", "early_share", "tr1_last", "tr3_last", "tr3_last3", "art_mass", "art_cnt", "alb_mass", "n_same_artist_last3"]
 FEATURES = F1 + NEW
 CAP = 20000          # postings scanned per visible track (deterministic: the first ones)
+SRC = os.environ.get("SRC", "v1")    # v1 feature version to extend
+DST = os.environ.get("DST", "v2")
 
 
 def pos_stats(base):
@@ -80,8 +83,8 @@ def lookup(u, c, keys):
 
 
 def build(set_name):
-    X1 = np.load(FEATS / "v1" / f"{set_name}.X.npy", mmap_mode="r")
-    k = dict(np.load(FEATS / "v1" / f"{set_name}.keys.npz"))
+    X1 = np.load(FEATS / SRC / f"{set_name}.X.npy", mmap_mode="r")
+    k = dict(np.load(FEATS / SRC / f"{set_name}.keys.npz"))
     ptr, tid = k["ptr"], k["tid"]
     q = Queries(set_name)
     nq = len(ptr) - 1
@@ -125,8 +128,8 @@ def build(set_name):
             if col == 5:
                 E[a:b, 6] = np.where(ok, np.bincount(inv)[inv], np.nan)
         if i % 5000 == 0:
-            log(f"[v2] {set_name}: {i:,}/{nq:,}")
-    d = FEATS / "v2"
+            log(f"[{DST}] {set_name}: {i:,}/{nq:,}")
+    d = FEATS / DST
     d.mkdir(parents=True, exist_ok=True)
     out = np.lib.format.open_memmap(d / f"{set_name}.X.npy", mode="w+", dtype=np.float32, shape=(R, len(FEATURES)))
     step = 2_000_000
@@ -135,7 +138,7 @@ def build(set_name):
         out[j:j + step, len(F1):] = E[j:j + step]
     out.flush()
     np.savez(d / f"{set_name}.keys.npz", **k)
-    log(f"[v2] {set_name}: {nq:,} queries, {R:,} rows, {len(FEATURES)} features")
+    log(f"[{DST}] {set_name}: {nq:,} queries, {R:,} rows, {len(FEATURES)} features")
 
 
 if __name__ == "__main__":

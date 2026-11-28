@@ -15,6 +15,8 @@
 | 15:00 | `lgb_bin_v1` (objectif `binary`, mêmes features) | `lgb_lr_v1` | −0,0014 [−0,0019 ; −0,0008] | −0,0012 | perte réelle : on garde `lambdarank` |
 | 15:10 | `lgb_lr_v1b` (tout `rr_train` : 25 637 requêtes d'entraînement au lieu de 14 267) | `lgb_lr_v1` | +0,0006 [+0,0003 ; +0,0010] | +0,0007 | petit gain réel |
 | 15:20 | `lgb_lr_v2` (features v2 : + 9 colonnes) | `lgb_lr_v1b` | +0,0018 [+0,0014 ; +0,0022] | +0,0021 | gain réel → finaliste `f2` |
+| 15:33 | `lgb_lr_v2c800` (top 800 au lieu de 500 ; 12 933 requêtes d'entraînement faute de RAM) | `lgb_lr_v2` | −0,0008 [−0,0012 ; −0,0004] | −0,0004 (n. s.) | perte ; confondu avec la taille d'entraînement → à refaire seulement sur une machine à grosse RAM |
+| 15:36 | « titre seul » : comptage / freq^β, β ∈ [−0,3 ; 0,5] (`dc/title_beta.py`) | β = 0 | β = 0 est le meilleur sur `dev` et `dev_uniform` | | on garde le comptage brut |
 
 ## Organisation depuis 14 h 40
 
