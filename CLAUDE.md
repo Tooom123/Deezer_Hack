@@ -15,7 +15,7 @@
 - **Événement** : hackathon Deezer × Unaite, avec Gradium (IA vocale) comme sponsor. 15 équipes de 4, sur place, nuit comprise.
 - **Fin du code : dimanche 29 novembre à 12 h.** Soumission dans le salon Discord `soumissions` **avant** midi. Un rendu en retard n'est pas évalué.
 - **On participe aux deux pistes :**
-  1. **Piste « new-gen audio experience »** → projet **Unisson**, un DJ de soirée vocal qui mesure à quel point les invités vibrent ensemble (mouvement, pouls, voix) et choisit la suite avec les goûts de tous. Il se pilote avec « Hé Unisson » et embarque un blind test multijoueur.
+  1. **Piste « new-gen audio experience »** → projet **Unisson**, un DJ de soirée vocal qui mesure à quel point les invités vibrent ensemble (mouvement des téléphones, voix de la salle), choisit la suite avec les goûts de tous et mixe de vraies transitions. On lui parle depuis son téléphone, et il embarque un blind test multijoueur. Détail : [track1/CLAUDE.md](track1/CLAUDE.md).
   2. **Piste « Data challenge »** → **continuation de playlists** : recommander 50 morceaux par playlist, en excluant ceux déjà fournis. Métriques NDCG@50 et Recall@50. **Une soumission valide par heure et par équipe.**
 - **Contraintes clés** : le code doit être écrit pendant le hackathon (règle 3). Les données Deezer sont réservées au hackathon : **jamais de dataset, de token ou de `.env` dans git ou sur un salon public** (règle 4).
 
@@ -82,8 +82,8 @@
 | Personne | Piste | Rôle |
 |---|---|---|
 | P1 | Data | Lead du Data Challenge : validation locale, EASE, kNN, re-ranker, soumissions horaires |
-| P2 | Unisson | Capteurs et temps réel : page invité, Web Bluetooth, DeviceMotion, VAD, WebSocket, synchronisation des horloges, arbitrage du blind test |
-| P3 | Unisson | Signal et reco : indice Unisson, pool de goûts, bandit, mode ambiance, qui décroche, courbe de soirée |
+| P2 | Unisson | Capteurs et temps réel : page invité, DeviceMotion et Wake Lock (iPhone), bouton parler au DJ, VAD, WebSocket, synchronisation des horloges, arbitrage du blind test |
+| P3 | Unisson | Signal et reco : indice Unisson, pool de goûts, choix du titre suivant, courbe de soirée et ambiance, transitions, qui décroche |
 | P4 | Unisson | Voix, écran et pitch : DJ Gradium, mot d'activation, routage d'intention, animateur, grand écran, replay, slides |
 
 - P1 vient aider sur Unisson pendant les entraînements longs. Les autres l'aident pour le cold start audio et les features du re-ranker (code commun : embeddings audio et analyse librosa).
@@ -111,7 +111,7 @@ Deezer_Hack/
 │   ├── CLAUDE.md              # contexte piste 1
 │   ├── server/                # FastAPI + WS : session, clock sync, ingestion capteurs
 │   │   ├── signal/            # filtres, synchronie, indice Unisson
-│   │   ├── reco/              # pool de goûts, affinités, bandit, courbe de soirée
+│   │   ├── reco/              # pool de goûts, choix du titre, courbe de soirée
 │   │   ├── voice/             # Gradium STT/TTS, wake word, routage d'intention, DJ
 │   │   ├── games/             # blindé, statues…
 │   │   ├── audio/             # lecteur, ducking, transitions
