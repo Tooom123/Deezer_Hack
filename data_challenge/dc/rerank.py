@@ -40,6 +40,9 @@ def main():
     ap.add_argument("--neg-per-pos", type=float, default=0, help="binary only: keep this many negatives per positive (0 = all)")
     ap.add_argument("--predict-only", action="store_true")
     a = ap.parse_args()
+    global FEATURES
+    if a.ver == "v2":
+        from dc.feats2 import FEATURES
     MODELS.mkdir(parents=True, exist_ok=True)
     model_path = MODELS / f"{a.name}.txt"
     cols = [i for i, f in enumerate(FEATURES) if f not in a.drop]

@@ -5,7 +5,7 @@
 | 28/11 12:45 — déposé | `2026-11-28_knn_v0.csv` : playlists voisines (Kelen), meilleur réglage par scénario, repli titre exact puis popularité ; `eda/knn_full.py` | 0,203 / 0,158 → score 0,178 (2 999 playlists) | **0,172** (NDCG 0,209 / Recall 0,147) | Validé par `validate_submission.py`. Sans les 128 contrôles. Prochain créneau : 13 h 45. |
 | 28/11 13:45 — créneau passé | — | — | — | Aucun CSV ne remplit la règle 2 (harnais v2 en construction). Pas de sonde. |
 | 28/11 14:45 — créneau passé | — | — | — | Re-ranker v1 en entraînement, pas encore comparé sur `dev`. Pas de sonde. |
-| 28/11 ~14:55 — **à déposer** | `2026-11-28_f1_rerank_v1.csv` : run `f1` = re-ranker LightGBM `lambdarank` v1 (`data/models/lgb_lr_v1.txt`, 30 features `dc/feats.py`, top 500 de `knn_ref`, 14 267 requêtes de `rr_train`, 134 itérations) ; « titre seul » = référence (comptage du titre exact). Commit `5d1b14c`. | `dev` : **0,1836** (NDCG 0,2245 / rappel 0,1554) contre 0,1678 ; Δ = +0,0159, IC 90 % [+0,0149 ; +0,0168]. `dev_uniform` : 0,1921 contre 0,1749, Δ +0,0172 [+0,0161 ; +0,0183]. **`holdout`** (1re ouverture) : 0,1879 contre 0,1726, Δ +0,0153 [+0,0142 ; +0,0162], même signe ✔. Par scénario sur `dev` : titre + 1 +0,015 ; 5 sans titre +0,010 ; 10 sans titre +0,013 ; titre + 10 +0,017 ; 25 au hasard +0,039 ; titre seul 0. | | Validé par `validate_submission.py` (7 000 + 128 contrôles). Règles 1 à 3 remplies. Public attendu ≈ 0,172 + 0,015 ≈ 0,187 si l'écart local se transpose. |
+| 28/11 15:00 — déposé, **public 0,186** (NDCG 0,226 / rappel 0,158) ; public − `dev` = +0,002, public − `holdout` = −0,002 : local et public concordent | `2026-11-28_f1_rerank_v1.csv` : run `f1` = re-ranker LightGBM `lambdarank` v1 (`data/models/lgb_lr_v1.txt`, 30 features `dc/feats.py`, top 500 de `knn_ref`, 14 267 requêtes de `rr_train`, 134 itérations) ; « titre seul » = référence (comptage du titre exact). Commit `5d1b14c`. | `dev` : **0,1836** (NDCG 0,2245 / rappel 0,1554) contre 0,1678 ; Δ = +0,0159, IC 90 % [+0,0149 ; +0,0168]. `dev_uniform` : 0,1921 contre 0,1749, Δ +0,0172 [+0,0161 ; +0,0183]. **`holdout`** (1re ouverture) : 0,1879 contre 0,1726, Δ +0,0153 [+0,0142 ; +0,0162], même signe ✔. Par scénario sur `dev` : titre + 1 +0,015 ; 5 sans titre +0,010 ; 10 sans titre +0,013 ; titre + 10 +0,017 ; 25 au hasard +0,039 ; titre seul 0. | | Validé par `validate_submission.py` (7 000 + 128 contrôles). Règles 1 à 3 remplies. Public attendu ≈ 0,172 + 0,015 ≈ 0,187 si l'écart local se transpose. |
 
 ## Expériences (sur `dev`, comparées par bootstrap apparié)
 
@@ -13,6 +13,7 @@
 |---|---|---|---|---|---|
 | 14:42 | `lgb_lr_v1` (lambdarank, 30 features, top 500 `knn_ref`) | `ref_v0` | +0,0158 [+0,0148 ; +0,0167] | +0,0170 | gain réel ; « titre seul » −0,001 → on y garde la référence (`f1`) |
 | 15:00 | `lgb_bin_v1` (objectif `binary`, mêmes features) | `lgb_lr_v1` | −0,0014 [−0,0019 ; −0,0008] | −0,0012 | perte réelle : on garde `lambdarank` |
+| 15:10 | `lgb_lr_v1b` (tout `rr_train` : 25 637 requêtes d'entraînement au lieu de 14 267) | `lgb_lr_v1` | +0,0006 [+0,0003 ; +0,0010] | +0,0007 | petit gain réel |
 
 ## Organisation depuis 14 h 40
 
@@ -47,6 +48,7 @@ Base `val` : train moins les 65 000 playlists de validation (rr_train 30 000, de
 
 ## Classement public
 
+- 28/11 15:02 : **Deezcovery 0,186 (1er)** ; 7okkathon 0,184 ; theodoraTEAM 0,184 ; ABAPE_RECO 0,181 ; Double track 0,176 ; chopin42 0,173. Prochain créneau : 16 h 00.
 - 28/11 13:36 : theodoraTEAM 0,180 (NDCG 0,217 / rappel 0,154) ; 7okkathon 0,172 (0,209 / 0,147) ; Deezcovery 0,172 (0,209 / 0,147) ; baseline 0,036. **Nous ne sommes plus premiers.**
 
 ## Ouvertures de `holdout` et `lock`

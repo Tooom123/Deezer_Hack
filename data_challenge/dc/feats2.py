@@ -31,11 +31,21 @@ def pos_stats(base):
         d = np.load(path)
         return d["pos_mean"], d["early"]
     iptr, irow, ipos = base.inv()
-    tid = np.repeat(np.arange(base.n_items, dtype=np.int32), np.diff(iptr))
-    rel = np.asarray(ipos, np.float32) / np.maximum(base.lens[np.asarray(irow)] - 1, 1).astype(np.float32)
     cnt = np.maximum(np.diff(iptr), 1)
-    pos_mean = (np.bincount(tid, weights=rel, minlength=base.n_items) / cnt).astype(np.float32)
-    early = (np.bincount(tid, weights=(np.asarray(ipos) < 10), minlength=base.n_items) / cnt).astype(np.float32)
+    s_rel = np.zeros(base.n_items); s_early = np.zeros(base.n_items)
+    step = 4_000_000                                      # postings per chunk, keeps the peak under ~250 MB
+    for a in range(0, int(iptr[-1]), step):
+        b = min(a + step, int(iptr[-1]))
+        t0 = np.searchsorted(iptr, a, side="right") - 1
+        t1 = np.searchsorted(iptr, b, side="left")
+        bounds = np.clip(iptr[t0:t1 + 1], a, b) - a
+        tid = np.repeat(np.arange(t0, t1, dtype=np.int32), np.diff(bounds))
+        pos = np.asarray(ipos[a:b])
+        rel = pos.astype(np.float32) / np.maximum(base.lens[np.asarray(irow[a:b])] - 1, 1).astype(np.float32)
+        s_rel += np.bincount(tid, weights=rel, minlength=base.n_items)
+        s_early += np.bincount(tid, weights=pos < 10, minlength=base.n_items)
+    pos_mean = (s_rel / cnt).astype(np.float32)
+    early = (s_early / cnt).astype(np.float32)
     pos_mean[np.diff(iptr) == 0] = np.nan
     early[np.diff(iptr) == 0] = np.nan
     np.savez(path, pos_mean=pos_mean, early=early)
