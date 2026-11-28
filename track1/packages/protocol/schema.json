@@ -2033,6 +2033,18 @@
           ],
           "default": null,
           "title": "Chorus"
+        },
+        "flair": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flair"
         }
       },
       "required": [

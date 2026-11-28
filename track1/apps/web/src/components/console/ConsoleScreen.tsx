@@ -34,7 +34,6 @@ const FLAG_LABELS: Record<string, string> = {
   dropout: "Qui décroche",
   blindtest: "Blind test",
   wake_word: "« Hé Deezy »",
-  hr: "Pouls dans l'indice",
   statues: "Statues musicales",
   dedications: "Dédicaces",
   veto: "Veto démocratique",
@@ -337,15 +336,8 @@ function IndexPanel() {
           {Math.round(tick?.u ?? 0)}
         </p>
         <div className="space-y-2 pb-1">
-          <SubScore label="M · mouvement" weight="0,55" value={tick?.m} color="bg-acid" />
-          <SubScore
-            label="H · pouls"
-            weight="0,30"
-            value={tick?.h}
-            color="bg-orange"
-            note={tick?.hWarming ? "en chauffe (25 s)" : undefined}
-          />
-          <SubScore label="V · voix de la salle" weight="0,15" value={tick?.v} color="bg-teal" />
+          <SubScore label="M · mouvement (groupe 0,6 + rythme 0,3)" weight="0,90" value={tick?.m} color="bg-acid" />
+          <SubScore label="V · voix de la salle" weight="0,10" value={tick?.v} color="bg-teal" />
         </div>
       </div>
       <Sparkline values={values} className="mt-4 h-20 w-full" />
@@ -380,7 +372,6 @@ function GuestsPanel() {
                 <th className="px-2 py-1.5 text-right font-semibold">Énergie</th>
                 <th className="px-2 py-1.5 text-right font-semibold">Synchro</th>
                 <th className="px-2 py-1.5 text-right font-semibold">PLV</th>
-                <th className="px-2 py-1.5 text-right font-semibold">Pouls</th>
                 <th className="px-2 py-1.5" />
               </tr>
             </thead>
@@ -424,7 +415,6 @@ function GuestsPanel() {
                     <td className="px-2 py-1.5 text-right">{pct(p?.energy)}</td>
                     <td className="px-2 py-1.5 text-right">{pct(p?.sync)}</td>
                     <td className="px-2 py-1.5 text-right">{pct(p?.plv)}</td>
-                    <td className="px-2 py-1.5 text-right">{p?.bpm ?? "—"}</td>
                     <td className="px-2 py-1.5 text-right">
                       <button
                         type="button"
@@ -524,8 +514,7 @@ function SystemPanel() {
         </dd>
         <dt className="text-muted">Téléphones</dt>
         <dd className="tabular">
-          {sensors.length} · {sensors.filter((g) => g.sensors?.motion).length} mouvement ·{" "}
-          {sensors.filter((g) => g.sensors?.hr).length} pouls
+          {sensors.length} · {sensors.filter((g) => g.sensors?.motion).length} mouvement
         </dd>
       </dl>
       <h3 className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-muted">

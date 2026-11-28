@@ -389,6 +389,7 @@ class StateTick(Msg):
     volume: float = 1.0
     speech_ratio: float | None = None
     chorus: float | None = None
+    flair: str | None = None
 
 
 class PlayerLoad(Msg):

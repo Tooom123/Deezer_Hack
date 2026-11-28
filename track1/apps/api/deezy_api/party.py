@@ -39,7 +39,7 @@ DEFAULT_FLAGS: dict[str, bool] = {
     "bilingual": True,
     "artist_report": True,
     "dj_voice": True,
-    "hr": True,
+    "hr": False,
 }
 
 SendFn = Callable[[str], Awaitable[None]]

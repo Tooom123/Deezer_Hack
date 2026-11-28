@@ -1,4 +1,4 @@
-"""Indice Unisson : combine mouvement (0,55), pouls (0,30) et voix de la salle (0,15).
+"""Indice Unisson : combine mouvement de groupe (0,60), rythme PLV (0,30) et voix (0,10).
 
 Pondération renormalisée selon les signaux disponibles, lissage EMA τ = 3 s, affichage 0–100.
 Un indice par invité (sa contribution à la synchronie) alimente les Deezy et le décrochage.
@@ -90,7 +90,6 @@ class UnissonEngine:
         envs: dict[str, S.Arr] = {}
         plvs: dict[str, float] = {}
         energies: dict[str, float] = {}
-        hr_series: dict[str, S.Arr] = {}
         guests = [
             g for g in party.guests.values() if g.public.connected and g.public.kind != "radio"
         ]
@@ -119,15 +118,13 @@ class UnissonEngine:
                     if len(gs.rms_history) >= 8:
                         gs.motion_baseline = float(median(gs.rms_history))
                     energies[g.id] = S.normalized_energy(mf.energy_raw, gs.motion_baseline)
-            if gs.hr and party.flags.get("hr", True):
-                hr_series[g.id] = gs.hr_array(now - HR_SPAN_MS)
-
         sync, per_sync = S.group_sync(envs)
         plv_mean = float(np.mean(list(plvs.values()))) if plvs else None
         self.m = S.motion_score(sync, plv_mean)
-        self.h, per_h, self.h_warming = S.hr_sync(hr_series, float(now))
+        self.h = None
+        self.h_warming = False
         self.v = self._voice_score(now)
-        raw = S.combine(self.m, self.h, self.v)
+        raw = S.combine_unisson(sync, plv_mean, self.v)
 
         dt = 0.25 if self._last_ts is None else max(0.05, (now - self._last_ts) / 1000.0)
         self._last_ts = now
@@ -139,22 +136,16 @@ class UnissonEngine:
 
         per: dict[str, P.GuestTick] = {}
         for g in guests:
-            gm = S.motion_score(per_sync.get(g.id), plvs.get(g.id))
-            graw = S.combine(gm, per_h.get(g.id), None)
+            graw = S.combine_unisson(per_sync.get(g.id), plvs.get(g.id), None)
             prev = self._guest_u.get(g.id, 0.0)
             gu = prev + alpha * ((graw if graw is not None else 0.0) - prev)
             self._guest_u[g.id] = gu
-            last_bpm = (
-                store.guests[g.id].hr[-1][1]
-                if g.id in store.guests and store.guests[g.id].hr
-                else None
-            )
             per[g.id] = P.GuestTick(
                 u=round(gu * 100, 1),
                 energy=round(energies.get(g.id, 0.0), 3),
                 sync=round(per_sync[g.id], 3) if g.id in per_sync else None,
                 plv=round(plvs[g.id], 3) if g.id in plvs else None,
-                bpm=round(last_bpm) if last_bpm else None,
+                bpm=None,
                 dropped=bool(dropout and dropout.is_dropped(g.id)),
                 engagement=round(energies.get(g.id, 0.0), 3),
             )

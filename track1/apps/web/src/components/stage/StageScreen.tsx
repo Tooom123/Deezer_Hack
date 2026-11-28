@@ -167,6 +167,15 @@ function Stage({ code }: { code: string }) {
             >
               {u}
             </p>
+            {tick?.flair && (
+              <p
+                role="status"
+                className="mt-[1.4vh] inline-flex max-w-[48vw] items-center gap-2 rounded-full border border-purple/40 bg-black/70 px-4 py-1.5 text-xs font-semibold text-white/95 backdrop-blur-sm md:text-[1.9vh]"
+              >
+                <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-full bg-purple" />
+                <span className="truncate">{tick.flair}</span>
+              </p>
+            )}
           </div>
           {inBlindtest ? (
             <div className="rounded-full border border-teal/40 bg-black/70 px-4 py-1.5 text-right backdrop-blur-sm">

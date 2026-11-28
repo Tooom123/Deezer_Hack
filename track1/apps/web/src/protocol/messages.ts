@@ -621,6 +621,7 @@ export interface StateTick {
   volume?: number;
   speechRatio?: number | null;
   chorus?: number | null;
+  flair?: string | null;
 }
 /**
  * This interface was referenced by `ProtocolRoot`'s JSON-Schema

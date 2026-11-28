@@ -82,7 +82,7 @@ export function ReplayScreen({ id }: { id: string }) {
     if (!storyRef.current || !data) return;
     setExporting(true);
     try {
-      const url = await toPng(storyRef.current, { pixelRatio: 2, cacheBust: true });
+      const url = await toPng(storyRef.current, { canvasWidth: 1080, canvasHeight: 1920, pixelRatio: 3, cacheBust: true });
       const a = document.createElement("a");
       a.download = `my-deezer-night-${data.code.toLowerCase()}.png`;
       a.href = url;

@@ -96,7 +96,7 @@ def attach(party: Party) -> None:
 
     async def on_hr(client: Client | None, _t: str, data: P.Msg) -> None:
         assert isinstance(data, P.SensorHr)
-        if client and client.guest_id and party.flags.get("hr", True):
+        if client and client.guest_id and party.flags.get("hr", False):
             store.add_hr(client.guest_id, data.ts, data.bpm, data.source)
             g = party.guests.get(client.guest_id)
             if g:
@@ -111,7 +111,6 @@ def attach(party: Party) -> None:
         await party.update_guest(g)
         bits = [
             "mouvement" if data.sensors.motion else None,
-            f"pouls ({data.sensors.hr_source})" if data.sensors.hr else None,
             "micro" if data.sensors.mic else None,
         ]
         on = ", ".join(b for b in bits if b) or "aucun capteur"

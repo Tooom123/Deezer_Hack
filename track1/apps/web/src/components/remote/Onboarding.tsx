@@ -459,7 +459,7 @@ export function StepDeezy({
 /* --------------------------------------------------------------- capteurs */
 export function StepSensors({ code, onDone }: { code: string; onDone: () => void }) {
   const s = useSensors();
-  const [busy, setBusy] = useState<"motion" | "ble" | null>(null);
+  const [busy, setBusy] = useState(false);
 
   return (
     <RemoteFrame
@@ -467,15 +467,22 @@ export function StepSensors({ code, onDone }: { code: string; onDone: () => void
       step={4}
       total={TOTAL}
       action={
-        <Button size="xl" className="w-full" onClick={onDone}>
-          {s.motion === "on" ? "C'est parti" : "Continuer sans capteur"}
+        <Button
+          size="xl"
+          className="w-full"
+          onClick={() => {
+            void guestSensors.enableWakeLock();
+            onDone();
+          }}
+        >
+          {s.motion === "on" ? "Je rejoins la soirée" : "Continuer sans capteur"}
         </Button>
       }
     >
       <StepTitle kicker="Avant de danser">Deezy sent quand vous bougez ensemble</StepTitle>
       <p className="mt-3 text-muted">
-        On mesure si les invités réagissent <strong className="text-text">au même moment</strong> :
-        pas ta performance, et on ne prétend pas que ton cœur suit le tempo.
+        On mesure si les invités bougent <strong className="text-text">au même moment</strong> :
+        pas ta performance, juste l&apos;énergie partagée de la salle.
       </p>
 
       <div className="mt-6 space-y-3">
@@ -484,14 +491,14 @@ export function StepSensors({ code, onDone }: { code: string; onDone: () => void
           title="Mouvement du téléphone"
           desc={
             s.motion === "on"
-              ? "Actif. Garde le téléphone en poche ou en main."
+              ? "Actif. Garde le téléphone en main — l'écran reste allumé."
               : s.motion === "silent"
                 ? "Aucun mouvement reçu : cet appareil n'a peut-être pas d'accéléromètre."
                 : s.motion === "denied"
                   ? "Refusé. Autorise « Mouvement et orientation » dans les réglages du navigateur."
                   : s.motion === "unsupported"
                     ? "Ce navigateur ne donne pas accès à l'accéléromètre."
-                    : "Le cœur de l'indice Unisson (55 %)."
+                    : "Le moteur de l'indice Unisson (mouvement de groupe + rythme)."
           }
           on={s.motion === "on"}
           action={
@@ -502,66 +509,23 @@ export function StepSensors({ code, onDone }: { code: string; onDone: () => void
             ) : (
               <Button
                 tone="acid"
-                disabled={busy !== null || s.motion === "unsupported"}
+                disabled={busy || s.motion === "unsupported"}
                 onClick={async () => {
-                  setBusy("motion");
+                  setBusy(true);
                   await guestSensors.enableMotion();
-                  setBusy(null);
+                  setBusy(false);
                   haptic(20);
                 }}
               >
-                {busy === "motion" ? <Spinner /> : "Autoriser"}
+                {busy ? <Spinner /> : "Autoriser"}
               </Button>
-            )
-          }
-        />
-        <SensorRow
-          color="bg-orange"
-          title="Pouls (facultatif)"
-          desc={
-            s.hr === "ble"
-              ? `Connecté : ${s.hrDevice ?? "capteur"}${s.bpm ? ` · ${s.bpm} bpm` : ""}`
-              : s.hr === "sim"
-                ? "Pouls simulé (démo)."
-                : s.ios
-                  ? "Le Bluetooth web n'existe pas sur iPhone (Safari). Tu peux utiliser le simulateur."
-                  : s.bleAvailable
-                    ? "Ceinture cardio ou montre qui diffuse son pouls (Bluetooth)."
-                    : "Bluetooth web indisponible sur ce navigateur (Chrome Android ou ordinateur requis)."
-          }
-          error={s.hrError}
-          on={s.hr !== "off"}
-          action={
-            s.hr !== "off" ? (
-              <Button tone="ghost" onClick={() => guestSensors.stopHr()}>
-                Couper
-              </Button>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {s.bleAvailable && (
-                  <Button
-                    tone="light"
-                    disabled={busy !== null}
-                    onClick={async () => {
-                      setBusy("ble");
-                      await guestSensors.connectBle();
-                      setBusy(null);
-                    }}
-                  >
-                    {busy === "ble" ? <Spinner /> : "Connecter"}
-                  </Button>
-                )}
-                <Button tone="ghost" onClick={() => guestSensors.startSimHr()}>
-                  Simuler
-                </Button>
-              </div>
             )
           }
         />
       </div>
       <p className="mt-6 text-sm leading-relaxed text-muted">
-        Rien n&apos;est enregistré : le pouls reste en mémoire le temps de la soirée, seuls des
-        indices de groupe vont dans le replay. Tu peux tout couper à tout moment.
+        Rien n&apos;est enregistré : le mouvement est calculé en direct, seuls des indices de groupe
+        vont dans le replay. Tu peux tout couper à tout moment.
       </p>
     </RemoteFrame>
   );

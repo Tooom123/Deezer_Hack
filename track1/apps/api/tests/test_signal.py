@@ -137,13 +137,22 @@ def test_hr_is_warming_up_before_25_seconds() -> None:
 
 def test_combine_renormalizes_available_signals() -> None:
     assert S.combine(0.8, None, None) == pytest.approx(0.8)
-    assert S.combine(1.0, 0.0, None) == pytest.approx(0.55 / 0.85)
+    assert S.combine(1.0, 0.0, None) == pytest.approx(1.0)
+    assert S.combine(1.0, None, 0.0) == pytest.approx(0.9)
     assert S.combine(None, None, None) is None
     assert S.combine(0.5, 0.5, 0.5) == pytest.approx(0.5)
 
 
+def test_combine_unisson_weights_06_03_01() -> None:
+    assert S.combine_unisson(1.0, 0.0, 0.0) == pytest.approx(0.6)
+    assert S.combine_unisson(0.0, 1.0, 0.0) == pytest.approx(0.3)
+    assert S.combine_unisson(0.0, 0.0, 1.0) == pytest.approx(0.1)
+    assert S.combine_unisson(1.0, 0.0, None) == pytest.approx(0.6 / 0.9)
+    assert S.combine_unisson(None, None, None) is None
+
+
 def test_motion_score_weights() -> None:
-    assert S.motion_score(1.0, 0.0) == pytest.approx(0.6)
+    assert S.motion_score(1.0, 0.0) == pytest.approx(0.6 / 0.9)
     assert S.motion_score(None, 0.9) == pytest.approx(0.9)
     assert S.motion_score(None, None) is None
 

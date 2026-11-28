@@ -5,8 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Deezy2D } from "@/components/deezy/Deezy2D";
 import { choreograph } from "@/lib/choreo";
 import { beatNow } from "@/lib/usePhase";
+import {
+  PTT_SAMPLE_RATE,
+  pttAudioSupported,
+  startPttAudio,
+  type PttRecorderHandle,
+} from "@/lib/sensors/pttAudio";
 import { dictationAvailable, startDictation, type DictationHandle } from "@/lib/voice/dictation";
-import { useSensors } from "@/store/sensors";
+import { guestSensors, useSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
 import { RemoteFrame } from "./ui";
 import { BlindtestRemote } from "./BlindtestRemote";
@@ -38,12 +44,38 @@ export function RemoteLive({
   const [pttText, setPttText] = useState("");
   const [cmdInput, setCmdInput] = useState("");
   const [cmdFeedback, setCmdFeedback] = useState<string | null>(null);
-  const [hasSpeech, setHasSpeech] = useState(false);
+  const [hasMic, setHasMic] = useState(false);
+  const [preferBrowserStt, setPreferBrowserStt] = useState(false);
   const dictRef = useRef<DictationHandle | null>(null);
+  const recRef = useRef<PttRecorderHandle | null>(null);
+  const pressingRef = useRef(false);
 
   useEffect(() => {
-    setHasSpeech(dictationAvailable());
+    setHasMic(pttAudioSupported() || dictationAvailable());
+    void guestSensors.enableWakeLock();
   }, []);
+
+  useEffect(() => {
+    if (!conn) return;
+    return conn.on("voice.transcript", (msg) => {
+      if (msg.purpose !== "command") return;
+      if (msg.engine === "none") {
+        // STT Gradium inactif côté serveur : bascule sur la dictée navigateur
+        if (dictationAvailable()) setPreferBrowserStt(true);
+        setCmdFeedback("STT serveur inactif — utilise le champ texte ou réessaie.");
+        window.setTimeout(() => setCmdFeedback(null), 3000);
+        return;
+      }
+      if (msg.ok && msg.text) {
+        setPttText(msg.text);
+        setCmdFeedback(`Entendu : « ${msg.text} »`);
+        window.setTimeout(() => setCmdFeedback(null), 2600);
+      } else if (msg.error) {
+        setCmdFeedback(msg.error);
+        window.setTimeout(() => setCmdFeedback(null), 2600);
+      }
+    });
+  }, [conn]);
 
   const sendIntent = useCallback(
     (text: string, source: "ptt" | "text") => {
@@ -56,16 +88,51 @@ export function RemoteLive({
     [conn],
   );
 
-  const togglePtt = () => {
-    if (pttActive) {
-      navigator.vibrate?.(12);
-      dictRef.current?.stop();
-      dictRef.current = null;
-      setPttActive(false);
-      return;
-    }
+  const startPtt = async () => {
+    if (pressingRef.current || !conn) return;
+    pressingRef.current = true;
+    void guestSensors.enableWakeLock();
     navigator.vibrate?.([18, 24, 18]);
     setPttText("");
+    setCmdFeedback(null);
+
+    if (!preferBrowserStt && pttAudioSupported()) {
+      setPttActive(true);
+      const startedAt = conn.clock.now();
+      let uttId = "";
+      const handle = await startPttAudio({
+        onChunk: (pcm, seq, final) => {
+          conn.send("voice.audio", {
+            utterance: uttId,
+            purpose: "command",
+            seq,
+            sampleRate: PTT_SAMPLE_RATE,
+            pcm,
+            final,
+            ts: startedAt,
+          });
+        },
+        onError: (reason) => {
+          setPttActive(false);
+          pressingRef.current = false;
+          setCmdFeedback(
+            reason === "denied"
+              ? "Micro refusé — autorise le micro ou tape ta commande."
+              : "Micro indisponible sur ce navigateur.",
+          );
+        },
+      });
+      if (!handle) return;
+      uttId = handle.utterance;
+      if (!pressingRef.current) {
+        handle.stop();
+        setPttActive(false);
+        return;
+      }
+      recRef.current = handle;
+      return;
+    }
+
     const handle = startDictation({
       lang,
       onPartial: (t) => setPttText(t),
@@ -73,13 +140,40 @@ export function RemoteLive({
         setPttText(t);
         sendIntent(t, "ptt");
         setPttActive(false);
+        pressingRef.current = false;
       },
-      onError: () => setPttActive(false),
-      onEnd: () => setPttActive(false),
+      onError: () => {
+        setPttActive(false);
+        pressingRef.current = false;
+      },
+      onEnd: () => {
+        setPttActive(false);
+        pressingRef.current = false;
+      },
     });
     if (handle) {
       dictRef.current = handle;
       setPttActive(true);
+    } else {
+      pressingRef.current = false;
+    }
+  };
+
+  const stopPtt = () => {
+    if (!pressingRef.current) return;
+    pressingRef.current = false;
+    navigator.vibrate?.(12);
+    if (recRef.current) {
+      recRef.current.stop();
+      recRef.current = null;
+      setPttActive(false);
+      setCmdFeedback("Transcription…");
+      return;
+    }
+    if (dictRef.current) {
+      dictRef.current.stop();
+      dictRef.current = null;
+      setPttActive(false);
     }
   };
 
@@ -147,17 +241,23 @@ export function RemoteLive({
       <div className="mt-4 flex flex-col items-center gap-3">
         <button
           type="button"
-          onClick={togglePtt}
-          disabled={!hasSpeech}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            void startPtt();
+          }}
+          onPointerUp={stopPtt}
+          onPointerCancel={stopPtt}
+          onContextMenu={(e) => e.preventDefault()}
+          disabled={!hasMic}
           aria-pressed={pttActive}
-          className={`relative flex min-h-[156px] w-[42%] min-w-[144px] max-w-[200px] flex-col items-center justify-center gap-1 rounded-[50%] px-4 font-display text-base font-extrabold uppercase tracking-[0.06em] transition-all duration-150 active:scale-95 ${
+          className={`relative flex min-h-[156px] w-[42%] min-w-[144px] max-w-[200px] touch-none select-none flex-col items-center justify-center gap-1 rounded-[50%] px-4 font-display text-base font-extrabold uppercase tracking-[0.06em] transition-all duration-150 active:scale-95 ${
             pttActive
               ? "scale-105 bg-teal text-black ring-8 ring-teal/35 shadow-[0_0_40px_rgba(150,249,243,0.45)]"
-              : hasSpeech
+              : hasMic
                 ? "bg-purple text-white shadow-[0_0_28px_rgba(162,56,255,0.35)] hover:bg-purple-700"
                 : "border border-line bg-surface text-muted"
           }`}
-          title={hasSpeech ? "Appuyer pour parler au DJ" : "Micro indisponible sur ce navigateur"}
+          title={hasMic ? "Maintenir appuyé pour parler au DJ" : "Micro indisponible sur ce navigateur"}
         >
           {pttActive && (
             <span
@@ -167,7 +267,7 @@ export function RemoteLive({
           )}
           <span className="text-lg leading-tight">{pttActive ? "Écoute…" : "Parler"}</span>
           <span className="text-xs font-bold tracking-[0.12em] opacity-85">
-            {pttActive ? "Appuyer pour finir" : "au DJ"}
+            {pttActive ? "Relâcher pour envoyer" : "Maintenir · DJ"}
           </span>
         </button>
         {pttText && <p className="text-center text-sm font-semibold text-teal">« {pttText} »</p>}
@@ -210,11 +310,11 @@ export function RemoteLive({
           fill={energyPct / 100}
         />
         <Meter
-          label="Pouls"
-          value={sensors.bpm ? `${sensors.bpm}` : sensors.hr === "off" ? "—" : "…"}
-          unit={sensors.bpm ? "bpm" : ""}
-          color="bg-orange"
-          fill={sensors.bpm ? Math.min(1, (sensors.bpm - 50) / 130) : 0}
+          label="Synchronie"
+          value={mine?.sync != null ? `${Math.round(mine.sync * 100)}` : "—"}
+          unit={mine?.sync != null ? "%" : ""}
+          color="bg-purple"
+          fill={mine?.sync ?? 0}
         />
       </div>
 
@@ -224,8 +324,8 @@ export function RemoteLive({
           onClick={onSensors}
           className="h-11 rounded-full bg-surface px-4 font-semibold"
         >
-          Capteurs : {sensors.motion === "on" ? "mouvement" : "mouvement coupé"}
-          {sensors.hr !== "off" ? " + pouls" : ""}
+          Capteur : {sensors.motion === "on" ? "mouvement actif" : "mouvement coupé"}
+          {sensors.wakeLock === "on" ? " · écran allumé" : ""}
         </button>
         <button
           type="button"

@@ -264,8 +264,8 @@ def normalized_energy(rms_now: float, baseline: float | None) -> float:
 
 
 def motion_score(sync: float | None, plv_mean: float | None) -> float | None:
-    """M = 0,6 × synchronie de groupe + 0,4 × PLV moyen (renormalisé si l'un manque)."""
-    parts = [(0.6, sync), (0.4, plv_mean)]
+    """Mouvement combiné : 0,6 synchronie de groupe + 0,3 PLV moyen (renormalisé)."""
+    parts = [(0.6, sync), (0.3, plv_mean)]
     avail = [(w, v) for w, v in parts if v is not None]
     if not avail:
         return None
@@ -334,13 +334,26 @@ def hr_sync(series: dict[str, Arr], now_ms: float) -> tuple[float | None, dict[s
 
 
 # ----------------------------------------------------------------------- indice
-WEIGHTS = {"m": 0.55, "h": 0.30, "v": 0.15}
+# Indice sans pouls : 0,6 mouvement de groupe + 0,3 mouvement en rythme (PLV) + 0,1 voix salle
+UNISSON_WEIGHTS = {"group": 0.6, "beat": 0.3, "voice": 0.1}
+WEIGHTS = {"m": 0.90, "h": 0.0, "v": 0.10}
+
+
+def combine_unisson(
+    motion_group: float | None, motion_beat: float | None, voice: float | None
+) -> float | None:
+    """Combinaison pondérée 0,6 / 0,3 / 0,1 renormalisée selon les signaux disponibles (0..1)."""
+    parts = [("group", motion_group), ("beat", motion_beat), ("voice", voice)]
+    avail = [(UNISSON_WEIGHTS[k], x) for k, x in parts if x is not None]
+    if not avail:
+        return None
+    return float(sum(w * x for w, x in avail) / sum(w for w, _ in avail))
 
 
 def combine(m: float | None, h: float | None, v: float | None) -> float | None:
-    """Combinaison pondérée renormalisée selon les signaux disponibles (0..1)."""
+    """Combinaison pondérée renormalisée selon les signaux disponibles (0..1, sans pouls)."""
     parts = [("m", m), ("h", h), ("v", v)]
-    avail = [(WEIGHTS[k], x) for k, x in parts if x is not None]
+    avail = [(WEIGHTS[k], x) for k, x in parts if x is not None and WEIGHTS[k] > 0.0]
     if not avail:
         return None
     return float(sum(w * x for w, x in avail) / sum(w for w, _ in avail))
