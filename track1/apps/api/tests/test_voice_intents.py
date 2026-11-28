@@ -384,7 +384,7 @@ def test_prosody_follows_energy() -> None:
 
     assert prosody_for(None) == {}
     calm, hot = prosody_for(0.0), prosody_for(1.0)
-    assert calm["temp"] >= 0.85 + 0.45 * 0.35 - 1e-9  # plancher : jamais morne
+    assert calm["temp"] >= 1.09  # plancher 0,7 : toujours pêchu, même calme
     assert hot["temp"] > calm["temp"]
     assert hot["padding_bonus"] < calm["padding_bonus"] < 0  # plus vite quand ça chauffe
 
@@ -407,7 +407,7 @@ async def test_dj_energy_follows_party() -> None:
     party.services["unisson"] = FakeUnisson(90)
     party.ambiance = "piste"
     high = dj.energy("track_start")
-    assert 0.35 <= low < high <= 1.0
+    assert 0.7 <= low < high <= 1.0
     assert dj.energy("unison_high") >= high  # moment fort : boost
 
 
@@ -418,9 +418,11 @@ async def test_dj_hype_only_when_hot() -> None:
     party = Party("NRJ2")
     dj: DjVoice = party.services["dj_voice"]
     assert dj.hype("Bonsoir !", "fr", 0.5) == "Bonsoir !"
-    hyped = [dj.hype("On danse !", "fr", 1.0) for _ in range(30)]
-    assert any(h.split(" On")[0] in HYPE_FR for h in hyped if h != "On danse !")
-    prefixes = [h.replace(" On danse !", "") for h in hyped if h != "On danse !"]
+    hyped = [dj.hype("Toute la salle danse !", "fr", 1.0) for _ in range(30)]
+    assert any(h.split(" Toute")[0] in HYPE_FR for h in hyped if h != "Toute la salle danse !")
+    prefixes = [
+        h.replace(" Toute la salle danse !", "") for h in hyped if h != "Toute la salle danse !"
+    ]
     assert all(a != b for a, b in itertools.pairwise(prefixes))
 
 
@@ -475,3 +477,33 @@ async def test_asr_retries_when_key_shared(monkeypatch: pytest.MonkeyPatch) -> N
 
     assert await g.GradiumASR("k").transcribe(pcm()) == "ok"
     assert calls == 2
+
+
+def test_dj_lines_always_punchy() -> None:
+    from deezy_api.services.dj_lines import TEMPLATES_FR, TEMPLATES_PT
+
+    for event, lines in TEMPLATES_PT.items():
+        assert len(lines) >= 5, f"PT {event} : {len(lines)} répliques"
+    calm = [line for line in TEMPLATES_FR["ambiance_apero"]]
+    assert all("!" in line for line in calm)  # même l'apéro reste pêchu
+    assert not any("tranquille" in line for line in calm)
+
+
+@pytest.mark.asyncio
+async def test_dj_hype_never_doubles_interjection() -> None:
+    party = Party("NRJ3")
+    dj: DjVoice = party.services["dj_voice"]
+    for _ in range(40):
+        out = dj.hype("Ouais ! Tout le monde à l'unisson !", "fr", 1.0)
+        assert not out.startswith(("Ouais ! Ouais", "Allez ! Ouais", "Wouhou ! Ouais"))
+
+
+def test_dj_text_helpers() -> None:
+    from deezy_api.services.dj_voice import elide, starts_with_exclamation
+
+    assert elide("Une seule vie de Angèle !") == "Une seule vie d'Angèle !"
+    assert elide("Sirens de Indochine") == "Sirens d'Indochine"
+    assert elide("carmen de Stromae") == "carmen de Stromae"
+    assert starts_with_exclamation("Boum ! Toute la salle !")
+    assert starts_with_exclamation("Hé Inès ! Celui-là !")
+    assert not starts_with_exclamation("Toute la salle chante en chœur !")
