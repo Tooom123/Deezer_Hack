@@ -5,6 +5,10 @@ import type { ReactNode } from "react";
 export const fieldBase =
   "min-w-0 flex-1 rounded-field border-2 border-transparent bg-surface px-4 text-base font-medium text-text transition-colors duration-quick placeholder:text-muted focus:border-accent-text focus-visible:outline-none";
 export const fieldClass = `h-14 ${fieldBase}`;
+export const glass = "bg-white/[0.08] ring-1 ring-inset ring-white/10";
+const glassControl = `flex items-center justify-center gap-2 rounded-full font-semibold text-text transition-[background-color,transform] duration-base ease-out hover:bg-white/[0.14] active:scale-[0.98] ${glass}`;
+export const glassButton = `h-11 px-4 text-sm ${glassControl}`;
+export const glassChip = `h-9 px-3 text-xs ${glassControl}`;
 
 /** Gabarit d'écran de la Télécommande : contenu en haut, action principale dans la zone du pouce. */
 export function RemoteFrame({
@@ -14,6 +18,9 @@ export function RemoteFrame({
   children,
   action,
   onBack,
+  backdrop,
+  overlay,
+  className = "",
 }: {
   step?: number;
   total?: number;
@@ -21,9 +28,20 @@ export function RemoteFrame({
   children: ReactNode;
   action?: ReactNode;
   onBack?: () => void;
+  backdrop?: ReactNode;
+  overlay?: ReactNode;
+  className?: string;
 }) {
   return (
-    <main className="theme-night mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
+    <main
+      className={`theme-night relative isolate mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] ${className}`}
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh overflow-hidden bg-bg bg-[radial-gradient(100%_55%_at_50%_0%,var(--color-purple-900),transparent)]"
+      >
+        {backdrop}
+      </div>
       <header className="flex h-12 items-center gap-3">
         {onBack && (
           <button
@@ -62,8 +80,8 @@ export function RemoteFrame({
         ) : (
           <span className="font-display text-xl font-extrabold">Deezy</span>
         )}
-        <p className="tabular ml-auto rounded-tag bg-surface px-2 py-1 text-sm font-semibold">
-          <span className="font-medium text-muted">Soirée</span> {code}
+        <p className={`tabular ml-auto rounded-full px-3 py-1 text-sm font-semibold ${glass}`}>
+          <span className="font-medium text-white/60">Soirée</span> {code}
         </p>
       </header>
       <div className="rise-in flex flex-1 flex-col pb-4 pt-4">{children}</div>
@@ -72,6 +90,11 @@ export function RemoteFrame({
           {action}
         </div>
       )}
+      {overlay}
+      <div
+        aria-hidden
+        className="grain pointer-events-none fixed inset-x-0 top-0 z-50 h-lvh opacity-20 mix-blend-overlay"
+      />
     </main>
   );
 }
