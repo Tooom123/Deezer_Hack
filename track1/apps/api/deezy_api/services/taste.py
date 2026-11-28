@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+import re
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
 from .. import protocol as P
+from ..adapters.llm import LLMAdapter, LLMError, RulesLLM
 from . import deezy as deezy_service
 from .catalog import catalog
 
@@ -83,6 +85,68 @@ async def expand_pool(party: Party, g: Guest) -> None:
     await party.bus.publish("pool.updated", {"guest_id": g.id})
 
 
+# ------------------------------------------------------------ onboarding vocal
+TASTE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "liked": {"type": "array", "items": {"type": "string"}},
+        "hated": {"type": "string", "description": "artiste détesté, sinon vide"},
+    },
+    "required": ["liked", "hated"],
+    "additionalProperties": False,
+}
+
+TASTE_PROMPT = """Un invité de soirée répond à la question « Dis-moi 3 artistes que tu adores et 1
+que tu ne supportes pas ». Transcription automatique (fautes possibles) : « {text} »
+Extrais les noms d'artistes ou de groupes musicaux, orthographiés correctement :
+"liked" (au plus 5, dans l'ordre) et "hated" (un seul, vide s'il n'en cite pas).
+N'invente aucun artiste qui n'est pas cité."""
+
+_HATE = re.compile(
+    r"(?:je\s+)?(?:d[ée]teste|ne\s+supporte\s+pas|supporte\s+pas|n'?aime\s+pas|odeio|"
+    r"n[ãa]o\s+suporto|n[ãa]o\s+gosto\s+de)\s+(?:du|de\s+la|des|de|d'|le|la|les)?\s*",
+    re.IGNORECASE,
+)
+_LEAD = re.compile(
+    r"^(?:(?:alors|euh|bah|ben|bon|ok|oui|moi|perso|ent[ãa]o|eu)[\s,]+)*"
+    r"(?:j'?\s*adore|j'?\s*aime(?:\s+bien)?|"
+    r"je\s+kiffe|amo|adoro|gosto\s+de|curto)?\s*",
+    re.IGNORECASE,
+)
+
+
+def parse_tastes_rules(text: str) -> tuple[list[str], str | None]:
+    """Repli sans LLM : « j'adore A, B et C, je déteste D » → ([A, B, C], D)."""
+    hated: str | None = None
+    m = _HATE.search(text)
+    liked_part = text
+    if m:
+        liked_part = text[: m.start()]
+        rest = re.split(r"[,.;!?]|\s+(?:et|e|mais)\s+", text[m.end() :])[0].strip()
+        hated = rest or None
+    liked_part = _LEAD.sub("", liked_part.strip())
+    liked_part = re.sub(r"(?:[\s,]+(?:mais|par contre|et|e))?[\s,]*$", "", liked_part)
+    pieces = re.split(r"\s*(?:,|;|/|\bet\b|\be\b|\bpuis\b)\s*", liked_part)
+    stop = {"", "mais", "par contre", "et", "e", "aussi"}
+    liked = [p.strip(" .!?'\"").strip() for p in pieces]
+    liked = [p for p in liked if p.lower() not in stop and len(p) >= 2][:5]
+    return liked, hated
+
+
+async def extract_tastes(llm: LLMAdapter, text: str) -> tuple[list[str], str | None]:
+    """Artistes aimés / détesté depuis une phrase ; LLM si disponible, sinon règles."""
+    if not isinstance(llm, RulesLLM):
+        try:
+            data = await llm.complete_json(TASTE_SCHEMA, TASTE_PROMPT.format(text=text[:400]))
+            liked = [str(x).strip() for x in data.get("liked", []) if str(x).strip()][:5]
+            hated = str(data.get("hated", "")).strip() or None
+            if liked or hated:
+                return liked, hated
+        except LLMError as exc:
+            log.warning("taste.llm_failed", error=str(exc))
+    return parse_tastes_rules(text)
+
+
 def attach(party: Party) -> None:
     async def on_taste(client: Client | None, _t: str, data: P.Msg) -> None:
         assert isinstance(data, P.TasteSubmit)
@@ -91,4 +155,22 @@ def attach(party: Party) -> None:
             return
         await apply_tastes(party, g, data.liked, data.hated)
 
+    async def on_voice_taste(evt: dict[str, Any]) -> None:
+        g = party.guests.get(str(evt.get("guest_id") or ""))
+        text = str(evt.get("text") or "").strip()
+        if g is None or not text:
+            return
+        llm = party.services.get("llm") or RulesLLM()
+        liked, hated = await extract_tastes(llm, text)
+        if not liked:
+            party.log("taste", f"Aucun artiste compris pour {g.name} : « {text} »", "warn")
+            return
+        await apply_tastes(
+            party,
+            g,
+            [P.ArtistRef(name=n) for n in liked],
+            P.ArtistRef(name=hated) if hated else None,
+        )
+
     party.on("taste.submit", on_taste)
+    party.bus.subscribe("voice.taste", on_voice_taste)

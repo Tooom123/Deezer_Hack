@@ -120,3 +120,75 @@ def test_onboarding_over_websocket() -> None:
             )
             upd = _recv_until(ws, "guest.updated", lambda d: d["guest"]["sensors"]["hr"])
             assert upd["guest"]["sensors"]["hrSource"] == "sim"
+
+
+# ------------------------------------------------------------ onboarding vocal
+import pytest  # noqa: E402
+
+from deezy_api.party import Party  # noqa: E402
+from deezy_api.services import taste as taste_service  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("phrase", "liked", "hated"),
+    [
+        (
+            "J'adore Daft Punk, Aya Nakamura et Stromae, je déteste Jul",
+            ["Daft Punk", "Aya Nakamura", "Stromae"],
+            "Jul",
+        ),
+        (
+            "alors euh moi j'aime bien Angèle, Orelsan, PNL mais je supporte pas Booba",
+            ["Angèle", "Orelsan", "PNL"],
+            "Booba",
+        ),
+        (
+            "Eu amo Anitta, Ludmilla e Marília Mendonça, odeio Pablo Vittar",
+            ["Anitta", "Ludmilla", "Marília Mendonça"],
+            "Pablo Vittar",
+        ),
+        ("Daft Punk et Justice", ["Daft Punk", "Justice"], None),
+    ],
+)
+def test_parse_tastes_rules(phrase: str, liked: list[str], hated: str | None) -> None:
+    assert taste_service.parse_tastes_rules(phrase) == (liked, hated)
+
+
+class _FakeLLM:
+    def __init__(self, data: dict[str, Any]) -> None:
+        self.data = data
+
+    async def complete_json(self, schema: dict[str, Any], prompt: str) -> dict[str, Any]:
+        assert schema is taste_service.TASTE_SCHEMA
+        return self.data
+
+
+@pytest.mark.asyncio
+async def test_extract_tastes_uses_llm_then_rules() -> None:
+    llm = _FakeLLM({"liked": ["Daft Punk", "Justice"], "hated": "Jul"})
+    assert await taste_service.extract_tastes(llm, "dafte punk justisse pas jul") == (
+        ["Daft Punk", "Justice"],
+        "Jul",
+    )
+    empty = _FakeLLM({"liked": [], "hated": ""})
+    assert await taste_service.extract_tastes(empty, "J'adore Angèle") == (["Angèle"], None)
+
+
+@pytest.mark.asyncio
+async def test_voice_taste_applies_tastes(monkeypatch: pytest.MonkeyPatch) -> None:
+    party = Party("VTST")  # Party() branche déjà tous les services
+    g = Guest(public=P.GuestPublic(id="g1", name="Inès"))
+    party.guests["g1"] = g
+    calls: list[tuple[list[str], str | None]] = []
+
+    async def fake_apply(
+        _party: Party, guest: Guest, liked: list[P.ArtistRef], hated: P.ArtistRef | None
+    ) -> None:
+        assert guest is g
+        calls.append(([a.name for a in liked], hated.name if hated else None))
+
+    monkeypatch.setattr(taste_service, "apply_tastes", fake_apply)
+    await party.bus.publish(
+        "voice.taste", {"guest_id": "g1", "text": "j'adore Stromae et Angèle, je déteste Jul"}
+    )
+    assert calls == [(["Stromae", "Angèle"], "Jul")]

@@ -116,7 +116,6 @@ async def test_voice_input_routes_ptt_command(monkeypatch: pytest.MonkeyPatch) -
 
     party = Party("PTT1")
     party.settings = party.settings.model_copy(update={"stt": "gradium", "gradium_api_key": "x"})
-    wiring.attach_all(party)
     vi: VoiceInput = party.services["voice_input"]
     seen: dict[str, object] = {}
 
@@ -158,7 +157,6 @@ async def test_voice_input_disabled_without_key() -> None:
     from deezy_api.services.voice_input import VoiceInput
 
     party = Party("PTT2")
-    wiring.attach_all(party)
     vi: VoiceInput = party.services["voice_input"]
     assert not vi.enabled
 
@@ -180,7 +178,6 @@ async def test_dj_say_uses_gradium_audio(monkeypatch: pytest.MonkeyPatch) -> Non
 
     party = Party("TTS1")
     party.settings = party.settings.model_copy(update={"tts": "gradium", "gradium_api_key": "x"})
-    wiring.attach_all(party)
     dj: DjVoice = party.services["dj_voice"]
 
     class FakeTTS:
@@ -205,7 +202,6 @@ async def test_dj_say_uses_gradium_audio(monkeypatch: pytest.MonkeyPatch) -> Non
 async def test_dj_say_falls_back_to_browser(monkeypatch: pytest.MonkeyPatch) -> None:
     party = Party("TTS2")
     party.settings = party.settings.model_copy(update={"tts": "gradium", "gradium_api_key": "x"})
-    wiring.attach_all(party)
     dj: DjVoice = party.services["dj_voice"]
 
     class BrokenTTS:
@@ -303,7 +299,6 @@ async def test_route_with_llm() -> None:
 @pytest.mark.asyncio
 async def test_intent_falls_back_to_llm() -> None:
     party = Party("LLM1")
-    wiring.attach_all(party)
     party.services["llm"] = AnthropicLLM(
         "k", "m", client=_FakeClient(_Resp('{"intent": "replay", "to": "", "lang": ""}'))
     )
