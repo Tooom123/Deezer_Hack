@@ -22,12 +22,10 @@ con.execute("SET threads=4")
 con.execute(f"SET temp_directory='{DATA}/cache/tmp'")
 con.execute("SET preserve_insertion_order=false")
 con.execute(f"CREATE VIEW td AS SELECT tid, song_id FROM read_parquet('{BASE}/full/song_ids.parquet')")
-n_items = con.execute("SELECT count(*) FROM td").fetchone()[0]
+n_items = con.sql("SELECT count(*) FROM td").fetchall()[0][0]
 
-t = con.execute(f"""SELECT d.tid, m.artist_id, m.album_id, m.popularity_rank
-                    FROM td d JOIN {SRC} m USING (song_id)""").arrow()
-if hasattr(t, "read_all"):
-    t = t.read_all()
+t = con.sql(f"""SELECT d.tid, m.artist_id, m.album_id, m.popularity_rank
+                FROM td d JOIN {SRC} m USING (song_id)""").to_arrow_table()
 tid = t["tid"].to_numpy()
 log(f"metadata rows joined: {len(tid):,} of {n_items:,} tids ({len(np.unique(tid)):,} distinct)")
 for col in ("artist", "album"):
@@ -43,9 +41,9 @@ del t
 
 cf = np.lib.format.open_memmap(OUT / "cf.npy", mode="w+", dtype=np.int8, shape=(n_items, 128))
 norm = np.zeros(n_items, np.float32)
-rdr = con.execute(f"""SELECT d.tid, m.collaborative_embedding AS e
-                      FROM {SRC} m JOIN td d USING (song_id)
-                      WHERE len(m.collaborative_embedding) = 128""").fetch_record_batch(100_000)
+rdr = con.sql(f"""SELECT d.tid, m.collaborative_embedding AS e
+                  FROM {SRC} m JOIN td d USING (song_id)
+                  WHERE len(m.collaborative_embedding) = 128""").to_arrow_reader(100_000)
 done = 0
 for batch in rdr:
     tids = batch.column(0).to_numpy()
