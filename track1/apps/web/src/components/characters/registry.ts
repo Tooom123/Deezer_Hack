@@ -12,6 +12,25 @@ import type { DeezyDNA } from "@/protocol/messages";
 
 export type CharacterId = NonNullable<DeezyDNA["character"]>;
 
+/** Un trait du visage peint dans la texture (UV, origine en haut à gauche ; rayons en UV). */
+export interface FaceFeature {
+  /** « eye » : paupière qui cligne ; « stretch » : zone étirée (bouche, yeux en croissant) */
+  kind: "eye" | "stretch";
+  c: [number, number];
+  /** rayons le long de l'axe « largeur » puis « hauteur » du trait */
+  r: [number, number];
+  /** rotation du trait dans la texture (rad) : -π/2 si le visage est peint de côté (Brume) */
+  angle?: number;
+  /** pour « stretch » : suit la bouche (chante) ou le plissement des yeux */
+  drive?: "mouth" | "squint";
+}
+
+export interface FaceDef {
+  /** un point de peau, pour combler (paupière, bouche refermée) */
+  skin: [number, number];
+  features: FaceFeature[];
+}
+
 export interface CharacterDef {
   id: CharacterId;
   name: string;
@@ -31,6 +50,8 @@ export interface CharacterDef {
   lockRoot?: boolean;
   /** chorégraphie appliquée aux articulations (lib/dances.ts), à la place de la boucle du fichier */
   dance: DanceId;
+  /** yeux et bouche animés (components/characters/faceFx.ts) */
+  face?: FaceDef;
 }
 
 export const CHARACTERS: readonly CharacterDef[] = [
@@ -46,6 +67,14 @@ export const CHARACTERS: readonly CharacterDef[] = [
     // boucle de 4 s, rebond chaque seconde, points bas à 0,5 / 1,5 / 2,5 / 3,5 s
     clipBeats: 4,
     downbeat: 0.5,
+    // yeux mi-clos peints de côté (le haut de l'œil est vers u = 0) ; pas de bouche
+    face: {
+      skin: [0.975, 0.37],
+      features: [
+        { kind: "eye", c: [0.035, 0.365], r: [0.115, 0.066], angle: -Math.PI / 2 },
+        { kind: "eye", c: [0.035, 0.665], r: [0.12, 0.066], angle: -Math.PI / 2 },
+      ],
+    },
   },
   {
     id: "rouge",
@@ -59,6 +88,14 @@ export const CHARACTERS: readonly CharacterDef[] = [
     // boucle de 8 s, rebond tous les 1/3 s (points bas à 0, 1/3, 2/3… s) : 24 temps
     clipBeats: 24,
     downbeat: 0,
+    face: {
+      skin: [0.16, 0.62],
+      features: [
+        { kind: "eye", c: [0.939, 0.6], r: [0.046, 0.075] },
+        { kind: "eye", c: [0.05, 0.535], r: [0.048, 0.085] },
+        { kind: "stretch", c: [0.058, 0.68], r: [0.062, 0.095], drive: "mouth" },
+      ],
+    },
   },
   {
     id: "jaune",
@@ -72,6 +109,14 @@ export const CHARACTERS: readonly CharacterDef[] = [
     // boucle de 8 s, rebond tous les 2/3 s (points bas à 0,04 / 0,71 / 1,38… s) : 12 temps
     clipBeats: 12,
     downbeat: 0.0625,
+    face: {
+      skin: [0.17, 0.68],
+      features: [
+        { kind: "eye", c: [0.944, 0.615], r: [0.046, 0.082] },
+        { kind: "eye", c: [0.069, 0.618], r: [0.046, 0.08] },
+        { kind: "stretch", c: [0.03, 0.76], r: [0.068, 0.062], drive: "mouth" },
+      ],
+    },
   },
   {
     id: "vert",
@@ -85,6 +130,14 @@ export const CHARACTERS: readonly CharacterDef[] = [
     // boucle de 8 s, point bas principal tous les 2/3 s (0 / 0,67 / 1,33… s) : 12 temps
     clipBeats: 12,
     downbeat: 0,
+    // grands yeux ; pas de bouche dans la texture
+    face: {
+      skin: [0.2, 0.5],
+      features: [
+        { kind: "eye", c: [0.928, 0.55], r: [0.066, 0.122] },
+        { kind: "eye", c: [0.086, 0.548], r: [0.066, 0.122] },
+      ],
+    },
   },
   {
     id: "nuit",
@@ -99,6 +152,15 @@ export const CHARACTERS: readonly CharacterDef[] = [
     clipBeats: 12,
     downbeat: 0,
     lockRoot: true,
+    // yeux fermés en croissant : ils se plissent sur le temps ; petit croissant de bouche
+    face: {
+      skin: [0.05, 0.45],
+      features: [
+        { kind: "stretch", c: [0.93, 0.607], r: [0.062, 0.05], drive: "squint" },
+        { kind: "stretch", c: [0.092, 0.605], r: [0.062, 0.05], drive: "squint" },
+        { kind: "stretch", c: [0.133, 0.738], r: [0.034, 0.068], drive: "mouth" },
+      ],
+    },
   },
 ];
 

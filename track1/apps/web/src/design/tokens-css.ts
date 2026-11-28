@@ -30,8 +30,12 @@ export function tokenCss(): string {
     lines.push(`  --transition-duration-${k}: ${v}ms;`);
   }
   for (const [k, v] of Object.entries(easing)) lines.push(`  --ease-${k}: ${v};`);
-  lines.push("  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;");
-  lines.push("  --font-text: var(--font-text-face), ui-sans-serif, system-ui, sans-serif;");
+  lines.push(
+    '  --font-display: "Deezer Sans", var(--font-display-face), ui-sans-serif, system-ui, sans-serif;',
+  );
+  lines.push(
+    '  --font-text: "Deezer Sans", var(--font-text-face), ui-sans-serif, system-ui, sans-serif;',
+  );
   lines.push("}");
   lines.push(":root, .theme-night {");
   for (const [k, v] of Object.entries(night)) lines.push(`  --theme-${k}: ${v};`);

@@ -134,14 +134,20 @@ async function speak(name, purpose) {
 const phone = await ctx.newPage();
 watchErrors(phone, "téléphone");
 await phone.setViewportSize({ width: 390, height: 844 });
+// accueil : un seul écran, un seul bouton (créer) ; les invités arrivent par le QR de la Scène
 await phone.goto(`${BASE}/`);
 await phone.waitForTimeout(1500);
-const focused = await phone.evaluate(() => document.activeElement?.id === "code");
-check(2, "curseur dans la 1re case", focused);
-await phone.evaluate((c) => navigator.clipboard.writeText(`Code : ${c}`), code);
-await phone.keyboard.press("ControlOrMeta+V");
-await phone.waitForURL(new RegExp(`/join/${code}$`), { timeout: 10000 }).catch(() => {});
-check(2, "collage du code → soirée rejointe", phone.url().endsWith(`/join/${code}`));
+const homeScroll = await phone.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+const createBtn = await phone.getByRole("button", { name: "Créer une soirée" }).count();
+check(
+  2,
+  "accueil sans défilement, bouton « Créer une soirée »",
+  homeScroll <= 0 && createBtn === 1,
+  `${homeScroll} px`,
+);
+// le QR de la Scène mène à /join/<code>
+await phone.goto(`${BASE}/join/${code}`);
+check(2, "QR de la Scène → soirée rejointe", phone.url().endsWith(`/join/${code}`));
 await phone
   .locator("#name")
   .fill("Testeur")

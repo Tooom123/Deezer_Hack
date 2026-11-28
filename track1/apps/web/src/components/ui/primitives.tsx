@@ -71,13 +71,10 @@ export function Signature({
   light?: boolean;
 }) {
   return (
-    <p className={`text-sm font-medium ${light ? "text-[#656367]" : "text-muted"} ${className}`}>
-      <span
-        className={`font-display text-base font-extrabold ${light ? "text-[#0F0D13]" : "text-text"}`}
-      >
-        Deezy
-      </span>{" "}
-      — imaginé pour Deezer
+    <p
+      className={`font-display text-base font-extrabold ${light ? "text-[#0F0D13]" : "text-text"} ${className}`}
+    >
+      Deezy
     </p>
   );
 }

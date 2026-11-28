@@ -1,4 +1,11 @@
 import type { NextConfig } from "next";
+import { networkInterfaces } from "node:os";
+
+// Téléphones sur le réseau local : sans ça, Next (dev) bloque /_next/* (CSS, JS) → page blanche
+const lanIps = Object.values(networkInterfaces())
+  .flat()
+  .filter((i) => i && i.family === "IPv4" && !i.internal)
+  .map((i) => i!.address);
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -12,7 +19,15 @@ const nextConfig: NextConfig = {
       { source: "/callback", destination: `${api}/api/deezer/callback` },
     ];
   },
-  allowedDevOrigins: ["*.trycloudflare.com", "localhost", "127.0.0.1"],
+  allowedDevOrigins: [
+    "*.trycloudflare.com",
+    "localhost",
+    "127.0.0.1",
+    ...lanIps,
+    "192.168.*.*",
+    "10.*.*.*",
+    "172.*.*.*",
+  ],
   devIndicators: false,
 };
 

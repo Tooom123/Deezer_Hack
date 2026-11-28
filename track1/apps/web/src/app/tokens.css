@@ -51,8 +51,8 @@
   --ease-in-out: cubic-bezier(.4,0,.2,1);
   --ease-out-quart: cubic-bezier(.165,.84,.44,1);
   --ease-in-out-quart: cubic-bezier(.77,0,.175,1);
-  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
-  --font-text: var(--font-text-face), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Deezer Sans", var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  --font-text: "Deezer Sans", var(--font-text-face), ui-sans-serif, system-ui, sans-serif;
 }
 :root, .theme-night {
   --theme-bg: #0F0D13;

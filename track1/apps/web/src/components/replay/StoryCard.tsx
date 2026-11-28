@@ -228,7 +228,7 @@ export const StoryCard = forwardRef<HTMLDivElement, { data: ReplayData }>(functi
 
       {/* Signature */}
       <div className="flex items-center justify-between border-t border-white/15 pt-2 text-[10px] font-semibold tracking-wide text-white/70">
-        <span>Deezy — imaginé pour Deezer</span>
+        <span>Deezy</span>
         {data.blindtestWinner && (
           <span style={{ color: brand.teal }}>🏆 {data.blindtestWinner.name}</span>
         )}

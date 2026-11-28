@@ -98,7 +98,11 @@ export function applyCharacterFx(model: THREE.Object3D, fx: CharacterFx): () => 
   const made: THREE.Material[] = [];
   const patch = (src: THREE.Material): THREE.Material => {
     const m = src.clone();
-    m.onBeforeCompile = (shader) => {
+    // le visage animé (faceFx) a déjà son propre shader : on l'enchaîne
+    const prev = src.onBeforeCompile;
+    const prevKey = src.customProgramCacheKey();
+    m.onBeforeCompile = (shader, renderer) => {
+      prev.call(m, shader, renderer);
       Object.assign(shader.uniforms, fx.uniforms, shared);
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", `#include <common>\n${VERT_DECL}`)
@@ -108,7 +112,7 @@ export function applyCharacterFx(model: THREE.Object3D, fx: CharacterFx): () => 
         .replace("#include <opaque_fragment>", `${FRAG_BODY}\n#include <opaque_fragment>`);
     };
     // même programme pour tous les persos : seuls les uniforms diffèrent
-    m.customProgramCacheKey = () => "deezy-character-fx";
+    m.customProgramCacheKey = () => `deezy-character-fx|${prevKey}`;
     made.push(m);
     return m;
   };

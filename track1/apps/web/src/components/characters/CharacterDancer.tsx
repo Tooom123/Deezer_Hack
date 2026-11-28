@@ -14,7 +14,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { Box3, Euler, Mesh, Quaternion, Vector3, type Group, type Object3D } from "three";
 import { clone as cloneWithSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { dancePose, type Joint } from "@/lib/dances";
+import { faceAnim, faceSalt } from "@/lib/face";
 import { applyCharacterFx, type CharacterFx } from "./characterFx";
+import { applyFaceFx, createFaceUniforms } from "./faceFx";
 import { CHARACTERS, type CharacterDef } from "./registry";
 
 /** nom de l'articulation dans les fichiers (espaces devenus « _ » au chargement) */
@@ -61,6 +63,7 @@ export function CharacterDancer({
   const body = useRef<Group>(null);
   // une copie par invité, géométries partagées. SkeletonUtils.clone rebranche les maillages à
   // squelette (pantalon de Nuit) sur les os de la copie.
+  const face = useMemo(() => createFaceUniforms(), []);
   const { model, scale, lift, rig, disposeFx } = useMemo(() => {
     const m = cloneWithSkeleton(scene);
     m.traverse((o: Object3D) => {
@@ -82,15 +85,28 @@ export function CharacterDancer({
       const node = names.map((n) => byName.get(n)).find(Boolean);
       if (node) joints.push({ joint, node, rest: node.quaternion.clone() });
     }
-    const disposeFx = fx ? applyCharacterFx(m, fx) : null;
+    // le visage d'abord (yeux, bouche), puis l'éclairage de la Scène qui s'y enchaîne
+    const disposeFace = def.face ? applyFaceFx(m, def.face, face, def.id) : null;
+    const disposeLight = fx ? applyCharacterFx(m, fx) : null;
+    const disposeFx = () => {
+      disposeLight?.();
+      disposeFace?.();
+    };
     return { model: m, scale: s, lift: -box.min.y * s, rig: { joints }, disposeFx };
-  }, [scene, height, fx]);
-  useEffect(() => () => disposeFx?.(), [disposeFx]);
+  }, [scene, height, fx, face, def.face, def.id]);
+  useEffect(() => () => disposeFx(), [disposeFx]);
+  const salt = useMemo(() => faceSalt(def.id), [def.id]);
 
   const tmp = useMemo(() => ({ e: new Euler(), q: new Quaternion() }), []);
 
   useFrame(() => {
-    const pose = dancePose(def.dance, getBeats(), Math.max(0, Math.min(1, getWeight())));
+    const beats = getBeats();
+    const weight = Math.max(0, Math.min(1, getWeight()));
+    const pose = dancePose(def.dance, beats, weight);
+    const f = faceAnim(beats, salt, weight);
+    face.uBlink.value = f.blink;
+    face.uMouth.value = f.mouth;
+    face.uSquint.value = f.squint;
     for (const { joint, node, rest } of rig.joints) {
       const r = pose.joints[joint];
       if (r) {
