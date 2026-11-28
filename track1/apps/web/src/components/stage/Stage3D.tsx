@@ -6,8 +6,11 @@ import * as THREE from "three";
 import { CharacterDancer } from "@/components/characters/CharacterDancer";
 import { characterOf } from "@/components/characters/registry";
 import { Deezy3D } from "@/components/deezy3d/Deezy3D";
+import { createCharacterFx, setBeamGain } from "@/components/characters/characterFx";
+import { danceLife, entrance, STILL } from "@/lib/danceLife";
 import { danceOffset } from "@/lib/danceMoves";
 import { DanceFloor, floorSpots, MAX_SPOTS } from "./DanceFloor";
+import { createGroundState, DancerGround } from "./DancerGround";
 import { brand, purple, tertiary } from "@/design/tokens";
 import { stagePlayer } from "@/lib/audio/useStagePlayer";
 import { choreograph, phaseOffset, UNISON_THRESHOLD } from "@/lib/choreo";
@@ -69,6 +72,8 @@ function useLiveFrame(reduced: boolean) {
     floorLive.together = live.together;
     floorLive.level = live.level;
     floorLive.u = live.u;
+    // les projecteurs de la piste colorent aussi les persos, davantage quand la salle danse
+    setBeamGain(0.3 + 0.3 * live.together + 0.2 * live.beat.pulse);
   });
 }
 
@@ -295,19 +300,58 @@ function Dancer({
   const def = characterOf(guest.deezy);
   const mover = useRef<THREE.Group>(null);
   const spotColor = useMemo(() => new THREE.Color(def.color), [def.color]);
+  // couleur de sa lumière : celle du perso, éclaircie (Nuit, très sombre, garde un liseré lisible)
+  const glow = useMemo(
+    () => new THREE.Color(def.color).lerp(new THREE.Color("#ffffff"), 0.35),
+    [def.color],
+  );
+  const fx = useMemo(() => createCharacterFx(), []);
+  const ground = useMemo(() => createGroundState(), []);
+  const born = useRef<number | null>(null);
   // se déplace sur la piste en rythme (pas, saut sur le temps, tour) et allume la piste dessous
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const g = mover.current;
     const pg = usePartyStore.getState().tick?.perGuest?.[guest.id];
     const energy = pg?.dropped ? 0.05 : (pg?.energy ?? 0.4);
+    const together = live.together > 0.5;
     const o = reduced
       ? { x: 0, y: 0, z: 0, ry: 0, rz: 0 }
-      : danceOffset(live.beat.beats, index, live.together > 0.5, energy);
+      : danceOffset(live.beat.beats, index, together, energy);
+    // le poids du corps : écrasement à l'atterrissage, élan, inclinaison, tête et buste
+    const life = reduced ? STILL : danceLife(live.beat.beats, index, together, energy);
+    born.current ??= clock.elapsedTime;
+    const arrive = reduced ? { scale: 1, drop: 0 } : entrance(clock.elapsedTime - born.current);
+    const y = o.y + life.lift + arrive.drop;
     if (g) {
-      g.position.set(o.x, o.y, o.z);
-      g.rotation.y = o.ry;
-      g.rotation.z = o.rz;
+      g.position.set(o.x, y, o.z);
+      g.rotation.set(life.leanX, o.ry, o.rz + life.leanZ);
+      g.scale.set(life.sx * arrive.scale, life.sy * arrive.scale, life.sx * arrive.scale);
     }
+    fx.headNod = life.headNod;
+    fx.headYaw = life.headYaw;
+    fx.headTilt = life.headTilt;
+    fx.twist = life.twist;
+    // éclairé par la Scène : liseré qui bat sur le temps, piste qui éclaire par-dessous
+    dimRef.current += ((pg?.dropped ? 1 : 0) - dimRef.current) * 0.04;
+    const awake = 1 - dimRef.current;
+    const hit = Math.exp(-life.step * 4) * life.impact;
+    fx.uniforms.uFxRim.value
+      .copy(glow)
+      .multiplyScalar(
+        awake * (0.3 + 0.75 * live.beat.pulse * (0.4 + 0.6 * live.together) + 0.5 * live.level),
+      );
+    fx.uniforms.uFxFloor.value
+      .copy(glow)
+      .multiplyScalar(awake * (0.45 + 0.75 * hit) * (0.55 + 0.45 * (live.u / 100)));
+    fx.uniforms.uFxDim.value = dimRef.current;
+    ground.x = o.x;
+    ground.z = o.z;
+    ground.height = y;
+    ground.step = life.step;
+    ground.impact = life.impact;
+    ground.beat = Math.floor(live.beat.beats);
+    ground.energy = energy;
+    ground.presence = awake * Math.min(1, arrive.scale);
     const spot = floorSpots[index % MAX_SPOTS];
     if (spot) {
       spot.x = x + o.x;
@@ -335,12 +379,14 @@ function Dancer({
               getBeats={() => brumeBeats(guest.id, index, reduced)}
               getWeight={() => brumeWeight(guest.id)}
               rotationY={ry}
+              fx={fx}
             />
           </Suspense>
         ) : (
           <Deezy3D dna={guest.deezy} pose={pose} dim={dim} lod={lod} rotationY={ry} />
         )}
       </group>
+      <DancerGround state={ground} color={def.color} reduced={reduced} />
       <Nameplate name={guest.name} dropped={dropped} />
     </group>
   );
@@ -467,8 +513,11 @@ function Scene({
   return (
     <>
       <fog attach="fog" args={[purple[950], 14, 30]} />
-      <hemisphereLight args={["#ffffff", purple[900], 0.8]} />
-      <directionalLight position={[3, 6, 5]} intensity={1.6} />
+      {/* éclairage de club : moins de lumière d'ambiance, une face chaude, un contre-jour coloré */}
+      <hemisphereLight args={[purple[200], purple[950], 0.55]} />
+      <directionalLight position={[3, 6, 5]} intensity={1.45} color="#fff2e2" />
+      <directionalLight position={[-4, 4.5, -6]} intensity={1.5} color={brand.teal} />
+      <directionalLight position={[5, 3.5, -5]} intensity={1.1} color={tertiary.pink} />
       <pointLight position={[0, 3, 2.5]} intensity={8} color={brand.purple} distance={12} />
       <DanceFloor live={floorLive} />
       <LightCones count={lod === "high" ? 7 : 4} />

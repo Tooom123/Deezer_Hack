@@ -13,6 +13,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { AnimationMixer, Box3, LoopRepeat, Mesh, Vector3, type Object3D } from "three";
 import { clone as cloneWithSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { applyCharacterFx, findJoints, type CharacterFx } from "./characterFx";
 import { CHARACTERS, clipTime, type CharacterDef } from "./registry";
 
 export function CharacterDancer({
@@ -21,7 +22,10 @@ export function CharacterDancer({
   getWeight,
   rotationY = 0,
   height = 1.7,
+  fx,
 }: {
+  /** Scène : éclairage par la piste et mouvement secondaire (tête, buste), écrits à chaque image */
+  fx?: CharacterFx;
   def: CharacterDef;
   /** temps musicaux écoulés pour ce danseur (phase de groupe ou décalée) */
   getBeats: () => number;
@@ -34,7 +38,7 @@ export function CharacterDancer({
   // une copie par invité, géométries partagées. SkeletonUtils.clone rebranche les maillages à
   // squelette (pantalon de Nuit) sur les os de la copie : un clone simple les laisserait
   // attachés au modèle d'origine, immobile au centre de la piste.
-  const { model, scale, lift, root, rest } = useMemo(() => {
+  const { model, scale, lift, root, rest, disposeFx, head, chest } = useMemo(() => {
     const m = cloneWithSkeleton(scene);
     m.traverse((o: Object3D) => {
       if (o instanceof Mesh) {
@@ -48,8 +52,10 @@ export function CharacterDancer({
     // nœud racine animé (même nom que le perso) et sa position de repos, pour `lockRoot`
     const root = m.getObjectByName(def.name) ?? m.children[0] ?? null;
     const rest = root ? root.position.clone() : null;
-    return { model: m, scale: s, lift: -box.min.y * s, root, rest };
-  }, [scene, height, def.name]);
+    const disposeFx = fx ? applyCharacterFx(m, fx) : null;
+    return { model: m, scale: s, lift: -box.min.y * s, root, rest, disposeFx, ...findJoints(m) };
+  }, [scene, height, def.name, fx]);
+  useEffect(() => () => disposeFx?.(), [disposeFx]);
   const mixer = useMemo(() => new AnimationMixer(model), [model]);
   const action = useMemo(() => {
     const clip = animations[0];
@@ -76,6 +82,15 @@ export function CharacterDancer({
     if (def.lockRoot && root && rest) {
       root.position.x = rest.x;
       root.position.z = rest.z;
+    }
+    // mouvement secondaire, ajouté à la pose que l'animation vient d'écrire (rien ne s'accumule)
+    if (fx) {
+      if (chest) chest.rotateY(fx.twist);
+      if (head) {
+        head.rotateY(fx.headYaw - fx.twist);
+        head.rotateX(fx.headNod);
+        head.rotateZ(fx.headTilt);
+      }
     }
   });
 
