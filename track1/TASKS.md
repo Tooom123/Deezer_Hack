@@ -32,9 +32,9 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 ## Tâches de A (Tom) : voix et musique
 
 **Avant 13 h : débloquer les accès**
-- [ ] Lire la doc des kits (`unaite.deezer.events/docs`), installer le SDK via JFrog, puis noter les réponses dans `CLAUDE.md` §6 : audio brut ou lecteur seul ? création de playlist ? champs `bpm` et `gain` ? drapeau IA ?
-- [ ] `.env` : `GRADIUM_API_KEY`, passer `TTS=gradium`, et faire dire une première phrase au DJ avec Gradium. *(Code prêt : synthèse REST, cache, `GET /api/tts/{id}.wav`, repli navigateur.)*
-- [ ] Voice Design : créer la voix du DJ FR (puis PT) et la renseigner dans `GRADIUM_VOICE_ID_FR` et `_PT`.
+- [x] Doc des kits lue, SDK installé via JFrog, réponses dans `CLAUDE.md` §6 et `docs/DEEZER_SDK.md` (lecteur seul, playlist OK, `bpm`/`gain` OK, pas de drapeau IA).
+- [x] Gradium testé en vrai ; voix du DJ passée en **hybride** : ElevenLabs (Simon) pour le DJ, Gradium pour l'écoute et en secours.
+- [x] Voice Design : voix FR « A » créée (Gradium) ; casting mesuré ; PT : Caio gardé (aucune voix plus expressive).
 
 **13 h – 18 h : le socle voix**
 - [x] `STT=gradium` : transcription Gradium côté serveur (`services/voice_input.py`), règle de fin de tour prête. *Reste : tester avec la vraie clé.*
@@ -46,8 +46,8 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 **18 h – 2 h : la musique et le blind test**
 - [x] `PLAYER=sdk` : connexion Deezer PKCE + lecteur SDK (`deezer_auth.py`, `lib/audio/sdkPlayer.ts`). ✅ testé en vrai (titres complets, transitions, relais CDN).
 - [x] **Décision sur les transitions** : pas d'audio brut ni de vitesse avec le SDK → fondu de volume à l'heure du cue (fait). *Reste : entrer au début d'une section (`seek`).*
-- [ ] F2, blind test : un flux STT par téléphone, mots-clés boostés (titre, artiste, leurres), correspondance approximative, le premier qui répond juste gagne, et l'animateur chambre.
-- [ ] F4 : enregistrer la playlist « Notre soirée » sur Deezer.
+- [x] F2, blind test : buzzer vocal Gradium (Talal + Tom), mots-clés de la manche, repli phonétique (« Mysterio » = Mister You) ; avec titres complets : manches au cœur du titre, intro éclair réellement coupée ; testé en vrai.
+- [x] F4 : playlist « Notre soirée » enregistrée sur Deezer depuis le replay (testé en vrai), top 3 genres, podium, story « Wrapped ».
 - [ ] Bonus si tout tourne : « Hé Deezy » en mode calme.
 
 ## Tâches de B (Talal) : salle et écran
@@ -92,7 +92,7 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 - [x] QR code joignable quand la Scène est sur `localhost:3000` (repli sur l'IP locale du proxy).
 - [x] Gradium : limite de **3 transcriptions simultanées** découverte → file d'attente (6/6 réussies).
 - [ ] ~~Entrer dans un titre au bon moment~~ : impossible sans accès à l'audio du titre complet (ni SDK ni GraphQL).
-- [ ] Voix PT : 3 voix Voice Design testées, aucune meilleure que Caio → Caio gardé.
+- [x] Voix PT : 3 voix Voice Design testées, aucune meilleure que Caio → Caio gardé.
 
 ### Relancer les tests
 
@@ -107,3 +107,23 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 | Flair réel | `cd apps/api && uv run python scripts/flair_live.py 110` |
 
 Mesures du 28/11 : capteur → écran ≈ 125 ms ✅ ; bouton parler → transcription 1,36 s, → réplique du DJ 2,45 s ❌ (objectif 1 s).
+
+## Fait le 28/11 (soir)
+
+- [x] **Voix du DJ hybride** : ElevenLabs v4 (Simon) + Gradium (écoute, secours) ; balises `[excited]` / `[shouting]` ; mots qui durent (« Bliiiind teeeest ») ; plancher d'énergie 0,7 ; répliques style club ; 268 répliques pré-générées (`scripts/pregen_dj.py fr`).
+- [x] **Jamais de musique coupée par un invité** : « passe » vocal et veto → le titre va jusqu'au bout, le suivant arrive à sa fin (`Player.request_next`) ; titres complets par défaut (`SDK_TRACK_SECONDS=0`).
+- [x] **Blind test avec titres complets** : manches au cœur du titre (35 %), intro éclair coupée (1 s → 3 s → 5 s), chrono quand le titre est audible.
+- [x] **Onboarding en 3 étapes** (prénom → Deezy → capteurs), goûts = favoris Deezer ; codes à 4 chiffres.
+- [x] **Récap « Wrapped »** : top 3 genres, podium avec Deezy, story 9:16.
+- [x] Points de la note de Talal (voir `CLAUDE.md` §0).
+
+## Reste à faire
+
+- [ ] **Latence du bouton parler** (≈ 2,5 s jusqu'à la réplique du DJ) : transcrire pendant l'appui (streaming Gradium).
+- [ ] **Clé Claude** → `LLM=anthropic` (commandes en langage libre).
+- [ ] **Voix PT ElevenLabs** (aujourd'hui Gradium pour le portugais).
+- [ ] **Connexion Deezer par invité** : demander aux organisateurs d'ajouter l'adresse du tunnel comme callback.
+- [ ] **À trancher** : ne plus suivre `data/cache/catalog.json` dans git ; `PARTY_CURVE_MINUTES` pour la démo.
+- [ ] Ménage : `HR=ble` du `.env` ; voix de test ElevenLabs inutilisées (Lucas, Basti Boom, Léo, Tony).
+- [ ] Vrais iPhones (Talal) : rejoindre via le tunnel, calibrer l'indice, session de démo réelle.
+- [ ] **Test final de bout en bout** (voir le message du 28/11 soir).
