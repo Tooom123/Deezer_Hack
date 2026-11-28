@@ -160,7 +160,7 @@ export function BlindtestRemote({ conn, guestId }: Props) {
       {canPlay ? (
         <>
           <div className="relative mx-auto grid h-36 w-36 place-items-center">
-            <svg viewBox="0 0 144 144" className="absolute inset-0 -rotate-90" aria-hidden>
+            <svg viewBox="0 0 144 144" className="pointer-events-none absolute inset-0 -rotate-90" aria-hidden>
               <circle
                 cx="72"
                 cy="72"

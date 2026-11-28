@@ -349,7 +349,19 @@ function JoinCard({
 
 /** Sous-titres du DJ en teal (#96F9F3), lisibles à 4 m. */
 function DjSubtitles({ reduced }: { reduced: boolean }) {
-  const caption = usePartyStore((s) => s.caption);
+  const current = usePartyStore((s) => s.caption);
+  const conn = usePartyStore((s) => s.conn);
+  const [caption, setCaption] = useState(current);
+  useEffect(() => {
+    const left = current && conn ? current.untilTs - conn.clock.now() : 0;
+    if (!current || left <= 0) {
+      setCaption(null);
+      return;
+    }
+    setCaption(current);
+    const id = window.setTimeout(() => setCaption(null), left);
+    return () => window.clearTimeout(id);
+  }, [current, conn]);
   return (
     <div
       aria-live="polite"
