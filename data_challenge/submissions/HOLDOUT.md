@@ -6,3 +6,5 @@
 - 28/11 18:50 · `holdout` ouvert · `f8b` contre `f5a` — finaliste fige f8b = moyenne des rangs lgb_lr_v8 x2 + v6 + v5, reference sur titre seul, creneau de 19 h (remplace f6b, non soumis)
 - 28/11 19:30 · `holdout` ouvert · `f9` contre `f8b` — finaliste fige f9 = moyenne des rangs v8 x2 + v8h x2 + v7 + v6 + v5, reference sur titre seul, creneau de 20 h
 - 28/11 19:44 · `holdout` ouvert · `f9` contre `f8b` — recalcul de l'ouverture du 19:30 (memes runs f9 et f8b, chiffres perdus au redemarrage de WSL), aucun nouveau choix
+- 28/11 21:09 · `holdout` ouvert · `f10` contre `f9` — finaliste fige f10 = m_lgb_v8b seul (LightGBM v8 entraine sur Modal, rr_train 100 000), reference sur titre seul, creneau ouvert depuis 20 h 06
+- 28/11 21:13 · `holdout` ouvert · `f11` contre `f9` — finaliste fige f11 = moyenne des rangs m_lgb_v8 + m_lgb_v8b (Modal, rr_train 100 000), reference sur titre seul ; remplace f10 (non soumis) pour le creneau ouvert depuis 20 h 06
