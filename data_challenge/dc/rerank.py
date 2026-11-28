@@ -12,7 +12,7 @@ import json
 import lightgbm as lgb
 import numpy as np
 
-from dc.common import FEATS, MODELS, Base, Queries, load_cands, log, mode_of, write_run
+from dc.common import DATA, FEATS, MODELS, Base, Queries, load_cands, log, mode_of, write_run
 from dc.feats import FEATURES
 from dc.make_run import pad_tops
 
@@ -95,6 +95,9 @@ def main():
             raise SystemExit(f"features of `{s}` are not aligned with its queries")
         pred = np.concatenate([model.predict(np.asarray(X[i:i + 2_000_000][:, cols] if len(cols) < len(FEATURES) else X[i:i + 2_000_000]),
                                              num_threads=12) for i in range(0, len(tid), 2_000_000)]) if len(tid) else np.zeros(0)
+        pdir = DATA / "preds" / a.name
+        pdir.mkdir(parents=True, exist_ok=True)
+        np.save(pdir / f"{s}.npy", pred.astype(np.float32))           # raw scores, for dc.ens
         r = np.repeat(np.arange(q.n), np.diff(ptr))
         o = np.lexsort((tid, -pred, r))
         mode = mode_of(s)
