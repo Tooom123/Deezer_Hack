@@ -422,3 +422,56 @@ async def test_dj_hype_only_when_hot() -> None:
     assert any(h.split(" On")[0] in HYPE_FR for h in hyped if h != "On danse !")
     prefixes = [h.replace(" On danse !", "") for h in hyped if h != "On danse !"]
     assert all(a != b for a, b in itertools.pairwise(prefixes))
+
+
+@pytest.mark.asyncio
+async def test_asr_queues_beyond_concurrency_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Clé Gradium limitée à 3 sessions : la 4e transcription attend au lieu d'échouer."""
+    from deezy_api.adapters import gradium as g
+
+    monkeypatch.setattr(g, "_asr_slots", None)
+    active = 0
+    peak = 0
+
+    async def fake_transcribe(self, chunks, lang, kw):  # type: ignore[no-untyped-def]
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        if active > g.MAX_ASR_SESSIONS:
+            raise g.GradiumError("ASR Gradium : Concurrency limit exceeded: 3 active sessions")
+        await asyncio.sleep(0.05)
+        active -= 1
+        return "ok"
+
+    monkeypatch.setattr(g.GradiumASR, "_transcribe", fake_transcribe)
+
+    async def pcm() -> AsyncIterator[bytes]:
+        yield b"\x00\x00" * 10
+
+    asr = g.GradiumASR("k")
+    out = await asyncio.gather(*(asr.transcribe(pcm()) for _ in range(6)))
+    assert out == ["ok"] * 6
+    assert peak <= g.MAX_ASR_SESSIONS
+
+
+@pytest.mark.asyncio
+async def test_asr_retries_when_key_shared(monkeypatch: pytest.MonkeyPatch) -> None:
+    from deezy_api.adapters import gradium as g
+
+    monkeypatch.setattr(g, "_asr_slots", None)
+    calls = 0
+
+    async def flaky(self, chunks, lang, kw):  # type: ignore[no-untyped-def]
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise g.GradiumError("Concurrency limit exceeded: 3 active sessions")
+        return "ok"
+
+    monkeypatch.setattr(g.GradiumASR, "_transcribe", flaky)
+
+    async def pcm() -> AsyncIterator[bytes]:
+        yield b"\x00\x00"
+
+    assert await g.GradiumASR("k").transcribe(pcm()) == "ok"
+    assert calls == 2
