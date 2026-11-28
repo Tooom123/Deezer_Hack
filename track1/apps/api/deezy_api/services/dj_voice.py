@@ -16,16 +16,17 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from .. import protocol as P
-from ..adapters.gradium import GradiumError, GradiumTTS, wav_duration_ms
+from ..adapters.gradium import GradiumError, GradiumTTS, prosody_for, wav_duration_ms
 from .clock import now_ms
 from .dj_lines import TEMPLATES_FR, TEMPLATES_PT
+from .dj_takes import best_of, cached_take, store_take, take_key
 
 log = structlog.get_logger()
 
 # Répliques synthétisées par Gradium, servies par ``GET /api/tts/{id}.wav`` (mémoire, LRU)
 TTS_CACHE: OrderedDict[str, bytes] = OrderedDict()
 TTS_CACHE_MAX = 64
-TTS_TIMEOUT_S = 6.0
+TTS_TIMEOUT_S = 8.0
 
 
 def cache_tts(say_id: str, wav: bytes) -> None:
@@ -116,6 +117,13 @@ class DjVoice:
         self._last_hype = h
         return f"{h} {line}"
 
+    def has_take(self, line: str, lang: P.Lang, energy: float) -> bool:
+        tts = self.gradium_tts()
+        if tts is None or not self.party.settings.dj_takes_cache:
+            return False
+        key = take_key(tts.voice_for(lang), "default", line, prosody_for(energy))
+        return cached_take(key) is not None
+
     async def synthesize(
         self, say_id: str, line: str, lang: P.Lang, energy: float | None = None
     ) -> tuple[str, int] | None:
@@ -123,8 +131,21 @@ class DjVoice:
         tts = self.gradium_tts()
         if tts is None:
             return None
+        s = self.party.settings
+        prosody = prosody_for(energy)
+        key = take_key(tts.voice_for(lang), "default", line, prosody)
+        cached = cached_take(key) if s.dj_takes_cache else None
         try:
-            wav = await asyncio.wait_for(tts.synthesize(line, lang, energy), timeout=TTS_TIMEOUT_S)
+            if cached is not None:
+                wav = cached  # prise pré-générée : instantané
+            else:
+                # meilleure prise sur N, générées en parallèle : jamais une prise « molle »
+                wav, _score = await asyncio.wait_for(
+                    best_of(lambda: tts.synthesize(line, lang, energy), takes=s.dj_takes),
+                    timeout=TTS_TIMEOUT_S,
+                )
+                if s.dj_takes_cache:
+                    store_take(key, wav)
         except (TimeoutError, GradiumError, OSError) as exc:
             log.warning("dj_voice.tts_failed", error=type(exc).__name__)
             self.party.log(
@@ -172,7 +193,9 @@ class DjVoice:
         if not line:
             return None
         energy = self.energy(event)
-        if not text:  # les phrases imposées (console, LLM) restent telles quelles
+        # Phrases imposées (console, LLM) telles quelles ; une réplique déjà pré-générée aussi
+        # (son interjection ferait rater le cache, et elle est déjà pêchue)
+        if not text and not self.has_take(line, lang, energy):
             line = self.hype(line, lang, energy)
         words = len(line.split())
         duration_ms = max(1600, min(4800, int(words * 340 + 600)))

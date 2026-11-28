@@ -182,6 +182,9 @@ async def test_dj_say_uses_gradium_audio(monkeypatch: pytest.MonkeyPatch) -> Non
     dj: DjVoice = party.services["dj_voice"]
 
     class FakeTTS:
+        def voice_for(self, lang: str) -> str:
+            return "voix-test"
+
         async def synthesize(
             self, text: str, lang: str = "fr", energy: float | None = None
         ) -> bytes:
@@ -208,6 +211,9 @@ async def test_dj_say_falls_back_to_browser(monkeypatch: pytest.MonkeyPatch) -> 
     dj: DjVoice = party.services["dj_voice"]
 
     class BrokenTTS:
+        def voice_for(self, lang: str) -> str:
+            return "voix-test"
+
         async def synthesize(
             self, text: str, lang: str = "fr", energy: float | None = None
         ) -> bytes:

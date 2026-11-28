@@ -20,5 +20,7 @@ for _key, _value in {
     "PLAYER": "preview",
     "GRADIUM_API_KEY": "",
     "ANTHROPIC_API_KEY": "",
+    "DJ_TAKES": "1",
+    "DJ_TAKES_CACHE": "0",
 }.items():
     os.environ[_key] = _value
