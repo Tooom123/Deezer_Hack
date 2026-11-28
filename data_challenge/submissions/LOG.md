@@ -1,5 +1,27 @@
 # Journal des soumissions
 
+## Meilleur CSV à déposer
+
+**`\\wsl.localhost\Ubuntu\home\wass\track2\Deezer_Hack\data_challenge\submissions\2026-11-28_f13a_px.csv`** — run `f13a`, prêt depuis le 28/11 à 23 h 16. `dev` 0,1973 et `holdout` 0,2023 (arbre à 100 000 requêtes), soit +0,0024 et +0,0022 contre `f11` rejoué dans le même arbre. Public attendu 0,202 à 0,203. (Si le 0,203 affiché au classement à 23 h 51 est déjà ce fichier, il n'y a rien de mieux à déposer pour l'instant.)
+
+Distance à l'objectif de la directive de 0 h : 0,30 visé en public, 0,203 atteint, premier du classement à 0,206.
+
+## Décisions en attente
+
+- **Quel CSV a donné 0,203 en public** (`f12b` ou `f13a`) et à quelle heure : à me dire pour caler la référence et l'heure du prochain créneau.
+- **Quotas AWS** : le rôle ne couvre que les familles G et P, et chaque `g7e.12xlarge` consomme les 48 vCPU du quota G Spot de sa région (us-east-1 et us-west-2, tous deux utilisés). Pas de « grosse machine CPU » possible avec ce rôle ; les deux machines actuelles ont 48 cœurs chacune. Une hausse du quota G Spot (ou l'accès à une famille CPU) permettrait d'en ajouter.
+- **Modal** : plafonné à 30 € au total (consigne du 28/11 vers 23 h 10) ; je n'y garde que le relais (1 CPU) et le volume.
+
+## Machines (toutes créées par l'orchestrateur, étiquette `Project=wassim-hackathon`)
+
+| Machine | Type, région | Raison | Début | Arrêt |
+|---|---|---|---|---|
+| 1 — `i-091b4284d90f0881d` | `g7e.12xlarge` Spot (48 vCPU, 499 Go, 2 × 96 Go de VRAM), us-east-1b, environ 6,55 USD/h | arbre à 100 000 requêtes, features, re-rankers, EASE, scoreurs neuronaux | 28/11 21:31 | |
+| 2 — `i-0215d2bd3581edcf4` | `g7e.12xlarge` Spot, us-west-2c, environ 5,7 USD/h | arbre à 1 000 candidats, second flux d'entraînements | 28/11 23:31 | |
+| Modal | volume `deezcovery-dc`, relais `deezcovery-relay` (1 CPU) | pont de données entre le portable et les machines AWS | 28/11 19:00 | |
+
+## Soumissions
+
 | Date/heure | Modèle | Score local (NDCG@50 / Recall@50) | Score public | Commentaire |
 |---|---|---|---|---|
 | 28/11 12:45 — déposé | `2026-11-28_knn_v0.csv` : playlists voisines (Kelen), meilleur réglage par scénario, repli titre exact puis popularité ; `eda/knn_full.py` | 0,203 / 0,158 → score 0,178 (2 999 playlists) | **0,172** (NDCG 0,209 / Recall 0,147) | Validé par `validate_submission.py`. Sans les 128 contrôles. Prochain créneau : 13 h 45. |
@@ -88,6 +110,7 @@ Base `val` : train moins les 65 000 playlists de validation (rr_train 30 000, de
 
 ## Classement public
 
+- 28/11 23:51 : 12 0,206 (NDCG 0,249 / rappel 0,176) ; Double track 0,206 ; **Deezcovery 0,203 (0,246 / 0,172), 3ᵉ** ; theodoraTEAM 0,202 ; chopin42 0,197 ; ABAPE_RECO 0,195 ; Kira 0,195. Notre 0,203 vient d'un dépôt fait entre 22 h 45 et 23 h 50 (`f12b` ou `f13a`, à confirmer par l'équipe).
 - 28/11 20:01 : 12 0,206 ; **Double track 0,204** (NDCG 0,246 / rappel 0,174, +0,005 en une heure) ; Deezcovery 0,198 affiché (0,199 après `f9`) ; theodoraTEAM 0,196 ; chopin42 0,193 ; ABAPE_RECO 0,192.
 - 28/11 19:43 : 12 0,206 (NDCG 0,248 / rappel 0,175) ; Double track 0,199 ; **Deezcovery 0,198 (3ᵉ)** ; theodoraTEAM 0,196 ; chopin42 0,193 ; ABAPE_RECO 0,192 ; 7okkathon 0,189 ; Kira 0,182. Écart au 1er : 0,008, hors de portée d'un simple mélange de LightGBM → il faut le pipeline Modal (rr_train à 100 000) ou de nouveaux candidats.
 - 28/11 15:02 : **Deezcovery 0,186 (1er)** ; 7okkathon 0,184 ; theodoraTEAM 0,184 ; ABAPE_RECO 0,181 ; Double track 0,176 ; chopin42 0,173. Prochain créneau : 16 h 00.

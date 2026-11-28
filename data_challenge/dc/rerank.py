@@ -46,7 +46,9 @@ def main():
     ap.add_argument("--drop", nargs="*", default=[], help="features to ignore")
     ap.add_argument("--neg-per-pos", type=float, default=0, help="binary only: keep this many negatives per positive (0 = all)")
     ap.add_argument("--predict-only", action="store_true")
-    ap.add_argument("--max-rank", type=int, default=0, help="train and rank only the rows whose knn_rank is below this (0 = all)")
+    ap.add_argument("--max-rank", type=int, default=0, help="train and rank only the rows whose --rank-col is below this (0 = all); "
+                    "the other rows keep the order of that column, below every re-ranked row")
+    ap.add_argument("--rank-col", default="knn_rank", help="feature holding a rank inside the query (knn_rank, st_rank, ...)")
     ap.add_argument("--train-scen", type=int, nargs="*", default=None, help="train on these scenario ids only (see dc.merge_preds)")
     ap.add_argument("--oof", type=int, default=0, help="K: only write the K-fold out-of-fold scores of rr_train under data/preds/<name>/")
     ap.add_argument("--oof-rounds", type=int, default=400)
@@ -111,7 +113,7 @@ def main():
 
         rowmask = np.ones(len(label), bool)                      # optional restrictions of the training rows
         if a.max_rank:
-            rowmask &= column(X, "knn_rank") < a.max_rank
+            rowmask &= column(X, a.rank_col) < a.max_rank
         if a.train_scen is not None:
             rowmask &= np.isin(column(X, "scen"), a.train_scen)
 
@@ -166,7 +168,9 @@ def main():
         pred = np.concatenate([model.predict(np.asarray(X[i:i + 2_000_000][:, cols] if len(cols) < len(FEATURES) else X[i:i + 2_000_000]),
                                              num_threads=12) for i in range(0, len(tid), 2_000_000)]) if len(tid) else np.zeros(0)
         if a.max_rank:
-            pred[column(X, "knn_rank") >= a.max_rank] = -1e30
+            rc = column(X, a.rank_col)
+            below = rc >= a.max_rank
+            pred[below] = -1e6 - rc[below]                       # not re-ranked: the order of the rank column is kept
         pdir = DATA / "preds" / a.name
         pdir.mkdir(parents=True, exist_ok=True)
         np.save(pdir / f"{s}.npy", pred.astype(np.float32))           # raw scores, for dc.ens

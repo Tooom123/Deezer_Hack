@@ -29,6 +29,9 @@ for _b in RAW:
     if _b.startswith("st"):                                    # second-pass list-context blocks (dc.stack_feats), any name st*
         from dc.stack_feats import NEW as _ST
         RAW_NAMES[_b] = [c.replace("st_", _b + "_", 1) for c in _ST]
+if "prf" in RAW:
+    from dc.stack_prf import NEW as _PRF
+    RAW_NAMES["prf"] = _PRF
 if "tk" in RAW:
     from dc.title_tok import NEW as _TK
     RAW_NAMES["tk"] = _TK
