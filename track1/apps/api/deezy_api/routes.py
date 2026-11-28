@@ -171,9 +171,7 @@ async def upsert_deezy(body: DeezyIn) -> dict[str, Any]:
     if not dna:
         dna = deezy_service.compute_dna(
             pid, [], [], body.shape, body.primary, character=body.character
-        ).model_dump(
-            by_alias=True
-        )
+        ).model_dump(by_alias=True)
     if body.shape:
         dna["shape"] = body.shape
     if body.primary:

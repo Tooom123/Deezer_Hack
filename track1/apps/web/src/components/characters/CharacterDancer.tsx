@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Un personnage GLB (pièces articulées, sans squelette) qui danse sur le tempo de la soirée.
+ * Un personnage GLB (pièces articulées, parfois un squelette) qui danse sur le tempo de la soirée.
  *
  * À chaque image, la position dans la boucle est recalculée depuis l'horloge de tempo (pas
  * d'accumulation, donc pas de dérive), avec le point bas du rebond pile sur chaque temps
@@ -12,6 +12,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { AnimationMixer, Box3, LoopRepeat, Mesh, Vector3, type Object3D } from "three";
+import { clone as cloneWithSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { CHARACTERS, clipTime, type CharacterDef } from "./registry";
 
 export function CharacterDancer({
@@ -30,9 +31,11 @@ export function CharacterDancer({
   height?: number;
 }) {
   const { scene, animations } = useGLTF(def.url);
-  // une copie par invité (sans squelette : un clone simple suffit, géométries partagées)
-  const { model, scale, lift } = useMemo(() => {
-    const m = scene.clone(true);
+  // une copie par invité, géométries partagées. SkeletonUtils.clone rebranche les maillages à
+  // squelette (pantalon de Nuit) sur les os de la copie : un clone simple les laisserait
+  // attachés au modèle d'origine, immobile au centre de la piste.
+  const { model, scale, lift, root, rest } = useMemo(() => {
+    const m = cloneWithSkeleton(scene);
     m.traverse((o: Object3D) => {
       if (o instanceof Mesh) {
         o.castShadow = true;
@@ -42,8 +45,11 @@ export function CharacterDancer({
     const box = new Box3().setFromObject(m);
     const size = box.getSize(new Vector3());
     const s = size.y > 0 ? height / size.y : 1;
-    return { model: m, scale: s, lift: -box.min.y * s };
-  }, [scene, height]);
+    // nœud racine animé (même nom que le perso) et sa position de repos, pour `lockRoot`
+    const root = m.getObjectByName(def.name) ?? m.children[0] ?? null;
+    const rest = root ? root.position.clone() : null;
+    return { model: m, scale: s, lift: -box.min.y * s, root, rest };
+  }, [scene, height, def.name]);
   const mixer = useMemo(() => new AnimationMixer(model), [model]);
   const action = useMemo(() => {
     const clip = animations[0];
@@ -67,6 +73,10 @@ export function CharacterDancer({
     action.time = clipTime(getBeats(), action.getClip().duration, def);
     action.setEffectiveWeight(Math.max(0, Math.min(1, getWeight())));
     mixer.update(0);
+    if (def.lockRoot && root && rest) {
+      root.position.x = rest.x;
+      root.position.z = rest.z;
+    }
   });
 
   return (

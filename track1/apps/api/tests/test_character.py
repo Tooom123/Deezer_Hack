@@ -17,3 +17,22 @@ def test_personnage_choisi_conserve() -> None:
 def test_message_deezy_update_accepte_le_personnage() -> None:
     msg = P.DeezyUpdate.model_validate({"character": "rouge"})
     assert msg.character == "rouge"
+
+
+async def test_chaque_telephone_qui_scanne_a_un_perso_varie() -> None:
+    from deezy_api.party import Client, Party
+
+    party = Party("1234")
+    persos = []
+    for i in range(5):
+
+        async def send(_text: str) -> None:
+            return None
+
+        client = Client(id=f"c{i}", role="guest", send_text=send)
+        await party.dispatch(client, "hello", P.Hello(role="guest", client_version="1"))
+        g = party.guests[client.guest_id or ""]
+        assert g.public.deezy is not None and g.public.deezy.character in P.CHARACTERS
+        persos.append(g.public.deezy.character)
+    # cinq invités, cinq persos différents (le moins porté d'abord)
+    assert sorted(persos) == sorted(P.CHARACTERS)

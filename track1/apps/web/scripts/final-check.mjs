@@ -90,7 +90,8 @@ const events = (type, since = 0) =>
 const pcmChunks = (name) => {
   const buf = readFileSync(`${AUDIO}/${name}.pcm`);
   const out = [];
-  for (let i = 0; i < buf.length; i += 12000) out.push(buf.subarray(i, i + 12000).toString("base64"));
+  for (let i = 0; i < buf.length; i += 12000)
+    out.push(buf.subarray(i, i + 12000).toString("base64"));
   return out;
 };
 async function speak(name, purpose) {
@@ -100,9 +101,23 @@ async function speak(name, purpose) {
     ({ chunks, purpose, utt }) => {
       const g = window.__guest;
       chunks.forEach((pcm, seq) =>
-        g.send(JSON.stringify({ v: 1, type: "voice.audio", ts: Date.now(), data: { utterance: utt, purpose, seq, sampleRate: 24000, pcm } })),
+        g.send(
+          JSON.stringify({
+            v: 1,
+            type: "voice.audio",
+            ts: Date.now(),
+            data: { utterance: utt, purpose, seq, sampleRate: 24000, pcm },
+          }),
+        ),
       );
-      g.send(JSON.stringify({ v: 1, type: "voice.audio", ts: Date.now(), data: { utterance: utt, purpose, seq: chunks.length, sampleRate: 24000, final: true } }));
+      g.send(
+        JSON.stringify({
+          v: 1,
+          type: "voice.audio",
+          ts: Date.now(),
+          data: { utterance: utt, purpose, seq: chunks.length, sampleRate: 24000, final: true },
+        }),
+      );
     },
     { chunks, purpose, utt: `${name}-${Date.now()}` },
   );
@@ -127,20 +142,65 @@ await phone.evaluate((c) => navigator.clipboard.writeText(`Code : ${c}`), code);
 await phone.keyboard.press("ControlOrMeta+V");
 await phone.waitForURL(new RegExp(`/join/${code}$`), { timeout: 10000 }).catch(() => {});
 check(2, "collage du code → soirée rejointe", phone.url().endsWith(`/join/${code}`));
-await phone.locator("#name").fill("Testeur").catch(() => {});
-await phone.getByRole("button", { name: "Continuer" }).click().catch(() => {});
+await phone
+  .locator("#name")
+  .fill("Testeur")
+  .catch(() => {});
+await phone
+  .getByRole("button", { name: "Continuer" })
+  .click()
+  .catch(() => {});
+// étape goûts (Talal) : on choisit un artiste par la recherche
+const tastes = await phone
+  .getByRole("heading", { name: /Qu'est-ce que tu aimes/ })
+  .isVisible({ timeout: 8000 })
+  .catch(() => false);
+check(2, "étape goûts (recherche d'artistes)", tastes);
+await phone
+  .locator("#taste-q")
+  .fill("Angèle")
+  .catch(() => {});
+await phone
+  .getByRole("button", { name: /^Angèle/ })
+  .first()
+  .click({ timeout: 8000 })
+  .catch(() => {});
+await phone
+  .getByRole("button", { name: /C'est bon \(1\)/ })
+  .click({ timeout: 5000 })
+  .catch(() =>
+    phone
+      .getByRole("button", { name: /Passer/ })
+      .click()
+      .catch(() => {}),
+  );
 const deezyStep = await phone
   .getByRole("heading", { name: /Choisis ton perso/ })
   .isVisible({ timeout: 8000 })
   .catch(() => false);
-check(2, "prénom → choix du perso directement (pas d'étape goûts)", deezyStep);
-await phone.getByRole("radio", { name: /Rouge/ }).click().catch(() => {});
-await phone.getByRole("button", { name: /Je danse avec/ }).click().catch(() => {});
-await phone.getByRole("button", { name: /Continuer sans capteur|Je rejoins la soirée/ }).click().catch(() => {});
+check(
+  2,
+  "goûts → choix du perso (5 persos GLB)",
+  deezyStep && (await phone.getByRole("radio").count()) === 5,
+);
+await phone
+  .getByRole("radio", { name: /Rouge/ })
+  .click()
+  .catch(() => {});
+await phone
+  .getByRole("button", { name: /Je danse avec/ })
+  .click()
+  .catch(() => {});
+await phone
+  .getByRole("button", { name: /Continuer sans capteur|Je rejoins la soirée/ })
+  .click()
+  .catch(() => {});
 await phone.waitForTimeout(2500);
 await phone.screenshot({ path: `${SHOTS}/final-telephone.png` });
 const party = await (await stage.request.get(`${BASE}/api/parties/${code}`)).json();
 check(2, "invité accueilli côté serveur", party.guests >= 1, `${party.guests} invité(s)`);
+const rougeOnPhone = await phone.locator('[style*="rouge.webp"]').count();
+check(2, "perso attitré sur le téléphone (Rouge choisi)", rougeOnPhone > 0);
 
 // ------------------------------------------------------------ 3. musique
 await cmd("scenario.run", { name: "refrain_synchro" });
@@ -150,13 +210,20 @@ for (let i = 0; i < 25 && !first; i++) {
   s = await player();
   if (s.state === "Playing" && s.pos > 2) first = s;
 }
-check(3, "un titre complet joue", !!first && first.dur > 60, first ? `${Math.round(first.dur)} s` : "");
+check(
+  3,
+  "un titre complet joue",
+  !!first && first.dur > 60,
+  first ? `${Math.round(first.dur)} s` : "",
+);
 const samples = [];
 const m0 = Date.now();
 while (Date.now() - m0 < 30000) {
   const v = (await player()).vol;
   const says = await events("dj.say", m0 - 5000);
-  const speaking = says.some((d) => Date.now() >= d.at + 200 && Date.now() <= d.at + d.data.durationMs);
+  const speaking = says.some(
+    (d) => Date.now() >= d.at + 200 && Date.now() <= d.at + d.data.durationMs,
+  );
   if (v != null) samples.push({ v, speaking });
   await wait(200);
 }
@@ -168,7 +235,12 @@ const maxU = Math.max(0, ...ticks.map((e) => e.data.u ?? 0));
 check(3, "l'ambiance monte", maxU >= 50, `max ${Math.round(maxU)}`);
 const says = await events("dj.say", t0);
 const eleven = says.filter((d) => d.data.tts?.engine === "elevenlabs");
-check(3, "le DJ parle avec ElevenLabs", eleven.length > 0, `${eleven.length}/${says.length} répliques`);
+check(
+  3,
+  "le DJ parle avec ElevenLabs",
+  eleven.length > 0,
+  `${eleven.length}/${says.length} répliques`,
+);
 check(
   3,
   "la musique baisse quand le DJ parle",
@@ -180,20 +252,37 @@ check(
 s = await player();
 const before = { id: s.id, pos: s.pos };
 const tr = await speak("cmd_skip", "command");
-check(4, "commande vocale transcrite par Gradium", !!tr?.ok && /pass/i.test(tr.text ?? ""), tr ? `« ${tr.text} » en ${(tr.latency / 1000).toFixed(2)} s` : "rien reçu");
+check(
+  4,
+  "commande vocale transcrite par Gradium",
+  !!tr?.ok && /pass/i.test(tr.text ?? ""),
+  tr ? `« ${tr.text} » en ${(tr.latency / 1000).toFixed(2)} s` : "rien reçu",
+);
 await wait(1500);
 const queued = (await events("dj.say", tr?.since ?? 0)).some((d) => d.data.event === "skip_queued");
 check(4, "le DJ confirme sans couper", queued);
 await wait(8000);
 s = await player();
-check(4, "le titre n'est pas coupé", s.id === before.id && s.pos > before.pos + 6, `titre ${s.id}, ${Math.round(s.pos)} s`);
+check(
+  4,
+  "le titre n'est pas coupé",
+  s.id === before.id && s.pos > before.pos + 6,
+  `titre ${s.id}, ${Math.round(s.pos)} s`,
+);
 
 // ------------------------------------------------------------ 5. blind test
 const btTr = await speak("cmd_blindtest", "command");
-check(5, "« lance un blind test » compris", !!btTr?.ok && /blind/i.test(btTr.text ?? ""), btTr ? `« ${btTr.text} »` : "");
+check(
+  5,
+  "« lance un blind test » compris",
+  !!btTr?.ok && /blind/i.test(btTr.text ?? ""),
+  btTr ? `« ${btTr.text} »` : "",
+);
 const btStart = Date.now();
 const phaseOf = async (round, phase) =>
-  (await events("game.blindtest", btStart)).find((e) => e.data.state.round === round && e.data.state.phase === phase);
+  (await events("game.blindtest", btStart)).find(
+    (e) => e.data.state.round === round && e.data.state.phase === phase,
+  );
 let r1 = null;
 for (let i = 0; i < 60 && !r1; i++) {
   await wait(500);
@@ -201,7 +290,12 @@ for (let i = 0; i < 60 && !r1; i++) {
 }
 await wait(1500);
 s = await player();
-check(5, "manche classique : départ au cœur du titre", !!r1 && s.pos > 30, r1 ? `position ${Math.round(s.pos)} s` : "manche non démarrée");
+check(
+  5,
+  "manche classique : départ au cœur du titre",
+  !!r1 && s.pos > 30,
+  r1 ? `position ${Math.round(s.pos)} s` : "manche non démarrée",
+);
 let r2 = null;
 for (let i = 0; i < 80 && !r2; i++) {
   await wait(500);
@@ -216,21 +310,43 @@ while (Date.now() - g0 < 6000) {
   await wait(200);
 }
 answer = await answer;
-check(5, "intro éclair : le son est coupé après l'extrait", !!r2 && gates.includes(0) && gates.includes(1), r2 ? `coupé ${gates.filter((g) => g === 0).length}/${gates.length} relevés` : "manche non démarrée");
+check(
+  5,
+  "intro éclair : le son est coupé après l'extrait",
+  !!r2 && gates.includes(0) && gates.includes(1),
+  r2
+    ? `coupé ${gates.filter((g) => g === 0).length}/${gates.length} relevés`
+    : "manche non démarrée",
+);
 check(5, "réponse vocale transcrite", !!answer?.ok, answer ? `« ${answer.text} »` : "rien reçu");
 let reveal = null;
 for (let i = 0; i < 60 && !reveal; i++) {
   await wait(500);
   reveal = (await events("game.blindtest", btStart)).find((e) => e.data.state.phase === "reveal");
 }
-check(5, "manche révélée", !!reveal, reveal ? `${reveal.data.state.reveal?.title} · ${reveal.data.state.reveal?.artist}` : "");
+check(
+  5,
+  "manche révélée",
+  !!reveal,
+  reveal ? `${reveal.data.state.reveal?.title} · ${reveal.data.state.reveal?.artist}` : "",
+);
 await cmd("blindtest.stop");
 await wait(2000);
 
 // ------------------------------------------------------------ 6. fin de soirée
 const replay = await (await stage.request.post(`${BASE}/api/parties/${code}/replay`)).json();
-check(6, "replay : top 3 des genres", (replay.topGenres ?? []).length > 0, (replay.topGenres ?? []).map((g) => `${g.label} ${g.share}%`).join(", "));
-check(6, "replay : podium des plus impliqués", (replay.podium ?? []).length > 0, (replay.podium ?? []).map((p) => p.name).join(", "));
+check(
+  6,
+  "replay : top 3 des genres",
+  (replay.topGenres ?? []).length > 0,
+  (replay.topGenres ?? []).map((g) => `${g.label} ${g.share}%`).join(", "),
+);
+check(
+  6,
+  "replay : podium des plus impliqués",
+  (replay.podium ?? []).length > 0,
+  (replay.podium ?? []).map((p) => p.name).join(", "),
+);
 const rp = await ctx.newPage();
 watchErrors(rp, "replay");
 await rp.setViewportSize({ width: 1440, height: 1000 });
@@ -238,7 +354,10 @@ await rp.goto(`${BASE}/replay/${replay.id}`);
 await rp.waitForTimeout(4000);
 const [dl] = await Promise.all([
   rp.waitForEvent("download", { timeout: 20000 }).catch(() => null),
-  rp.getByRole("button", { name: /Télécharger la Story/ }).click().catch(() => {}),
+  rp
+    .getByRole("button", { name: /Télécharger la Story/ })
+    .click()
+    .catch(() => {}),
 ]);
 let dims = "";
 if (dl) {
@@ -250,14 +369,23 @@ if (dl) {
 check(6, "story exportée en PNG 1080×1920", dims === "1080×1920", dims || "pas de téléchargement");
 const pl = await stage.request.post(`${BASE}/api/replays/${replay.id}/deezer-playlist`);
 const plBody = await pl.json().catch(() => ({}));
-check(6, "playlist enregistrée sur Deezer", pl.ok() && !!plBody.url, plBody.url ?? (plBody.detail || pl.status()));
+check(
+  6,
+  "playlist enregistrée sur Deezer",
+  pl.ok() && !!plBody.url,
+  plBody.url ?? (plBody.detail || pl.status()),
+);
 if (plBody.id) {
   const del = await stage.evaluate(async (id) => {
     const s = await (await fetch("/api/deezer/session")).json();
     const r = await fetch("/api/deezer/pipe", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRF-Token": s.csrf },
-      body: JSON.stringify({ query: "mutation D($input: PlaylistDeleteMutationInput!) { deletePlaylist(input: $input) { deleteStatus } }", variables: { input: { playlistId: id } } }),
+      body: JSON.stringify({
+        query:
+          "mutation D($input: PlaylistDeleteMutationInput!) { deletePlaylist(input: $input) { deleteStatus } }",
+        variables: { input: { playlistId: id } },
+      }),
     });
     return (await r.json())?.data?.deletePlaylist?.deleteStatus === true;
   }, plBody.id);

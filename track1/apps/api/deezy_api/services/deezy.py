@@ -119,6 +119,32 @@ def refresh_dna(g: Guest) -> None:
     )
 
 
+def least_used_character(party: Party, g: Guest) -> P.Character:
+    """Le perso le moins porté dans la soirée : chaque téléphone qui scanne en a un, varié."""
+    counts = {c: 0 for c in P.CHARACTERS}
+    for other in party.guests.values():
+        if other is g or other.public.kind == "radio" or other.public.deezy is None:
+            continue
+        ch = other.public.deezy.character
+        if ch in counts:
+            counts[ch] += 1
+    best = min(counts.values())
+    return next(c for c in P.CHARACTERS if counts[c] == best)  # type: ignore[misc]
+
+
+def ensure_character(party: Party, g: Guest) -> bool:
+    """Donne un ADN et un perso à l'invité s'il n'en a pas encore. Renvoie True si changé."""
+    fresh = g.public.deezy is None
+    if fresh:
+        refresh_dna(g)
+    assert g.public.deezy is not None
+    changed = fresh
+    if fresh or g.public.deezy.character not in P.CHARACTERS:
+        g.public.deezy.character = least_used_character(party, g)
+        changed = True
+    return changed
+
+
 def persist(g: Guest) -> None:
     """Enregistre le profil Deezy (persistant entre soirées)."""
     if not g.public.deezy_id or g.public.kind != "real":
@@ -159,26 +185,32 @@ def attach(party: Party) -> None:
             g.public.deezy.primary = data.primary
         if data.character:
             g.public.deezy.character = data.character
+        ensure_character(party, g)
         g.public.onboarded = bool(g.public.liked) and g.public.deezy is not None
         persist(g)
         await party.update_guest(g)
 
     async def on_hello(evt: dict[str, object]) -> None:
-        """Un invité qui revient avec son Deezy (localStorage) retrouve son profil."""
+        """Un invité qui revient retrouve son profil ; tout invité reçoit un perso attitré."""
         g = party.guests.get(str(evt.get("guest_id", "")))
-        if g is None or not g.public.deezy_id or g.public.deezy is not None:
+        if g is None or g.public.kind == "radio":
             return
-        prof = db.get_profile(g.public.deezy_id)
-        if prof is None:
-            return
-        try:
-            g.public.deezy = P.DeezyDNA.model_validate_json(prof.dna_json)
-        except ValueError:
-            return
-        g.public.deezy.xp = prof.xp
-        g.public.deezy.level = level_for(prof.xp)
-        g.public.deezy.accessories = prof.accessories
-        await party.update_guest(g)
+        changed = False
+        prof = db.get_profile(g.public.deezy_id) if g.public.deezy_id else None
+        if g.public.deezy is None and prof is not None:
+            try:
+                g.public.deezy = P.DeezyDNA.model_validate_json(prof.dna_json)
+                g.public.deezy.xp = prof.xp
+                g.public.deezy.level = level_for(prof.xp)
+                g.public.deezy.accessories = prof.accessories
+                changed = True
+            except ValueError:
+                pass
+        # chaque téléphone qui scanne a un perso attitré dès l'arrivée (modifiable ensuite)
+        if ensure_character(party, g):
+            changed = True
+        if changed:
+            await party.update_guest(g)
 
     party.on("deezy.update", on_update)
     party.bus.subscribe("guest.hello", on_hello)

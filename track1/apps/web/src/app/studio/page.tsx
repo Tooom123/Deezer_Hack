@@ -22,6 +22,25 @@ declare global {
 function Driver() {
   const { gl, scene, camera, invalidate } = useThree();
   useEffect(() => {
+    (window as unknown as { __dump: () => unknown }).__dump = () => {
+      const out: unknown[] = [];
+      scene.traverse((o) => {
+        if (/Jambe|Hanche|Nuit|Basket/.test(o.name)) {
+          const w = new THREE.Vector3();
+          o.getWorldPosition(w);
+          out.push([
+            o.name,
+            o.parent?.name,
+            o.type,
+            w
+              .toArray()
+              .map((v) => v.toFixed(2))
+              .join(","),
+          ]);
+        }
+      });
+      return out;
+    };
     window.__studio = {
       ready: true,
       render: async (beats: number) => {
@@ -37,7 +56,12 @@ function Driver() {
 
 export default function Studio() {
   const [id, setId] = useState<string | null>(null);
-  useEffect(() => setId(new URLSearchParams(location.search).get("c") ?? "brume"), []);
+  const [x, setX] = useState(0);
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    setId(q.get("c") ?? "brume");
+    setX(Number(q.get("x") ?? 0)); // décalage latéral (vérifier que tout le perso suit)
+  }, []);
   const def = CHARACTERS.find((c) => c.id === id);
   if (!def) return null;
   return (
@@ -60,12 +84,14 @@ export default function Studio() {
         <directionalLight position={[2.5, 4, 5]} intensity={2.2} />
         <directionalLight position={[-3, 2, -2]} intensity={1.2} color="#BB73FF" />
         <Suspense fallback={null}>
-          <CharacterDancer
-            def={def}
-            getBeats={() => frame.beats}
-            getWeight={() => 1}
-            rotationY={-0.25}
-          />
+          <group position={[x, 0, 0]}>
+            <CharacterDancer
+              def={def}
+              getBeats={() => frame.beats}
+              getWeight={() => 1}
+              rotationY={-0.25}
+            />
+          </group>
           <Driver />
         </Suspense>
       </Canvas>

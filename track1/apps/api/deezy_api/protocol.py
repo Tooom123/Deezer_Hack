@@ -30,8 +30,8 @@ Ambiance = Literal["apero", "piste"]
 GuestKind = Literal["real", "sim", "radio", "replay"]
 Shape = Literal["bulle", "haricot", "goutte"]
 # personnages 3D (GLB) proposés à l'onboarding ; à étendre quand un personnage est ajouté
-Character = Literal["brume", "rouge"]
-CHARACTERS: tuple[str, ...] = ("brume", "rouge")
+Character = Literal["brume", "rouge", "jaune", "vert", "nuit"]
+CHARACTERS: tuple[str, ...] = ("brume", "rouge", "jaune", "vert", "nuit")
 DanceMove = Literal["bounce", "sway", "armsUp", "spin", "jump", "headbang", "sit"]
 CurvePhase = Literal["echauffement", "montee", "pic", "redescente"]
 

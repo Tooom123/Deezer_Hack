@@ -1,5 +1,5 @@
 // Planches d'animation des personnages (images clés de leur danse, sur fond transparent).
-// Usage (serveur de dev lancé) : PW_CHROMIUM=<chrome> node apps/web/scripts/sprites.mjs [base]
+// Usage (serveur de dev lancé) : PW_CHROMIUM=<chrome> node apps/web/scripts/sprites.mjs [base] [id,id]
 // Écrit public/characters/<id>.webp : grille de COLS colonnes, une image par 1/8 de temps.
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,6 +12,9 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "chara
 const SHEETS = [
   { id: "brume", beats: 2 },
   { id: "rouge", beats: 4 },
+  { id: "jaune", beats: 4 },
+  { id: "vert", beats: 2 },
+  { id: "nuit", beats: 2 },
 ];
 const PER_BEAT = 8;
 const COLS = 8;
@@ -23,7 +26,8 @@ const b = await chromium.launch({
   args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"],
 });
 const p = await b.newPage({ viewport: { width: W, height: H } });
-for (const s of SHEETS) {
+const only = process.argv[3]?.split(",");
+for (const s of SHEETS.filter((x) => !only || only.includes(x.id))) {
   await p.goto(`${BASE}/studio?c=${s.id}`);
   await p.waitForFunction(() => window.__studio?.ready, null, { timeout: 120000 });
   const frames = s.beats * PER_BEAT;
