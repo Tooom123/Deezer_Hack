@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 export const fieldBase =
   "min-w-0 flex-1 rounded-field border-2 border-transparent bg-surface px-4 text-base font-medium text-text transition-colors duration-quick placeholder:text-muted focus:border-accent-text focus-visible:outline-none";
 export const fieldClass = `h-14 ${fieldBase}`;
+/** bouton secondaire translucide (moment photo, liens du Space) */
+export const glassButton =
+  "flex h-12 items-center justify-center gap-2 rounded-field border border-white/15 bg-white/10 px-4 text-sm font-semibold text-text backdrop-blur transition-colors duration-quick hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text";
 
 /** Gabarit d'écran de la Télécommande : contenu en haut, action principale dans la zone du pouce. */
 export function RemoteFrame({
