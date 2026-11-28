@@ -1,24 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Button, Spinner } from "@/components/ui/primitives";
 import { Deezy2D } from "@/components/deezy/Deezy2D";
 import { deezyColors } from "@/design/tokens";
-import { api, type ArtistHit } from "@/lib/api";
 import { pickMove, poseAt } from "@/lib/dance";
-import {
-  dictationAvailable,
-  splitArtists,
-  startDictation,
-  type DictationHandle,
-} from "@/lib/voice/dictation";
+import { dictationAvailable, startDictation, type DictationHandle } from "@/lib/voice/dictation";
 import { guestStorage } from "@/lib/guestStorage";
-import type { ArtistRef, GuestPublic } from "@/protocol/messages";
+import type { GuestPublic } from "@/protocol/messages";
 import { guestSensors, useSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
 import { MicButton, RemoteFrame, StepTitle, fieldClass, haptic } from "./ui";
 
-const TOTAL = 4;
+const TOTAL = 3;
 
 /* ------------------------------------------------------------------ prénom */
 export function StepName({
@@ -102,191 +96,6 @@ function cleanName(t: string): string {
   return (s.charAt(0).toUpperCase() + s.slice(1)).slice(0, 24);
 }
 
-/* ------------------------------------------------------------------ goûts */
-/**
- * Les goûts viennent du compte Deezer connecté sur la Scène (favoris) : l'invité ne choisit
- * plus d'artistes préférés. Il peut seulement bannir un artiste pour la soirée (facultatif).
- */
-export function StepTastes({
-  code,
-  guest,
-  onDone,
-  onBack,
-}: {
-  code: string;
-  guest: GuestPublic | undefined;
-  onDone: (liked: ArtistRef[], hated: ArtistRef | null) => void;
-  onBack?: () => void;
-}) {
-  const lang = usePartyStore((s) => s.party?.lang ?? "fr");
-  const [hated, setHated] = useState<ArtistRef | null>(guest?.hated ?? null);
-  const [q, setQ] = useState("");
-  const [hits, setHits] = useState<ArtistHit[] | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
-  const [listening, setListening] = useState(false);
-  const dict = useRef<DictationHandle | null>(null);
-
-  useEffect(() => {
-    if (q.trim().length < 2) {
-      setHits(null);
-      return;
-    }
-    setState("loading");
-    const t = setTimeout(() => {
-      api
-        .searchArtists(q)
-        .then((r) => {
-          setHits(r);
-          setState("idle");
-        })
-        .catch(() => setState("error"));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q]);
-
-  const pick = useCallback((a: ArtistHit | ArtistRef) => {
-    haptic();
-    const ref: ArtistRef = { id: a.id || null, name: a.name, picture: a.picture ?? null };
-    setHated((h) => (h?.name.toLowerCase() === ref.name.toLowerCase() ? null : ref));
-    setQ("");
-  }, []);
-
-  function listen() {
-    if (listening) {
-      dict.current?.stop();
-      return;
-    }
-    dict.current = startDictation({
-      lang,
-      onPartial: (t) => setQ(t),
-      onFinal: async (t) => {
-        setQ("");
-        const name = splitArtists(t)[0];
-        if (!name) return;
-        const r = await api.searchArtists(name).catch(() => []);
-        pick(r[0] ?? { id: 0, name, picture: null });
-      },
-      onEnd: () => setListening(false),
-      onError: () => setListening(false),
-    });
-    setListening(dict.current !== null);
-  }
-
-  return (
-    <RemoteFrame
-      code={code}
-      step={2}
-      total={TOTAL}
-      onBack={onBack}
-      action={
-        <Button size="xl" className="w-full" onClick={() => onDone([], hated)}>
-          OK
-        </Button>
-      }
-    >
-      <StepTitle>Un artiste à bannir ce soir ?</StepTitle>
-      <p className="mt-3 text-muted">
-        Deezy connaît déjà vos goûts grâce à votre compte Deezer. Cherche l&apos;artiste qui ne doit
-        pas passer, ou appuie sur OK.
-      </p>
-
-      <div className="mt-6 flex items-center gap-3">
-        <label htmlFor="artist-q" className="sr-only">
-          Chercher un artiste à bannir
-        </label>
-        <input
-          id="artist-q"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Chercher un artiste"
-          autoComplete="off"
-          className={fieldClass}
-        />
-        {dictationAvailable() && (
-          <MicButton listening={listening} onClick={listen} label="Dire l'artiste à voix haute" />
-        )}
-      </div>
-
-      <div className="mt-2" aria-live="polite">
-        {hated && <BannedArtist a={hated} onRemove={() => setHated(null)} />}
-      </div>
-
-      <div className="mt-2">
-        {state === "loading" && hits === null && (
-          <p className="flex h-14 items-center px-2 text-accent-text">
-            <Spinner label="Recherche" />
-          </p>
-        )}
-        {state === "error" && (
-          <p className="px-2 py-4 text-sm text-orange">
-            Recherche indisponible. Réessaie ou appuie sur OK.
-          </p>
-        )}
-        {hits && hits.length === 0 && (
-          <p className="px-2 py-4 text-sm text-muted">Aucun artiste trouvé pour « {q} ».</p>
-        )}
-        {hits && hits.length > 0 && (
-          <ul>
-            {hits.map((a) => (
-              <li key={`${a.id}-${a.name}`}>
-                <button
-                  type="button"
-                  onClick={() => pick(a)}
-                  className="flex h-14 w-full items-center gap-3 rounded-card px-2 text-left transition-colors duration-quick hover:bg-raised"
-                >
-                  <ArtistPicture src={a.picture} />
-                  <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
-                  <span className="text-sm font-semibold text-muted">Bannir</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </RemoteFrame>
-  );
-}
-
-function ArtistPicture({ src }: { src?: string | null }) {
-  return src ? (
-    <img src={src} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" loading="lazy" />
-  ) : (
-    <span className="h-10 w-10 shrink-0 rounded-full bg-surface" />
-  );
-}
-
-function BannedArtist({ a, onRemove }: { a: ArtistRef; onRemove: () => void }) {
-  return (
-    <div className="flex h-14 items-center gap-3 rounded-card bg-raised pl-2">
-      <ArtistPicture src={a.picture} />
-      <p className="min-w-0 flex-1 leading-tight">
-        <span className="block truncate font-medium">{a.name}</span>
-        <span className="block text-sm text-orange">Ne passera pas ce soir</span>
-      </p>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Retirer ${a.name}`}
-        className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-muted transition-colors duration-quick hover:text-text"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          aria-hidden
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        >
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ Deezy */
 const SHAPES = [
   { id: "bulle", label: "Bulle" },
@@ -325,7 +134,7 @@ export function StepDeezy({
   return (
     <RemoteFrame
       code={code}
-      step={3}
+      step={2}
       total={TOTAL}
       onBack={onBack}
       action={
@@ -419,7 +228,7 @@ export function StepSensors({
   return (
     <RemoteFrame
       code={code}
-      step={4}
+      step={3}
       total={TOTAL}
       onBack={onBack}
       action={

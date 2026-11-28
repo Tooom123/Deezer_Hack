@@ -2,7 +2,11 @@ import { expect, test } from "@playwright/test";
 
 /** UX d'arrivée : code à 4 chiffres (curseur prêt, collage, entrée auto) et écran des goûts. */
 test.describe("Rejoindre une soirée", () => {
-  test("curseur dans la 1re case, collage → entrée automatique", async ({ page, context, request }) => {
+  test("curseur dans la 1re case, collage → entrée automatique", async ({
+    page,
+    context,
+    request,
+  }) => {
     const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
       code: string;
     };
@@ -42,7 +46,7 @@ test.describe("Rejoindre une soirée", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("goûts : plus de choix d'artistes préférés, bouton OK", async ({ page, request }) => {
+  test("onboarding : plus d'étape goûts, du prénom direct au Deezy", async ({ page, request }) => {
     const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
       code: string;
     };
@@ -50,12 +54,13 @@ test.describe("Rejoindre une soirée", () => {
     await page.goto(`/join/${code}`);
     await page.locator("#name").fill("Inès");
     await page.getByRole("button", { name: "Continuer" }).click();
-    await expect(page.getByRole("heading", { name: /Un artiste à bannir ce soir/ })).toBeVisible();
-    await expect(page.getByText(/ennemi musical/)).toHaveCount(0);
-    await expect(page.getByText(/3 artistes que tu adores/)).toHaveCount(0);
-    await page.getByRole("button", { name: "OK", exact: true }).click();
     await expect(page.getByRole("heading", { name: /Voilà ton double sur la piste/ })).toBeVisible({
       timeout: 10_000,
     });
+    await expect(page.getByText(/artiste à bannir/i)).toHaveCount(0);
+    await expect(page.getByText(/3 artistes que tu adores/)).toHaveCount(0);
+    // le serveur a bien enregistré l'invité comme accueilli (goûts du compte Deezer / suggestions)
+    const party = (await (await request.get(`/api/parties/${code}`)).json()) as { guests: number };
+    expect(party.guests).toBeGreaterThanOrEqual(1);
   });
 });

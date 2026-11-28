@@ -6,10 +6,10 @@ import { guestStorage } from "@/lib/guestStorage";
 import { useConnection } from "@/lib/useConnection";
 import { guestSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
-import { StepDeezy, StepName, StepSensors, StepTastes } from "./Onboarding";
+import { StepDeezy, StepName, StepSensors } from "./Onboarding";
 import { RemoteLive } from "./RemoteLive";
 
-type Step = "name" | "tastes" | "deezy" | "sensors" | "live";
+type Step = "name" | "deezy" | "sensors" | "live";
 
 export function RemoteScreen({ code }: { code: string }) {
   // Lecture du stockage local après le montage (pas de SSR) : même invité après rechargement.
@@ -67,7 +67,7 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
     if (!guest) return "name";
     if (guest.onboarded && guest.deezy) return "live";
     if (guest.onboarded || guest.liked?.length) return "deezy";
-    return initialName ? "tastes" : "name";
+    return "name";
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest?.id]);
   const current = step ?? initial;
@@ -96,18 +96,8 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
           initial={guest?.name && guest.name !== "Invité" ? guest.name : initialName}
           onDone={(name) => {
             conn.send("deezy.update", { name });
-            setStep("tastes");
-          }}
-        />
-      );
-    case "tastes":
-      return (
-        <StepTastes
-          code={code}
-          guest={guest}
-          onBack={() => setStep("name")}
-          onDone={(liked, hated) => {
-            conn.send("taste.submit", { liked, hated });
+            // Plus de choix d'artistes : le serveur prend les favoris du compte Deezer
+            if (!guest?.onboarded) conn.send("taste.submit", { liked: [], hated: null });
             setStep("deezy");
           }}
         />
@@ -117,7 +107,7 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
         <StepDeezy
           code={code}
           guest={guest}
-          onBack={() => setStep(onboarded ? "live" : "tastes")}
+          onBack={() => setStep(onboarded ? "live" : "name")}
           onDone={(shape, primary) => {
             conn.send("deezy.update", { shape, primary });
             setStep("sensors");
