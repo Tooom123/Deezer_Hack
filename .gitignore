@@ -33,3 +33,6 @@ dist/
 .DS_Store
 *.log
 session*.jsonl
+
+# Travail externe (ami) : on en reprend des morceaux à la main, jamais commité tel quel
+deezy/
