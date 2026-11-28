@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from .. import protocol as P
+from ..adapters.elevenlabs import ElevenLabsError, ElevenLabsTTS, delivery_tag, voice_settings
 from ..adapters.gradium import GradiumError, GradiumTTS, prosody_for, wav_duration_ms
 from .clock import now_ms
 from .dj_lines import TEMPLATES_FR, TEMPLATES_PT
@@ -75,15 +76,46 @@ class DjVoice:
         self._last_chorus_say: int = 0
         self._deferred: list[tuple[str, str | None, int, dict[str, Any]]] = []
         self._tts: GradiumTTS | None = None
+        self._eleven: ElevenLabsTTS | None = None
         self._last_hype = ""
 
     def gradium_tts(self) -> GradiumTTS | None:
         s = self.party.settings
-        if s.tts != "gradium" or not s.gradium_api_key:
+        if s.tts not in ("gradium", "elevenlabs") or not s.gradium_api_key:
             return None
         if self._tts is None:
             self._tts = GradiumTTS(s.gradium_api_key, s.gradium_voice_id_fr, s.gradium_voice_id_pt)
         return self._tts
+
+    def elevenlabs_tts(self) -> ElevenLabsTTS | None:
+        s = self.party.settings
+        if s.tts != "elevenlabs" or not s.elevenlabs_api_key:
+            return None
+        if self._eleven is None:
+            self._eleven = ElevenLabsTTS(
+                s.elevenlabs_api_key,
+                s.elevenlabs_voice_id_fr,
+                s.elevenlabs_voice_id_pt,
+                model=s.elevenlabs_model,
+            )
+        return self._eleven
+
+    def tts_engines(self, lang: P.Lang) -> list[tuple[str, Any]]:
+        """Moteurs de voix par ordre de préférence : ElevenLabs (hybride), puis Gradium."""
+        engines: list[tuple[str, Any]] = []
+        el = self.elevenlabs_tts()
+        if el is not None and el.supports(lang):
+            engines.append(("elevenlabs", el))
+        gr = self.gradium_tts()
+        if gr is not None:
+            engines.append(("gradium", gr))
+        return engines
+
+    def _take_key(self, name: str, tts: Any, line: str, lang: P.Lang, energy: float | None) -> str:
+        if name == "elevenlabs":
+            style = {**voice_settings(energy), "tag": delivery_tag(energy)}
+            return take_key(tts.voice_for(lang), tts.model, line, style)
+        return take_key(tts.voice_for(lang), "default", line, prosody_for(energy))
 
     def energy(self, event: str = "generic") -> float:
         """Excitation du DJ liée à l'ambiance de la soirée.
@@ -118,42 +150,45 @@ class DjVoice:
         return f"{h} {line}"
 
     def has_take(self, line: str, lang: P.Lang, energy: float) -> bool:
-        tts = self.gradium_tts()
-        if tts is None or not self.party.settings.dj_takes_cache:
+        engines = self.tts_engines(lang)
+        if not engines or not self.party.settings.dj_takes_cache:
             return False
-        key = take_key(tts.voice_for(lang), "default", line, prosody_for(energy))
-        return cached_take(key) is not None
+        name, tts = engines[0]
+        return cached_take(self._take_key(name, tts, line, lang, energy)) is not None
 
     async def synthesize(
         self, say_id: str, line: str, lang: P.Lang, energy: float | None = None
-    ) -> tuple[str, int] | None:
-        """Synthèse Gradium ; renvoie (url, durée ms) ou None (repli voix du navigateur)."""
-        tts = self.gradium_tts()
-        if tts is None:
-            return None
+    ) -> tuple[str, int, str] | None:
+        """Voix du DJ : ElevenLabs puis Gradium ; renvoie (url, durée ms, moteur) ou None
+        (repli voix du navigateur)."""
         s = self.party.settings
-        prosody = prosody_for(energy)
-        key = take_key(tts.voice_for(lang), "default", line, prosody)
-        cached = cached_take(key) if s.dj_takes_cache else None
-        try:
-            if cached is not None:
-                wav = cached  # prise pré-générée : instantané
-            else:
-                # meilleure prise sur N, générées en parallèle : jamais une prise « molle »
-                wav, _score = await asyncio.wait_for(
-                    best_of(lambda: tts.synthesize(line, lang, energy), takes=s.dj_takes),
-                    timeout=TTS_TIMEOUT_S,
-                )
-                if s.dj_takes_cache:
-                    store_take(key, wav)
-        except (TimeoutError, GradiumError, OSError) as exc:
-            log.warning("dj_voice.tts_failed", error=type(exc).__name__)
-            self.party.log(
-                "dj", f"Gradium TTS indisponible ({type(exc).__name__}), voix navigateur", "warn"
-            )
-            return None
-        cache_tts(say_id, wav)
-        return f"/api/tts/{say_id}.wav", wav_duration_ms(wav) or 0
+        for name, tts in self.tts_engines(lang):
+            key = self._take_key(name, tts, line, lang, energy)
+            cached = cached_take(key) if s.dj_takes_cache else None
+            try:
+                if cached is not None:
+                    wav = cached  # prise déjà générée : instantané
+                else:
+                    takes = 1 if name == "elevenlabs" else s.dj_takes  # ElevenLabs : stable
+                    # Gradium varie d'une prise à l'autre : meilleure prise sur N
+                    engine = tts
+
+                    async def make(engine: Any = engine) -> bytes:
+                        wav_bytes: bytes = await engine.synthesize(line, lang, energy)
+                        return wav_bytes
+
+                    wav, _score = await asyncio.wait_for(
+                        best_of(make, takes=takes), timeout=TTS_TIMEOUT_S
+                    )
+                    if s.dj_takes_cache:
+                        store_take(key, wav)
+            except (TimeoutError, GradiumError, ElevenLabsError, OSError) as exc:
+                log.warning("dj_voice.tts_failed", engine=name, error=type(exc).__name__)
+                self.party.log("dj", f"Voix {name} indisponible ({type(exc).__name__})", "warn")
+                continue
+            cache_tts(say_id, wav)
+            return f"/api/tts/{say_id}.wav", wav_duration_ms(wav) or 0, name
+        return None
 
     def pick_line(self, event: str, lang: P.Lang, **ctx: Any) -> str:
         bank = TEMPLATES_PT if lang == "pt" else TEMPLATES_FR
@@ -206,8 +241,7 @@ class DjVoice:
         audio_url: str | None = None
         synth = await self.synthesize(say_id, line, lang, energy)
         if synth is not None:
-            engine = "gradium"
-            audio_url, real_ms = synth
+            audio_url, real_ms, engine = synth
             if real_ms:
                 duration_ms = real_ms
             now = now_ms()

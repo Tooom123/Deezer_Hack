@@ -221,7 +221,7 @@ export interface DjSay {
  * via the `definition` "TtsInstruction".
  */
 export interface TtsInstruction {
-  engine?: "browser" | "gradium";
+  engine?: "browser" | "gradium" | "elevenlabs";
   lang?: string;
   rate?: number;
   pitch?: number;
