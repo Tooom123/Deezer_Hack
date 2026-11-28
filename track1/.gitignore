@@ -37,3 +37,4 @@ data/secrets/
 
 # Scripts de test temporaires
 .tmp-*
+data/cache/dj_takes/

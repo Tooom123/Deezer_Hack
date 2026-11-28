@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     deezer_client_id: str = ""
     deezer_app_id: str = ""
     gradium_api_key: str = ""
+    # Voix du DJ : meilleure prise sur N (Gradium varie d'une prise à l'autre) et cache disque
+    dj_takes: int = 3
+    dj_takes_cache: bool = True
     gradium_voice_id_fr: str = ""
     gradium_voice_id_pt: str = ""
     anthropic_api_key: str = ""

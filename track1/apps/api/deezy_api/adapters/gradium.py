@@ -118,9 +118,15 @@ def prosody_for(energy: float | None) -> dict[str, float]:
     """
     if energy is None:
         return {}
-    e = max(0.7, min(1.0, float(energy)))
-    # 0,7 → temp 1,10 / padding -1,46 (apéro déjà pêchu) ; 1,0 → temp 1,25 / padding -2,0
-    return {"temp": round(0.75 + 0.5 * e, 2), "padding_bonus": round(-0.2 - 1.8 * e, 2)}
+    level = energy_level(energy)
+    # Balayage réel du 28/11 (voix A) : meilleur à temp 1,25 / débit -1,5 ; au-delà de -1,5 le
+    # débit ne gagne plus rien et Gradium commence à bafouiller (temp 1,4 : erreurs).
+    return {"temp": round(0.75 + 0.5 * level, 2), "padding_bonus": round(-0.3 - 1.2 * level, 2)}
+
+
+def energy_level(energy: float) -> float:
+    """Deux paliers seulement (« chaud » 0,8 / « feu » 1,0) pour réutiliser les prises en cache."""
+    return 1.0 if float(energy) >= 0.9 else 0.8
 
 
 class GradiumTTS:
