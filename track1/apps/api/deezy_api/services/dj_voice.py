@@ -36,6 +36,10 @@ def cache_tts(say_id: str, wav: bytes) -> None:
 if TYPE_CHECKING:
     from ..party import Party
 
+# Interjections du DJ quand la soirée chauffe (énergie > 0,72)
+HYPE_FR = ["Ouais !", "Allez !", "Wouhou !", "Oh là là !", "Énorme !", "Yes !", "Ça part !"]
+HYPE_PT = ["Isso aí!", "Vamos!", "Uhuu!", "Que isso!", "Demais!", "Bora!"]
+
 # Au moins 15 gabarits FR par grand type d'événement, tous ≤ 12 mots.
 TEMPLATES_FR: dict[str, list[str]] = {
     "unison_high": [
@@ -340,6 +344,7 @@ class DjVoice:
         self._last_chorus_say: int = 0
         self._deferred: list[tuple[str, str | None, int, dict[str, Any]]] = []
         self._tts: GradiumTTS | None = None
+        self._last_hype = ""
 
     def gradium_tts(self) -> GradiumTTS | None:
         s = self.party.settings
@@ -349,13 +354,45 @@ class DjVoice:
             self._tts = GradiumTTS(s.gradium_api_key, s.gradium_voice_id_fr, s.gradium_voice_id_pt)
         return self._tts
 
-    async def synthesize(self, say_id: str, line: str, lang: P.Lang) -> tuple[str, int] | None:
+    def energy(self, event: str = "generic") -> float:
+        """Excitation du DJ (0,35 à 1) liée à l'ambiance de la soirée.
+
+        Indice d'unisson (la salle bouge ensemble), ambiance (apéro / piste), énergie cible de la
+        courbe de soirée, et un coup de boost pour les moments forts (blind test, refrain, dédicace).
+        """
+        e = 0.45
+        unisson = self.party.services.get("unisson")
+        if unisson is not None:
+            e += 0.3 * max(0.0, min(1.0, unisson.u100() / 100.0))
+        e += 0.15 if self.party.ambiance == "piste" else -0.05
+        curve = self.party.services.get("party_curve")
+        if curve is not None:
+            e += 0.15 * (float(curve.target_energy) - 0.5)
+        if event.startswith(("blindtest", "unison", "chorus", "dedication", "statues")):
+            e += 0.15
+        if self.party.mode == "blindtest":
+            e += 0.1
+        return round(max(0.35, min(1.0, e)), 3)
+
+    def hype(self, line: str, lang: P.Lang, energy: float) -> str:
+        """Quand ça chauffe, le DJ lance une interjection avant sa phrase (jamais deux fois de suite)."""
+        if energy < 0.72 or self._rng.random() > (energy - 0.55) * 1.6:
+            return line
+        bank = HYPE_PT if lang == "pt" else HYPE_FR
+        choices = [h for h in bank if h != self._last_hype] or bank
+        h = self._rng.choice(choices)
+        self._last_hype = h
+        return f"{h} {line}"
+
+    async def synthesize(
+        self, say_id: str, line: str, lang: P.Lang, energy: float | None = None
+    ) -> tuple[str, int] | None:
         """Synthèse Gradium ; renvoie (url, durée ms) ou None (repli voix du navigateur)."""
         tts = self.gradium_tts()
         if tts is None:
             return None
         try:
-            wav = await asyncio.wait_for(tts.synthesize(line, lang), timeout=TTS_TIMEOUT_S)
+            wav = await asyncio.wait_for(tts.synthesize(line, lang, energy), timeout=TTS_TIMEOUT_S)
         except (TimeoutError, GradiumError, OSError) as exc:
             log.warning("dj_voice.tts_failed", error=type(exc).__name__)
             self.party.log(
@@ -402,6 +439,9 @@ class DjVoice:
         line = (text.strip() if text else self.pick_line(event, lang, **ctx)).strip()
         if not line:
             return None
+        energy = self.energy(event)
+        if not text:  # les phrases imposées (console, LLM) restent telles quelles
+            line = self.hype(line, lang, energy)
         words = len(line.split())
         duration_ms = max(1600, min(4800, int(words * 340 + 600)))
         self._busy_until = now + duration_ms + 800
@@ -409,7 +449,7 @@ class DjVoice:
         tts_lang = "pt-BR" if lang == "pt" else "fr-FR"
         engine: Any = "browser"
         audio_url: str | None = None
-        synth = await self.synthesize(say_id, line, lang)
+        synth = await self.synthesize(say_id, line, lang, energy)
         if synth is not None:
             engine = "gradium"
             audio_url, real_ms = synth
@@ -427,7 +467,12 @@ class DjVoice:
                 duration_ms=duration_ms,
                 priority=priority,
                 audio_url=audio_url,
-                tts=P.TtsInstruction(engine=engine, lang=tts_lang, rate=1.08, pitch=1.04),
+                tts=P.TtsInstruction(
+                    engine=engine,
+                    lang=tts_lang,
+                    rate=round(1.0 + 0.2 * energy, 2),
+                    pitch=round(1.0 + 0.15 * energy, 2),
+                ),
             ),
         )
         await self.party.broadcast(

@@ -86,3 +86,23 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Curseur de la saisie du code de soirée (le vrai curseur du champ est masqué) */
+@keyframes code-caret-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  51%,
+  100% {
+    opacity: 0;
+  }
+}
+.code-caret {
+  animation: code-caret-blink 1s step-end infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-caret {
+    animation: none;
+  }
+}

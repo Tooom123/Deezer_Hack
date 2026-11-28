@@ -192,3 +192,47 @@ async def test_voice_taste_applies_tastes(monkeypatch: pytest.MonkeyPatch) -> No
         "voice.taste", {"guest_id": "g1", "text": "j'adore Stromae et Angèle, je déteste Jul"}
     )
     assert calls == [(["Stromae", "Angèle"], "Jul")]
+
+
+@pytest.mark.asyncio
+async def test_empty_tastes_use_deezer_favorites(monkeypatch: pytest.MonkeyPatch) -> None:
+    party = Party("FAV1")
+    g = Guest(public=P.GuestPublic(id="g1", name="Inès"))
+    party.guests["g1"] = g
+
+    async def favorites(limit: int = 12) -> list[P.ArtistRef]:
+        return [P.ArtistRef(name="Daft Punk"), P.ArtistRef(name="Angèle"), P.ArtistRef(name="Jul")]
+
+    monkeypatch.setattr(taste_service, "account_favorite_artists", favorites)
+    await taste_service.apply_tastes(party, g, [], P.ArtistRef(name="Jul"))
+    names = [a.name.lower() for a in g.public.liked]
+    assert "daft punk" in names and "angèle" in names
+    assert "jul" not in names  # l'artiste banni est retiré des favoris
+    assert g.public.onboarded
+
+
+@pytest.mark.asyncio
+async def test_account_favorites_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
+    from deezy_api import deezer_auth as da
+
+    class FakeAuth:
+        async def party_query(self, query: str, variables: object = None) -> dict[str, object]:
+            return {
+                "me": {
+                    "favorites": {
+                        "artists": {
+                            "edges": [
+                                {"node": {"id": "27", "name": "Daft Punk"}},
+                                {"node": {"id": None, "name": "Angèle"}},
+                                {"node": {"name": ""}},
+                            ]
+                        }
+                    }
+                }
+            }
+
+    monkeypatch.setattr(taste_service, "deezer_auth", lambda: FakeAuth())
+    monkeypatch.setattr(taste_service, "_favorites_cache", None)
+    refs = await taste_service.account_favorite_artists()
+    assert [(r.id, r.name) for r in refs] == [(27, "Daft Punk"), (None, "Angèle")]
+    assert da.DeezerError  # import utilisé

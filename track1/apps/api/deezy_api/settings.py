@@ -29,8 +29,8 @@ class Settings(BaseSettings):
     hr: Literal["ble", "sim"] = "ble"
     motion: Literal["device", "sim"] = "device"
 
-    # Lecteur SDK : durée jouée par titre en secondes (0 = titre complet ; 90 s pour la démo)
-    sdk_track_seconds: float = 90.0
+    # Lecteur SDK : durée jouée par titre en secondes (0 = titre complet, par défaut)
+    sdk_track_seconds: float = 0.0
     deezer_client_id: str = ""
     deezer_app_id: str = ""
     gradium_api_key: str = ""

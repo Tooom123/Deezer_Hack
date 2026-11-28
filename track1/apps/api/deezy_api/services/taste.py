@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import re
+import time
 from typing import TYPE_CHECKING, Any
 
 import structlog
 
 from .. import protocol as P
 from ..adapters.llm import LLMAdapter, LLMError, RulesLLM
+from ..deezer_auth import DeezerError, deezer_auth
 from . import deezy as deezy_service
 from .catalog import catalog
 
@@ -37,11 +39,59 @@ def affinity(g: Guest, artist_id: int, artist_genre: str | None) -> float | None
     return AFFINITY_OTHER
 
 
+FAVORITES_QUERY = "query Favorites { me { favorites { artists { edges { node { id name } } } } } }"
+FAVORITES_TTL_S = 300.0
+_favorites_cache: tuple[float, list[P.ArtistRef]] | None = None
+
+
+async def account_favorite_artists(limit: int = 12) -> list[P.ArtistRef]:
+    """Artistes favoris du compte Deezer connecté sur la Scène (GraphQL Pipe), en cache 5 min."""
+    global _favorites_cache
+    now = time.monotonic()
+    if _favorites_cache and now - _favorites_cache[0] < FAVORITES_TTL_S:
+        return _favorites_cache[1][:limit]
+    try:
+        data = await deezer_auth().party_query(FAVORITES_QUERY)
+    except DeezerError as exc:
+        log.warning("taste.favorites_failed", error=exc.code)
+        return []
+    edges = (((data or {}).get("me") or {}).get("favorites") or {}).get("artists") or {}
+    refs: list[P.ArtistRef] = []
+    for e in edges.get("edges") or []:
+        node = (e or {}).get("node") or {}
+        name = str(node.get("name") or "").strip()
+        if not name:
+            continue
+        raw_id = node.get("id")
+        try:
+            aid: int | None = int(str(raw_id)) if raw_id is not None else None
+        except ValueError:
+            aid = None
+        refs.append(P.ArtistRef(id=aid, name=name))
+    if refs:
+        _favorites_cache = (now, refs)
+    return refs[:limit]
+
+
+async def default_liked(party: Party) -> list[P.ArtistRef]:
+    """Goûts par défaut d'un invité : favoris du compte Deezer, sinon suggestions du catalogue."""
+    favorites = await account_favorite_artists()
+    if favorites:
+        return favorites
+    suggestions = await catalog().suggestions(party.lang)
+    return [P.ArtistRef(id=a.id or None, name=a.name, picture=a.picture) for a in suggestions[:5]]
+
+
 async def apply_tastes(
     party: Party, g: Guest, liked: list[P.ArtistRef], hated: P.ArtistRef | None
 ) -> None:
     cat = catalog()
-    resolved = await asyncio.gather(*(cat.resolve_artist(r) for r in liked[:5]))
+    if not liked:
+        # Plus de choix d'artistes sur le téléphone : on part des goûts du compte Deezer
+        liked = await default_liked(party)
+        if hated and hated.name.strip():
+            liked = [a for a in liked if a.name.lower() != hated.name.lower()]
+    resolved = await asyncio.gather(*(cat.resolve_artist(r) for r in liked[:8]))
     artists = [a for a in resolved if a is not None]
     hated_a = await cat.resolve_artist(hated) if hated and hated.name.strip() else None
     g.liked_ids = [a.id for a in artists]
