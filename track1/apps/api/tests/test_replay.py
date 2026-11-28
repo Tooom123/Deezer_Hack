@@ -13,7 +13,7 @@ from deezy_api.services.replay import REPLAYS_DIR, ReplayService, load_replay
 
 @pytest.mark.asyncio
 async def test_replay_builds_summary_and_persists() -> None:
-    party = Party("RPL9")
+    party = Party("RPL9", host_name="Léa")
     wiring.attach_all(party)
     g1 = await party.add_guest("Inès", kind="sim")
     g2 = await party.add_guest("Lucas", kind="sim")
@@ -42,6 +42,7 @@ async def test_replay_builds_summary_and_persists() -> None:
 
     summary = replay.build_summary(replay_id="test-rpl9")
     assert summary["peakUnisson"] == 86
+    assert summary["hostName"] == "Léa"
     assert summary["bestRhythm"]["name"] == "Inès"
     assert len(summary["playlist"]) == 1
     assert summary["playlist"][0]["deezerUrl"].startswith("https://www.deezer.com/track/")

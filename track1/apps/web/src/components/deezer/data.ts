@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 export interface NightReplay {
   id: string;
   code: string;
+  hostName?: string | null;
   guestCount: number;
   peakUnisson: number;
   guests: { id: string; name: string; primary: string }[];

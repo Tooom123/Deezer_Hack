@@ -39,7 +39,7 @@ export function NightWrapped({ id }: { id: string }) {
   const [keepHref, setKeepHref] = useState<string | null>(null);
   useEffect(() => {
     if (data && !hasDeezerAccount())
-      setKeepHref(welcomeHref(data.code, data.id, guestStorage.profile()?.name ?? ""));
+      setKeepHref(welcomeHref(data.code, data.id, guestStorage.profile()?.name ?? "", data.hostName ?? ""));
   }, [data]);
 
   const slides = useMemo(() => (data ? buildSlides(data) : []), [data]);

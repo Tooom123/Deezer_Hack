@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppShell, Cover, Mosaic, ShakerWord } from "@/components/deezer/AppShell";
+import { AppleLogo, GoogleLogo } from "@/components/deezer/brands";
 import { fetchNight, plural, store, type NightReplay } from "@/components/deezer/data";
 import { IconCheck, IconClose } from "@/components/deezer/icons";
 import { Spinner } from "@/components/ui/primitives";
@@ -30,8 +31,9 @@ export default function ShakerLiveWelcome() {
     void fetchNight(code).then((d) => (d ? setNight(d) : setFailed(true)));
   }, [code]);
 
-  const host = q.host || "tes amis";
-  const title = q.host ? `Notre soirée chez ${q.host}` : `Notre soirée ${code}`;
+  const hostName = q.host || night?.hostName || "";
+  const host = hostName || "tes amis";
+  const title = hostName ? `Notre soirée chez ${hostName}` : `Notre soirée ${code}`;
   const me = night?.guests.find((g) => g.name === q.name);
 
   function signup(e?: React.FormEvent) {
@@ -180,10 +182,12 @@ export default function ShakerLiveWelcome() {
               className="mt-2 h-12 w-full rounded-field bg-surface px-4 text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
             />
             <div className="mt-4 space-y-2">
-              <button type="submit" className="flex h-12 w-full items-center justify-center rounded-chip bg-white font-bold text-black">
+              <button type="submit" className="flex h-12 w-full items-center justify-center gap-2.5 rounded-chip bg-white font-bold text-black">
+                <AppleLogo size={20} />
                 Continuer avec Apple
               </button>
-              <button type="submit" className="flex h-12 w-full items-center justify-center rounded-chip bg-surface font-bold">
+              <button type="submit" className="flex h-12 w-full items-center justify-center gap-2.5 rounded-chip bg-surface font-bold">
+                <GoogleLogo size={20} />
                 Continuer avec Google
               </button>
               <button type="submit" className="flex h-12 w-full items-center justify-center rounded-chip border border-edge font-bold">

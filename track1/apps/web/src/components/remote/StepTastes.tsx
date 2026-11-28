@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AppleMusicLogo, SpotifyLogo } from "@/components/deezer/brands";
 import { Button, Spinner } from "@/components/ui/primitives";
 import { api, type ArtistHit } from "@/lib/api";
 import { RemoteFrame, StepTitle, fieldClass, haptic } from "./ui";
@@ -157,7 +158,7 @@ export function StepTastes({
               onClick={() => setImportFrom(p)}
               className="flex h-14 items-center justify-center gap-2 rounded-field bg-surface font-bold"
             >
-              <span className="h-3 w-3 rounded-full" style={{ background: p.color }} />
+              <p.Logo size={24} />
               {p.label}
             </button>
           ))}
@@ -196,12 +197,12 @@ function ArtistPic({ a, size }: { a: ArtistHit; size: number }) {
 interface Platform {
   id: "spotify" | "apple";
   label: string;
-  color: string;
+  Logo: (p: { size?: number }) => React.ReactElement;
 }
 
 const PLATFORMS: Platform[] = [
-  { id: "spotify", label: "Spotify", color: "#1ED760" },
-  { id: "apple", label: "Apple Music", color: "#FA2D48" },
+  { id: "spotify", label: "Spotify", Logo: SpotifyLogo },
+  { id: "apple", label: "Apple Music", Logo: AppleMusicLogo },
 ];
 
 const PLAYLISTS = [
@@ -250,7 +251,7 @@ function ImportSheet({
       >
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-2 text-lg font-extrabold">
-            <span className="h-3 w-3 rounded-full" style={{ background: platform.color }} />
+            <platform.Logo size={26} />
             Importer depuis {platform.label}
           </p>
           <button type="button" onClick={onClose} aria-label="Fermer" className="p-1 text-2xl leading-none text-muted">
