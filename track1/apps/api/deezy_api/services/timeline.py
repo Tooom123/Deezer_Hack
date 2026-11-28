@@ -46,6 +46,8 @@ class Timeline:
         self.current: Playing | None = None
         self.next: Playing | None = None
         self.played: list[Playing] = []
+        # Titres à ne jamais choisir (bannis des recommandations Deezer, indisponibles…)
+        self.excluded: set[int] = set()
         self._idle_grid = Grid(
             start_ms=float(party.created_at), first_beat=0.0, period=60.0 / DEFAULT_BPM
         )

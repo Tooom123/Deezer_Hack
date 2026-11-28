@@ -117,7 +117,7 @@ class Recommender:
     def _candidates(self, guests: list[Guest]) -> list[Track]:
         cat = catalog()
         tl: Timeline = self.party.services["timeline"]
-        played = {p.track.id for p in tl.played}
+        played = {p.track.id for p in tl.played} | tl.excluded
         if tl.current is not None:
             played.add(tl.current.track.id)
         if tl.next is not None:
