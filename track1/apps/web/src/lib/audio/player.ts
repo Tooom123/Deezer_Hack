@@ -18,6 +18,8 @@ export interface Cue {
   startAtServerTs: number;
   fadeMs: number;
   rate: number;
+  /** départ en cours de titre (blind test), en ms */
+  offsetMs?: number;
 }
 
 interface Voice {

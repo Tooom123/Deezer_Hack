@@ -19,6 +19,19 @@ from ..party import Client, Party
 from ..settings import get_settings
 from .catalog import catalog
 
+SDK_TRANSITION_S = 2.5
+
+
+def round_offset_ms(rtype: str, track: Track) -> int:
+    """Point de départ de l'extrait : le début pour l'intro éclair, sinon le cœur du titre.
+
+    Avec le lecteur SDK (titres complets), on démarre vers 35 % du titre (refrain probable) ;
+    avec les extraits 30 s, l'extrait est déjà pris au milieu du morceau.
+    """
+    if rtype == "intro_eclair" or get_settings().player != "sdk" or track.duration <= 60:
+        return 0
+    return int(track.duration * 1000 * 0.35)
+
 
 def now_ms() -> int:
     return int(time.time() * 1000)
@@ -288,6 +301,35 @@ class BlindtestService:
             self._sync_scores()
             eligible = [s.guest_id for s in self.state.scores[:2]]
 
+        if rtype == "intro_eclair":
+            # annonce la manche avant le titre : la Scène coupe le son, l'intro ne fuit pas
+            # pendant le fondu ; l'extrait de 1 s sera joué dès que le titre démarre
+            self.state = self.state.model_copy(
+                update={
+                    "phase": "intro",
+                    "round": idx,
+                    "total_rounds": total,
+                    "round_type": rtype,
+                    "round_label": ROUND_LABELS[rtype],
+                    "question": ROUND_QUESTIONS[rtype],
+                    "clip_seconds": 1.0,
+                }
+            )
+            await self._broadcast()
+        # Lance le morceau côté lecteur via la commande reconnue par player.py
+        await self.party.bus.publish(
+            "console.command",
+            {
+                "cmd": "track.force",
+                "args": {"trackId": track.id, "offsetMs": round_offset_ms(rtype, track)},
+            },
+        )
+        if get_settings().player == "sdk":
+            # lecteur SDK : le titre arrive après un fondu ; la manche (et son chrono) ne
+            # commence que quand il est audible, sinon le palier « 1 s » serait déjà passé
+            await asyncio.sleep(SDK_TRANSITION_S)
+        self._round_start_ms = now_ms()  # le chrono part quand le titre est audible
+
         duration_s = 14.0 if get_settings().demo_mode else 20.0
         clip_s: float | None = 1.0 if rtype == "intro_eclair" else None
         deadline = now_ms() + int(duration_s * 1000)
@@ -309,11 +351,6 @@ class BlindtestService:
             last_wrong=None,
         )
         await self._broadcast()
-
-        # Lance le morceau côté lecteur via la commande reconnue par player.py
-        await self.party.bus.publish(
-            "console.command", {"cmd": "track.force", "args": {"trackId": track.id}}
-        )
 
         # Planifie des réponses d'invités simulés si présents
         sim_tasks = self._schedule_simulated_answers(eligible)

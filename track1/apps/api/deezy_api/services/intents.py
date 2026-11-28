@@ -155,11 +155,11 @@ async def execute_intent(
             await party.bus.publish("intent.blindtest", {"guest_id": guest_id})
             await party.bus.publish("console.command", {"cmd": "blindtest.start", "args": {}})
     elif intent.name == "skip":
+        # Demande d'invité : on ne coupe jamais un titre, le suivant arrive à sa fin
         player = party.services.get("player")
-        if player is not None:
-            await player.skip()
-        if dj is not None:
-            await dj.say("generic", priority=2)
+        fresh = player.request_next(guest_id) if player is not None else False
+        if dj is not None and fresh:
+            await dj.say("skip_queued", priority=2)
     elif intent.name == "calmer":
         amb = party.services.get("ambiance")
         if amb is not None:
