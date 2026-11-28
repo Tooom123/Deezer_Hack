@@ -20,8 +20,6 @@ import type { NightDetail } from "./types";
 
 const SLIDE_MS = 5200;
 
-
-
 /** Le Wrapped d'une soirée : des stories à faire défiler, puis la carte à partager. */
 export function NightWrapped({ id }: { id: string }) {
   const me = useMe();
@@ -39,7 +37,9 @@ export function NightWrapped({ id }: { id: string }) {
   const [keepHref, setKeepHref] = useState<string | null>(null);
   useEffect(() => {
     if (data && !hasDeezerAccount())
-      setKeepHref(welcomeHref(data.code, data.id, guestStorage.profile()?.name ?? "", data.hostName ?? ""));
+      setKeepHref(
+        welcomeHref(data.code, data.id, guestStorage.profile()?.name ?? "", data.hostName ?? ""),
+      );
   }, [data]);
 
   const slides = useMemo(() => (data ? buildSlides(data) : []), [data]);
@@ -231,17 +231,27 @@ export function NightWrapped({ id }: { id: string }) {
               className={styles.frame}
               initial={reduced ? false : { opacity: 0, y: 8, scale: 0.99 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduced ? { opacity: 1 } : { opacity: 0, y: -5, transition: { duration: 0.12 } }}
+              exit={
+                reduced ? { opacity: 1 } : { opacity: 0, y: -5, transition: { duration: 0.12 } }
+              }
               transition={tween.enter}
             >
               <div className={`relative ${styles.composition}`}>
                 {slide.body}
-                <button type="button" aria-label="Story précédente" disabled={current === 0}
+                <button
+                  type="button"
+                  aria-label="Story précédente"
+                  disabled={current === 0}
                   onClick={() => setIndex(current - 1)}
-                  className="absolute inset-y-0 left-0 w-[32%] cursor-default" />
-                <button type="button" aria-label="Story suivante" disabled={current === total - 1}
+                  className="absolute inset-y-0 left-0 w-[32%] cursor-default"
+                />
+                <button
+                  type="button"
+                  aria-label="Story suivante"
+                  disabled={current === total - 1}
                   onClick={() => setIndex(current + 1)}
-                  className="absolute inset-y-0 right-0 w-[68%] cursor-default" />
+                  className="absolute inset-y-0 right-0 w-[68%] cursor-default"
+                />
               </div>
             </motion.section>
           ) : null}
@@ -249,7 +259,9 @@ export function NightWrapped({ id }: { id: string }) {
 
         {!onFinal && (
           <footer className={styles.footer}>
-            <span><b className="font-display text-base">Deezy</b> pour Deezer</span>
+            <span>
+              <b className="font-display text-base">Deezy</b> pour Deezer
+            </span>
             <span className="tabular tracking-widest" aria-hidden="true">
               {String(current + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
             </span>

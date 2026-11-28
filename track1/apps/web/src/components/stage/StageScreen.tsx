@@ -11,7 +11,7 @@ import { tween } from "@/design/tokens";
 import { useJoinUrl } from "@/lib/joinUrl";
 import { useConnection } from "@/lib/useConnection";
 import { usePartyStore } from "@/store/party";
-import { useStagePlayer, type DeezerLoginState } from "@/lib/audio/useStagePlayer";
+import { stagePlayer, useStagePlayer, type DeezerLoginState } from "@/lib/audio/useStagePlayer";
 import { useStageVoice } from "@/lib/voice/tts";
 import { useWakeWord } from "@/lib/voice/wakeWord";
 import { NowPlaying } from "./NowPlaying";
@@ -21,6 +21,7 @@ import { PhotoMoments } from "./PhotoMoments";
 import { CharacterSprite } from "@/components/characters/CharacterSprite";
 import { CHARACTERS } from "@/components/characters/registry";
 import { Stage2D } from "./Stage2D";
+import { RoomMic } from "./RoomMic";
 import { StageBackdrop } from "./StageBackdrop";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
@@ -78,6 +79,24 @@ function SoundGate({
   unlock: () => Promise<void>;
   error: string | null;
 }) {
+  // Son allumé d'office : la soirée s'ouvre par un clic (« Ouvrir la soirée sur la TV »),
+  // le navigateur garde ce geste pour la page (navigation sans rechargement) : on lance le
+  // son dès que le lecteur est prêt, sans demander un second clic.
+  useEffect(() => {
+    if (unlocked) return;
+    const nav = navigator as Navigator & { userActivation?: { hasBeenActive: boolean } };
+    if (!nav.userActivation?.hasBeenActive) return;
+    let tries = 0;
+    const id = window.setInterval(() => {
+      tries += 1;
+      if (stagePlayer() || tries > 40) {
+        window.clearInterval(id);
+        if (stagePlayer()) void unlock();
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [unlocked, unlock]);
+
   useEffect(() => {
     if (unlocked) return;
     const go = () => void unlock();
@@ -246,6 +265,9 @@ function Stage({ code }: { code: string }) {
                 {wake.listening ? "« Hé Deezy » actif" : "Activer « Hé Deezy »"}
               </button>
             )}
+            <div>
+              <RoomMic />
+            </div>
             <PartyCurve compact />
             {fallbackReason && (
               <p className="text-[1.5vh] text-muted">Rendu 2D ({fallbackReason})</p>

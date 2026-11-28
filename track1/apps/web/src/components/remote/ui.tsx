@@ -45,13 +45,13 @@ export function RemoteFrame({
       >
         {backdrop}
       </div>
-      <header className="flex h-12 items-center gap-3">
+      <header className="relative flex h-12 shrink-0 items-center justify-center">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
             aria-label="Étape précédente"
-            className="-ml-2 grid h-10 w-10 place-items-center rounded-full transition-colors duration-quick hover:bg-surface"
+            className="absolute -left-2 top-1 grid h-10 w-10 place-items-center rounded-full transition-colors duration-quick hover:bg-surface"
           >
             <svg
               viewBox="0 0 24 24"

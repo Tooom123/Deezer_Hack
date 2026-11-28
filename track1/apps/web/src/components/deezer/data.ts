@@ -66,7 +66,10 @@ export function nightFromReplay(
     host: meta.host,
     title: `Notre soirée · ${meta.groupName}`,
     savedAt: Date.now(),
-    covers: data.playlist.slice(0, 4).map((t) => t.cover ?? null).filter((c): c is string => !!c),
+    covers: data.playlist
+      .slice(0, 4)
+      .map((t) => t.cover ?? null)
+      .filter((c): c is string => !!c),
     trackCount: data.playlist.length,
     peak: Math.round(data.peakUnisson),
   };

@@ -188,7 +188,7 @@ export function StepDeezy({
       <p className="mt-3 text-muted">
         Il danse pour toi sur la Scène, au rythme de la musique et de tes mouvements.
       </p>
-      <div className="mt-4">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col">
         <CharacterPicker
           value={character}
           onChange={(id) => {

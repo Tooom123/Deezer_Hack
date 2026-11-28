@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { VoiceBeam, type VoiceBeamMotion } from "voice-glow";
-import { Deezy2D } from "@/components/deezy/Deezy2D";
 import { GeneratingOrb } from "@/components/ui/GeneratingOrb";
 import { Button, Spinner } from "@/components/ui/primitives";
 import { accent, brand, purple } from "@/design/tokens";
@@ -20,7 +19,7 @@ import { dictationAvailable, startDictation, type DictationHandle } from "@/lib/
 import type { TrackInfo } from "@/protocol/messages";
 import { guestSensors, useSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
-import { RemoteFrame, glass, glassButton } from "./ui";
+import { RemoteFrame, glass } from "./ui";
 import { BlindtestRemote } from "./BlindtestRemote";
 import { PhotoMoment } from "./PhotoMoment";
 
@@ -32,21 +31,19 @@ const DeezySolo3D = dynamic(() => import("@/components/deezy3d/DeezySolo3D"), {
 /** La Télécommande pendant la soirée : son Deezy en direct, ses capteurs. */
 export function RemoteLive({
   code,
-  onEdit,
   onSensors,
 }: {
   code: string;
-  onEdit: () => void;
+  /** gardé pour l'appelant ; on ne modifie plus son perso pendant la soirée */
+  onEdit?: () => void;
   onSensors: () => void;
 }) {
   const guestId = usePartyStore((s) => s.guestId);
   const guest = usePartyStore((s) => (guestId ? s.guests[guestId] : undefined));
-  const guests = usePartyStore((s) => s.guests);
   const mine = usePartyStore((s) => (guestId ? s.tick?.perGuest?.[guestId] : undefined));
   const u = usePartyStore((s) => s.tick?.u ?? 0);
   const track = usePartyStore((s) => s.track);
   const trackStartTs = usePartyStore((s) => s.trackStartTs);
-  const caption = usePartyStore((s) => s.caption);
   const conn = usePartyStore((s) => s.conn);
   const lang = usePartyStore((s) => s.party?.lang ?? "fr");
   const sensors = useSensors();
@@ -55,7 +52,6 @@ export function RemoteLive({
   const [cmdInput, setCmdInput] = useState("");
   const [cmdFeedback, setCmdFeedback] = useState<string | null>(null);
   const [transcribing, setTranscribing] = useState(false);
-  const [djLine, setDjLine] = useState<string | null>(null);
   const [hasMic, setHasMic] = useState(false);
   const [preferBrowserStt, setPreferBrowserStt] = useState(false);
   const dictRef = useRef<DictationHandle | null>(null);
@@ -96,17 +92,6 @@ export function RemoteLive({
     const id = window.setTimeout(() => setTranscribing(false), 8000);
     return () => window.clearTimeout(id);
   }, [transcribing]);
-
-  useEffect(() => {
-    const left = caption && conn ? caption.untilTs - conn.clock.now() : 0;
-    if (!caption || left <= 0) {
-      setDjLine(null);
-      return;
-    }
-    setDjLine(caption.text);
-    const id = window.setTimeout(() => setDjLine(null), left);
-    return () => window.clearTimeout(id);
-  }, [caption, conn]);
 
   const sendIntent = useCallback(
     (text: string, source: "ptt" | "text") => {
@@ -235,7 +220,6 @@ export function RemoteLive({
   const beamMotion = useMemo(() => (transcribing ? sweepMotion() : null), [transcribing]);
 
   const energyPct = Math.round(100 * Math.max(sensors.energy, mine?.energy ?? 0));
-  const present = Object.values(guests).filter((g) => g.connected !== false && g.kind !== "radio");
   const pttStatus = pttActive
     ? pttText
       ? `« ${pttText} »`
@@ -250,16 +234,7 @@ export function RemoteLive({
       code={code}
       className="select-none [-webkit-touch-callout:none] [&_input]:select-text"
       backdrop={<Backdrop cover={track?.cover ?? null} />}
-      footer={
-        <PhotoMoment
-          code={code}
-          extra={
-            <button type="button" onClick={onEdit} className={glassButton}>
-              Mon perso
-            </button>
-          }
-        />
-      }
+      footer={<PhotoMoment code={code} />}
       overlay={
         <div
           aria-hidden
@@ -279,85 +254,43 @@ export function RemoteLive({
         </div>
       }
     >
-      <NowPlayingCard track={track} startTs={trackStartTs} clock={clock} />
-
-      <div className="mt-3 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-sm text-white/60">
-            <span
-              className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold text-white ${glass}`}
-            >
-              <span
-                aria-hidden
-                className="h-1.5 w-1.5 rounded-full bg-acid motion-safe:animate-pulse"
-              />
-              En direct
-            </span>
-            <span aria-hidden className="flex items-end gap-0.5">
-              {present.slice(0, 6).map((g) => (
-                <span
-                  key={g.id}
-                  className="beat-oval h-3.5 w-2"
-                  style={{ background: g.deezy?.primary ?? "var(--theme-line)" }}
-                />
-              ))}
-            </span>
-            <span className="tabular">
-              {present.length} {present.length > 1 ? "invités" : "invité"}
-            </span>
-          </p>
-          <p className="mt-1 truncate text-xs font-medium text-white/70">{guest?.name}</p>
-        </div>
-        <p className="shrink-0 text-right">
-          <span className="block text-xs font-medium text-white/60">Ambiance</span>
-          <span className="tabular block font-display text-5xl font-extrabold leading-none">
-            {Math.round(u)}
-          </span>
-          <button
-            type="button"
-            onClick={onSensors}
-            className="tabular mt-1 block text-xs text-white/60 underline-offset-2 hover:underline"
-          >
-            toi {sensors.motion === "on" ? `${energyPct} %` : "capteur coupé"}
-            {mine?.sync != null ? ` · synchro ${Math.round(mine.sync * 100)} %` : ""}
-          </button>
-        </p>
-      </div>
-
-      <div className="relative mx-auto mt-1 min-h-0 w-full flex-1">
+      <div className="relative mx-auto flex min-h-0 w-full flex-1 flex-col items-center">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-8 bottom-0 top-4 rounded-full transition-opacity duration-scene ease-in-out-quart"
+          className="beat-halo pointer-events-none absolute inset-x-6 bottom-6 top-2 rounded-full"
           style={{
             background: "radial-gradient(closest-side, var(--color-purple), transparent)",
-            opacity: mine?.dropped ? 0.06 : 0.14 + 0.4 * Math.min(1, u / 100),
+            opacity: mine?.dropped ? 0.1 : 0.3 + 0.4 * Math.min(1, u / 100),
           }}
         />
         <DeezySolo3D
           dna={guest?.deezy}
           pose={pose}
           dim={mine?.dropped}
-          className="relative h-full w-full"
-          title={`Ton Deezy, ${guest?.name ?? ""}`}
+          className="relative min-h-0 w-full flex-1"
+          title={`Ton perso, ${guest?.name ?? ""}`}
         />
-        <noscript>
-          <Deezy2D
-            dna={guest?.deezy}
-            pose={pose}
-            dim={mine?.dropped}
-            tall
-            className="h-full w-full"
-            title={`Ton Deezy, ${guest?.name ?? ""}`}
-          />
-        </noscript>
-        {djLine && (
-          <p
-            role="status"
-            className="rise-in absolute inset-x-0 bottom-0 line-clamp-3 rounded-field bg-black/45 px-4 py-2.5 text-[15px] leading-snug ring-1 ring-inset ring-white/10 backdrop-blur-xl"
-          >
-            <span className="font-semibold text-teal">Deezy</span> {djLine}
-          </p>
-        )}
+        <h1 className="relative mt-1 truncate font-display text-3xl font-extrabold leading-none">
+          {guest?.name}
+        </h1>
+      </div>
+
+      <div className="mt-3 grid shrink-0 grid-cols-2 gap-2">
+        <Meter
+          label="Ton énergie"
+          value={sensors.motion === "on" ? `${energyPct}` : "—"}
+          unit={sensors.motion === "on" ? "%" : ""}
+          color="bg-acid"
+          fill={energyPct / 100}
+          onClick={onSensors}
+        />
+        <Meter
+          label="Ambiance de la salle"
+          value={`${Math.round(u)}`}
+          unit=""
+          color="bg-purple"
+          fill={Math.min(1, u / 100)}
+        />
       </div>
 
       {mine?.dropped && sensors.motion === "on" && (
@@ -498,6 +431,10 @@ export function RemoteLive({
           </button>
         </form>
       </div>
+
+      <div className="mt-3 shrink-0">
+        <NowPlayingCard track={track} startTs={trackStartTs} clock={clock} />
+      </div>
     </RemoteFrame>
   );
 }
@@ -534,7 +471,13 @@ function Backdrop({ cover }: { cover: string | null }) {
 
   return (
     <>
-      <div className="absolute inset-0 scale-150 opacity-90 will-change-transform motion-safe:animate-[backdrop-drift_40s_ease-in-out_infinite_alternate]">
+      {/* couleurs Deezer qui respirent sur le temps, même sans pochette */}
+      <div className="absolute inset-0 overflow-hidden">
+        <span className="beat-halo absolute -left-1/4 -top-1/4 h-[70%] w-[90%] rounded-full bg-[radial-gradient(closest-side,rgba(162,56,255,0.85),transparent)] blur-2xl motion-safe:animate-[site-drift-a_18s_ease-in-out_infinite_alternate]" />
+        <span className="beat-halo absolute -right-1/4 top-1/4 h-[60%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(255,143,216,0.55),transparent)] blur-2xl motion-safe:animate-[site-drift-b_22s_ease-in-out_infinite_alternate]" />
+        <span className="beat-halo absolute -bottom-1/4 left-0 h-[55%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(150,249,243,0.35),transparent)] blur-2xl motion-safe:animate-[site-drift-a_26s_ease-in-out_infinite_alternate-reverse]" />
+      </div>
+      <div className="absolute inset-0 scale-150 opacity-70 mix-blend-screen will-change-transform motion-safe:animate-[backdrop-drift_40s_ease-in-out_infinite_alternate]">
         {layers.map((src) => (
           <img
             key={src}
@@ -542,11 +485,11 @@ function Backdrop({ cover }: { cover: string | null }) {
             alt=""
             draggable={false}
             onAnimationEnd={() => setLayers((l) => (l[l.length - 1] === src ? [src] : l))}
-            className="absolute inset-0 h-full w-full animate-[backdrop-in_1200ms_ease-out_both] object-cover blur-3xl brightness-75 saturate-200"
+            className="absolute inset-0 h-full w-full animate-[backdrop-in_1200ms_ease-out_both] object-cover blur-3xl brightness-90 saturate-200"
           />
         ))}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-bg/25 via-bg/65 to-bg/95" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-bg/30 to-bg/85" />
     </>
   );
 }
@@ -647,5 +590,47 @@ function NowPlayingCard({
         <span ref={remaining} className="w-7 text-right" />
       </div>
     </div>
+  );
+}
+
+function Meter({
+  label,
+  value,
+  unit,
+  color,
+  fill,
+  onClick,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  color: string;
+  fill: number;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span className="relative h-9 w-5 shrink-0 overflow-hidden rounded-[50%] bg-white/15">
+        <span
+          className={`absolute inset-x-0 bottom-0 ${color} transition-[height] duration-scene`}
+          style={{ height: `${Math.round(Math.max(0, Math.min(1, fill)) * 100)}%` }}
+        />
+      </span>
+      <span className="min-w-0 text-left">
+        <span className="block truncate text-xs text-white/60">{label}</span>
+        <span className="tabular font-display text-2xl font-extrabold leading-none">
+          {value}
+          <span className="text-sm">{unit}</span>
+        </span>
+      </span>
+    </>
+  );
+  const cls = `flex items-center gap-3 rounded-field px-3 py-2 ${glass}`;
+  return onClick ? (
+    <button type="button" onClick={onClick} className={cls}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }

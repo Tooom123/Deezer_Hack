@@ -105,6 +105,8 @@ class Player:
         self.paused = False
         self.volume = 1.0
         self.skip_requested = False
+        # titre demandé par un invité (« mets du PNL ») : joué juste après le titre en cours
+        self.requested: tuple[Track, str] | None = None
         self._rng = random.Random(party.code)
 
     # -------------------------------------------------------------- choix
@@ -134,6 +136,10 @@ class Player:
         return choice, "au hasard dans les goûts de la salle"
 
     async def _pick_once(self) -> tuple[Track, str] | None:
+        if self.requested is not None:
+            wanted = self.requested
+            self.requested = None
+            return wanted
         if self.picker is not None:
             try:
                 got = await self.picker()
@@ -252,6 +258,19 @@ class Player:
         self.skip_requested = True
         self.party.log("player", "Titre suivant demandé : il arrive à la fin de ce titre")
         return True
+
+    async def request_track(self, track: Track, who: str) -> None:
+        """Un invité demande un titre : il passe juste après le titre en cours, sans couper."""
+        self.requested = (track, f"demandé par {who}")
+        if self.timeline.current is None:
+            await self._prepare(now_ms() + 800)
+            return
+        # le suivant déjà préparé est remplacé par la demande, au même moment de transition
+        if self.timeline.next is not None and self.transition_ts is not None:
+            self.timeline.next = None
+            await self._prepare(self.transition_ts)
+        else:
+            self.request_next()
 
     async def on_tick(self, ts: int) -> None:
         tl = self.timeline

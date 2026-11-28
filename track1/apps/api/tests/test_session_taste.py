@@ -257,7 +257,9 @@ def test_stale_tunnel_file_is_ignored(monkeypatch: pytest.MonkeyPatch, tmp_path:
 
     from deezy_api import settings as st
 
-    (tmp_path / ".tunnel_url").write_text("https://dead-tunnel.trycloudflare.com\n", encoding="utf-8")
+    (tmp_path / ".tunnel_url").write_text(
+        "https://dead-tunnel.trycloudflare.com\n", encoding="utf-8"
+    )
     monkeypatch.setattr(st, "DATA_DIR", tmp_path)
     monkeypatch.setattr(st, "_resolved", {})
 

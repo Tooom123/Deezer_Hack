@@ -1,21 +1,14 @@
 "use client";
 
 import { isCharacterId } from "@/components/characters/registry";
+import { guestStorage } from "@/lib/guestStorage";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Deezy2D } from "@/components/deezy/Deezy2D";
 import { brand, tween } from "@/design/tokens";
 import type { DeezyDNA } from "@/protocol/messages";
-import {
-  BeatGlyph,
-  FriendsIcon,
-  HeadphonesIcon,
-  HomeIcon,
-  NightsIcon,
-  ProfileIcon,
-  SparkleIcon,
-} from "./icons";
+import { BeatGlyph, HeadphonesIcon, HomeIcon, NightsIcon, ProfileIcon, SparkleIcon } from "./icons";
 import { isLight } from "./logic";
 import { EASE_OUT, ITEM, POP, TAP } from "./motion";
 import { Portal } from "./Portal";
@@ -54,26 +47,38 @@ export function dnaOf(p: {
 }
 
 // ------------------------------------------------------------------ gabarit
+// Pas d'« Accueil » (il sortait de la soirée) ni d'« Amis » : on est dans la soirée Deezer.
+// « Ma soirée » ramène à la soirée en cours sur ce téléphone.
 const TABS: { id: TabId; href: string; label: string; Icon: typeof HomeIcon }[] = [
-  { id: "feed", href: "/deezy/feed", label: "Accueil", Icon: HomeIcon },
-  { id: "friends", href: "/deezy/friends", label: "Amis", Icon: FriendsIcon },
-  { id: "nights", href: "/deezy/nights", label: "Soirées", Icon: NightsIcon },
+  { id: "feed", href: "/", label: "Ma soirée", Icon: HomeIcon },
+  { id: "nights", href: "/deezy/nights", label: "Space", Icon: NightsIcon },
   { id: "profile", href: "/deezy", label: "Profil", Icon: ProfileIcon },
 ];
 
+function tabHref(id: TabId, href: string, party: string | null): string {
+  if (id !== "feed") return href;
+  return party ? `/join/${party}` : href;
+}
+
 export function TabBar({ active }: { active: TabId }) {
+  // lu après le montage (pas de localStorage côté serveur)
+  const [party, setParty] = useState<string | null>(null);
+  useEffect(() => setParty(guestStorage.lastParty()), []);
   return (
     <nav
       aria-label="Navigation principale"
       className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
     >
-      <ul className="grid h-[4.5rem] grid-cols-4">
+      <ul
+        className="grid h-[4.5rem]"
+        style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}
+      >
         {TABS.map(({ id, href, label, Icon }) => {
           const on = id === active;
           return (
             <li key={id} className="grid place-items-center">
               <Link
-                href={href}
+                href={tabHref(id, href, party)}
                 aria-label={label}
                 aria-current={on ? "page" : undefined}
                 className={`relative grid h-12 w-16 place-items-center rounded-full transition-colors duration-quick ease-out ${

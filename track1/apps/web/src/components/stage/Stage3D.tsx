@@ -8,7 +8,7 @@ import { characterOf } from "@/components/characters/registry";
 import { Deezy3D } from "@/components/deezy3d/Deezy3D";
 import { danceOffset } from "@/lib/danceMoves";
 import { DanceFloor, floorSpots, MAX_SPOTS } from "./DanceFloor";
-import { brand, purple, tertiary } from "@/design/tokens";
+import { brand } from "@/design/tokens";
 import { stagePlayer } from "@/lib/audio/useStagePlayer";
 import { choreograph, phaseOffset, UNISON_THRESHOLD } from "@/lib/choreo";
 import { beatNow } from "@/lib/usePhase";
@@ -116,7 +116,7 @@ function LightCones({ count = 6 }: { count?: number }) {
     });
     return m;
   }, []);
-  const palette = [brand.purple, brand.teal, brand.acid, tertiary.pink, brand.orange, brand.purple];
+  const palette = ["#FF3D5A", "#FFD21F", "#22C3FF", "#FF4FB8", "#2FD47A", "#FF8A00", "#C04DFF"];
   useEffect(() => {
     const m = ref.current;
     if (!m) return;
@@ -165,7 +165,7 @@ function BeatSparks({ count = 28, reduced }: { count?: number; reduced: boolean 
     const m = ref.current;
     if (!m) return;
     const c = new THREE.Color();
-    const cols = [brand.purple, brand.acid, brand.teal, purple[200]];
+    const cols = ["#FFFFFF", "#FFD21F", "#22C3FF", "#FF4FB8"];
     for (let i = 0; i < count; i++) m.setColorAt(i, c.set(cols[i % cols.length]!));
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, [count]);
@@ -466,10 +466,11 @@ function Scene({
   useLiveFrame(reduced);
   return (
     <>
-      <fog attach="fog" args={[purple[950], 14, 30]} />
-      <hemisphereLight args={["#ffffff", purple[900], 0.8]} />
-      <directionalLight position={[3, 6, 5]} intensity={1.6} />
-      <pointLight position={[0, 3, 2.5]} intensity={8} color={brand.purple} distance={12} />
+      <fog attach="fog" args={["#06040a", 14, 30]} />
+      <hemisphereLight args={["#ffffff", "#20142e", 0.9]} />
+      <directionalLight position={[3, 6, 5]} intensity={1.7} />
+      <pointLight position={[-3, 3, 2.5]} intensity={6} color="#FF4FB8" distance={12} />
+      <pointLight position={[3, 3, 2.5]} intensity={6} color="#22C3FF" distance={12} />
       <DanceFloor live={floorLive} />
       <LightCones count={lod === "high" ? 7 : 4} />
       <BeatSparks count={lod === "high" ? 32 : 14} reduced={reduced} />

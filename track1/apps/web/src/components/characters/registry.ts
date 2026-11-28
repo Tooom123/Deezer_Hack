@@ -7,6 +7,7 @@
  * Calage sur le tempo : chaque boucle d'animation est mesurée dans les images clés du fichier
  * (points bas du rebond), pour que le rebond tombe pile sur chaque temps de la musique.
  */
+import type { DanceId } from "@/lib/dances";
 import type { DeezyDNA } from "@/protocol/messages";
 
 export type CharacterId = NonNullable<DeezyDNA["character"]>;
@@ -28,16 +29,19 @@ export interface CharacterDef {
   downbeat: number;
   /** le fichier déplace tout le corps (moonwalk) : on le garde sur place */
   lockRoot?: boolean;
+  /** chorégraphie appliquée aux articulations (lib/dances.ts), à la place de la boucle du fichier */
+  dance: DanceId;
 }
 
 export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: "brume",
+    dance: "balance",
     name: "Brume",
     move: "le pas balancé",
     url: "/characters/brume.glb",
     sheet: "/characters/brume.webp",
-    sheetBeats: 2, // la danse se répète tous les 2 temps
+    sheetBeats: 4,
     color: "#B98CE0",
     // boucle de 4 s, rebond chaque seconde, points bas à 0,5 / 1,5 / 2,5 / 3,5 s
     clipBeats: 4,
@@ -45,11 +49,12 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: "rouge",
+    dance: "runningman",
     name: "Rouge",
     move: "le running man",
     url: "/characters/rouge.glb",
     sheet: "/characters/rouge.webp",
-    sheetBeats: 4, // la danse se répète tous les 4 temps
+    sheetBeats: 4,
     color: "#E8122D",
     // boucle de 8 s, rebond tous les 1/3 s (points bas à 0, 1/3, 2/3… s) : 24 temps
     clipBeats: 24,
@@ -57,11 +62,12 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: "jaune",
+    dance: "twist",
     name: "Jaune",
     move: "le twist disco",
     url: "/characters/jaune.glb",
     sheet: "/characters/jaune.webp",
-    sheetBeats: 4, // la danse se répète tous les 4 temps (2,67 s)
+    sheetBeats: 4,
     color: "#FFD21F",
     // boucle de 8 s, rebond tous les 2/3 s (points bas à 0,04 / 0,71 / 1,38… s) : 12 temps
     clipBeats: 12,
@@ -69,11 +75,12 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: "vert",
+    dance: "charleston",
     name: "Vert",
     move: "le charleston",
     url: "/characters/vert.glb",
     sheet: "/characters/vert.webp",
-    sheetBeats: 2, // la danse se répète tous les 2 temps (1,33 s)
+    sheetBeats: 4,
     color: "#8DB33A",
     // boucle de 8 s, point bas principal tous les 2/3 s (0 / 0,67 / 1,33… s) : 12 temps
     clipBeats: 12,
@@ -81,11 +88,12 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: "nuit",
+    dance: "moonwalk",
     name: "Nuit",
     move: "le moonwalk",
     url: "/characters/nuit.glb",
     sheet: "/characters/nuit.webp",
-    sheetBeats: 2, // un pas glissé par temps, la pose revient tous les 2 temps (1,33 s)
+    sheetBeats: 4,
     color: "#3B3F9E",
     // boucle de 8 s, un pas tous les 2/3 s : 12 temps ; le fichier recule de 3 m, on le fixe
     clipBeats: 12,
@@ -119,7 +127,8 @@ export const SHEET = { perBeat: 8, cols: 8, w: 240, h: 300 } as const;
 /** Image de la planche à afficher pour un nombre de temps écoulés. */
 export function sheetFrame(beats: number, def: CharacterDef): number {
   const n = def.sheetBeats * SHEET.perBeat;
-  const i = Math.floor((beats + def.downbeat) * SHEET.perBeat);
+  // les planches sont filmées depuis la chorégraphie (temps 0 = point bas) : pas de décalage
+  const i = Math.floor(beats * SHEET.perBeat);
   return ((i % n) + n) % n;
 }
 

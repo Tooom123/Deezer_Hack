@@ -1,88 +1,124 @@
 "use client";
 
 /**
- * Le décor de la Scène, derrière les danseurs (3D comme 2D), entièrement calé sur le tempo :
- * - ciel violet profond (couleurs Deezer) et un disque-vinyle sur l'horizon, qui bat ;
- * - faisceaux de lumière qui tournent lentement derrière le disque ;
- * - égaliseur sur l'horizon (vrai spectre en mode extraits, temps + énergie avec le SDK) ;
- * - piste néon en perspective dont les lignes défilent vers la salle, une ligne par temps.
- * Plus la salle danse (`tick.u`), plus tout s'allume. Rien ne bouge en mouvement réduit.
+ * Le décor disco de la Scène, derrière les danseurs (3D comme 2D), calé sur le tempo :
+ * - nuit noire avec des nappes de couleur arc-en-ciel qui changent à chaque mesure ;
+ * - une boule à facettes en haut, qui tourne et projette ses reflets sur toute la salle ;
+ * - un grand anneau néon derrière la piste : il bat sur chaque temps et lance une onde ;
+ * - des faisceaux de projecteurs colorés qui balaient la salle.
+ * Plus la salle danse (`tick.u`), plus la boule tourne vite et plus tout s'allume.
  */
-import { useEffect, useRef } from "react";
-import { stagePlayer } from "@/lib/audio/useStagePlayer";
+import { useEffect, useMemo, useRef } from "react";
 import { beatNow } from "@/lib/usePhase";
 import { usePartyStore } from "@/store/party";
 
-const BARS = 48;
+/** couleurs disco (années 70) : une nappe change de teinte à chaque mesure */
+const DISCO = [
+  "#FF3D5A",
+  "#FF8A00",
+  "#FFD21F",
+  "#2FD47A",
+  "#22C3FF",
+  "#5C7CFF",
+  "#C04DFF",
+  "#FF4FB8",
+];
+
+/** reflets de la boule à facettes : positions fixes sur une grande sphère qui tourne */
+function useSpecks(n: number) {
+  return useMemo(
+    () =>
+      Array.from({ length: n }, (_, i) => {
+        const golden = i * 2.39996;
+        const y = 1 - (i / (n - 1)) * 1.6; // pas tout en bas : la piste reste lisible
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        return {
+          lon: golden % (Math.PI * 2),
+          lat: Math.asin(Math.max(-1, Math.min(1, y))),
+          r,
+          size: 0.35 + ((i * 7) % 10) / 14,
+          color: DISCO[i % DISCO.length]!,
+        };
+      }),
+    [n],
+  );
+}
 
 export function StageBackdrop({ reduced }: { reduced: boolean }) {
   const root = useRef<HTMLDivElement>(null);
-  const eq = useRef<HTMLDivElement>(null);
+  const specksRef = useRef<HTMLDivElement>(null);
+  const specks = useSpecks(90);
 
   useEffect(() => {
     const el = root.current;
-    const bars = Array.from(eq.current?.children ?? []) as HTMLElement[];
+    const dots = Array.from(specksRef.current?.children ?? []) as HTMLElement[];
     if (!el) return;
-    const freq = new Uint8Array(256);
     let raf = 0;
     let heat = 0;
-    let last = 0;
+    let spin = 0;
+    let last = performance.now();
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
-      if (t - last < 1000 / 50) return;
       const dt = Math.min(0.1, (t - last) / 1000);
+      if (dt < 1 / 50) return;
       last = t;
-      const s = usePartyStore.getState();
-      const u = (s.tick?.u ?? 0) / 100;
+      const u = (usePartyStore.getState().tick?.u ?? 0) / 100;
       heat += (u - heat) * Math.min(1, dt * 1.5);
       const b = reduced ? { beats: 0, phase: 0.6 } : beatNow();
       const pulse = reduced ? 0 : Math.exp(-b.phase * 4.5);
+      const bar = Math.floor(b.beats / 4);
+      spin += reduced ? 0 : dt * (0.12 + 0.35 * heat);
       el.style.setProperty("--pulse", pulse.toFixed(3));
       el.style.setProperty("--heat", heat.toFixed(3));
-      // lignes de la piste : avancent d'un cran par temps
-      el.style.setProperty("--floor", (((b.beats % 1) + 1) % 1).toFixed(3));
-      el.style.setProperty("--spin", `${((t / 1000) * (reduced ? 0 : 4 + 10 * heat)) % 360}deg`);
-      const p = stagePlayer();
-      const analyser = p && "analyser" in p ? (p.analyser as AnalyserNode | undefined) : undefined;
-      if (analyser) analyser.getByteFrequencyData(freq);
-      const per = Object.values(s.tick?.perGuest ?? {});
-      const mid = (BARS - 1) / 2;
-      for (let i = 0; i < bars.length; i++) {
-        const d = Math.abs(i - mid) / mid; // 0 au centre, 1 aux bords
-        let v: number;
-        if (analyser) {
-          v = (freq[2 + Math.round(d * 90)] ?? 0) / 255;
-        } else {
-          const g = per.length ? per[i % per.length] : undefined;
-          const wob = 0.5 + 0.5 * Math.sin(i * 1.9 + b.beats * Math.PI * 0.5);
-          v = 0.18 + 0.32 * (g?.energy ?? 0.4) * wob + 0.5 * pulse * (1 - d * 0.6);
+      el.style.setProperty("--phase", b.phase.toFixed(3));
+      el.style.setProperty("--c1", DISCO[(bar * 3) % DISCO.length]!);
+      el.style.setProperty("--c2", DISCO[(bar * 3 + 3) % DISCO.length]!);
+      el.style.setProperty("--c3", DISCO[(bar * 3 + 5) % DISCO.length]!);
+      el.style.setProperty("--sweep", `${Math.sin(t / 2400) * 28}deg`);
+      // reflets : projection d'une sphère qui tourne (seuls ceux de face sont visibles)
+      for (let i = 0; i < dots.length; i++) {
+        const s = specks[i]!;
+        const lon = s.lon + spin;
+        const z = Math.cos(lon) * Math.cos(s.lat);
+        const d = dots[i]!;
+        if (z < 0.05) {
+          d.style.opacity = "0";
+          continue;
         }
-        bars[i]!.style.scale =
-          `1 ${(0.08 + 0.92 * Math.min(1, v) * (0.55 + 0.45 * heat)).toFixed(3)}`;
+        const x = 50 + 62 * Math.sin(lon) * Math.cos(s.lat);
+        const y = 34 - 58 * Math.sin(s.lat);
+        const twinkle = 0.55 + 0.45 * Math.sin(t / 180 + i * 1.7);
+        d.style.transform = `translate(${x.toFixed(2)}vw, ${y.toFixed(2)}vh) scale(${(s.size * (0.6 + z)).toFixed(2)})`;
+        d.style.opacity = (z * twinkle * (0.35 + 0.65 * heat + 0.3 * pulse)).toFixed(2);
       }
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [reduced]);
+  }, [reduced, specks]);
 
   return (
-    <div ref={root} aria-hidden className="stage-backdrop">
-      <div className="stage-sky" />
-      <div className="stage-rays" />
-      <div className="stage-disc">
-        <div className="stage-disc-grooves" />
-        <div className="stage-disc-label" />
+    <div ref={root} aria-hidden className="disco">
+      <div className="disco-night" />
+      <div className="disco-wash" />
+      <div className="disco-beams">
+        <span style={{ ["--a" as string]: "-38deg", ["--col" as string]: "var(--c1)" }} />
+        <span style={{ ["--a" as string]: "-14deg", ["--col" as string]: "var(--c2)" }} />
+        <span style={{ ["--a" as string]: "14deg", ["--col" as string]: "var(--c3)" }} />
+        <span style={{ ["--a" as string]: "38deg", ["--col" as string]: "var(--c1)" }} />
       </div>
-      <div ref={eq} className="stage-eq">
-        {Array.from({ length: BARS }, (_, i) => (
-          <span key={i} />
+      <div className="disco-ring">
+        <span className="disco-ring-wave" />
+        <span className="disco-ring-wave disco-ring-wave-late" />
+      </div>
+      <div ref={specksRef} className="disco-specks">
+        {specks.map((s, i) => (
+          <span key={i} style={{ background: s.color, boxShadow: `0 0 1.4vh ${s.color}` }} />
         ))}
       </div>
-      <div className="stage-horizon" />
-      <div className="stage-floor">
-        <div className="stage-floor-grid" />
+      <div className="disco-ball">
+        <span className="disco-ball-string" />
+        <span className="disco-ball-sphere" />
       </div>
-      <div className="stage-haze" />
     </div>
   );
 }

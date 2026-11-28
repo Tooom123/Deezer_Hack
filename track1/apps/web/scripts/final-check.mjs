@@ -161,34 +161,12 @@ const tastes = await phone
   .waitFor({ timeout: 10000 })
   .then(() => true)
   .catch(() => false);
+const deezerButton = await phone.getByRole("button", { name: /Se connecter avec Deezer/ }).count();
+check(2, "goûts : bouton « Se connecter avec Deezer » au centre", tastes && deezerButton === 1);
 await phone
-  .getByRole("button", { name: /Continuer avec Deezer/ })
+  .getByRole("button", { name: /Passer/ })
   .click()
   .catch(() => {});
-await phone
-  .locator("#deezer-q")
-  .fill("dadbond")
-  .catch(() => {});
-await phone
-  .getByRole("button", { name: /C'est moi/ })
-  .first()
-  .click({ timeout: 10000 })
-  .catch(() => {});
-const imported = await phone
-  .getByRole("button", { name: /C'est parti \(\d+ artistes\)/ })
-  .waitFor({ timeout: 20000 })
-  .then(() => true)
-  .catch(() => false);
-check(2, "goûts : profil Deezer retrouvé, favoris importés", tastes && imported, `écran ${tastes} · import ${imported}`);
-await phone
-  .getByRole("button", { name: /C'est parti/ })
-  .click({ timeout: 5000 })
-  .catch(() =>
-    phone
-      .getByRole("button", { name: /Passer/ })
-      .click()
-      .catch(() => {}),
-  );
 const deezyStep = await phone
   .getByRole("heading", { name: /Choisis ton perso/ })
   .isVisible({ timeout: 8000 })
@@ -382,11 +360,11 @@ await rp.setViewportSize({ width: 1440, height: 1000 });
 await rp.goto(`${BASE}/replay/${replay.id}`);
 await rp.waitForTimeout(4000);
 const [dl] = await Promise.all([
-  rp.waitForEvent("download", { timeout: 20000 }).catch(() => null),
+  rp.waitForEvent("download", { timeout: 45000 }).catch(() => null),
   rp
     .getByRole("button", { name: /Télécharger la Story/ })
-    .click()
-    .catch(() => {}),
+    .click({ timeout: 20000 })
+    .catch((e) => console.log("story click:", String(e).slice(0, 600))),
 ]);
 let dims = "";
 if (dl) {

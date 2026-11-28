@@ -176,6 +176,12 @@ class VoiceInput:
 
     async def _route(self, client: Client, utt: _Utterance, text: str) -> None:
         ts = float(now_ms())
+        if utt.purpose == "answer" and client.guest_id is None:
+            # micro de la Scène (écran) pendant le blind test : on retrouve qui a parlé
+            bt = self.party.services.get("blindtest")
+            if bt is not None:
+                await bt.handle_room_answer(text, ts)
+            return
         if utt.purpose == "answer":
             await self.party.dispatch(
                 client,

@@ -10,7 +10,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { brand, tertiary } from "@/design/tokens";
+import { brand } from "@/design/tokens";
 
 export const MAX_SPOTS = 12;
 
@@ -71,10 +71,10 @@ const frag = /* glsl */ `
     else on = smoothstep(1.2, 0.0, abs(c.x - (ph * 2.0 - 1.0) * 9.0));      // balayage
     float pick = hash(cell * 1.7);
     vec3 tileCol = pick < 0.25 ? uPal[0] : pick < 0.5 ? uPal[1] : pick < 0.75 ? uPal[2] : uPal[3];
-    float bright = 0.18 + 0.45 * uU + 0.35 * uTogether + 0.25 * uLevel;
+    float bright = 0.3 + 0.45 * uU + 0.35 * uTogether + 0.25 * uLevel;
     vec3 col = tileCol * on * (0.35 + 0.65 * pulse) * bright * inside;
-    // dalle éteinte : un léger reflet violet, pour voir la piste même au calme
-    col += uPal[0] * 0.035 * inside;
+    // dalle éteinte : un léger reflet blanc, pour voir la piste même au calme
+    col += vec3(0.035) * inside;
     // taches des projecteurs qui parcourent la piste
     for (int i = 0; i < 4; i++) {
       float r = length(p - uBeams[i].xy) / uBeams[i].z;
@@ -105,9 +105,8 @@ export function DanceFloor({ live }: { live: FloorLive }) {
           uLevel: { value: 0 },
           uU: { value: 0 },
           uPal: {
-            value: [brand.purple, tertiary.pink, brand.teal, brand.acid].map(
-              (c) => new THREE.Color(c),
-            ),
+            // dalles disco : rouge, jaune, vert, bleu (comme une vraie piste des années 70)
+            value: ["#FF3D5A", "#FFD21F", "#2FD47A", "#22C3FF"].map((c) => new THREE.Color(c)),
           },
           uSpots: {
             value: Array.from({ length: MAX_SPOTS }, () => new THREE.Vector4(0, 0, 0.9, 0)),
@@ -115,9 +114,7 @@ export function DanceFloor({ live }: { live: FloorLive }) {
           uSpotCol: { value: floorSpots.map((s) => s.color) },
           uBeams: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1.6)) },
           uBeamCol: {
-            value: [brand.purple, brand.teal, tertiary.pink, brand.acid].map(
-              (c) => new THREE.Color(c),
-            ),
+            value: ["#FF4FB8", "#22C3FF", "#FF8A00", "#C04DFF"].map((c) => new THREE.Color(c)),
           },
         },
         transparent: true,
