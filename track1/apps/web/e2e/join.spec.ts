@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+
+/** UX d'arrivée : code à 4 chiffres (curseur prêt, collage, entrée auto) et écran des goûts. */
+test.describe("Rejoindre une soirée", () => {
+  test("curseur dans la 1re case, collage → entrée automatique", async ({ page, context, request }) => {
+    const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
+      code: string;
+    };
+    expect(code).toMatch(/^\d{4}$/);
+
+    await page.goto("/");
+    // le champ du code a le focus dès l'arrivée, et la 1re case est marquée
+    await expect(page.locator("#code")).toBeFocused();
+    await expect(page.getByTestId("code-box-0")).toHaveClass(/ring-2/);
+
+    // vrai collage depuis le presse-papiers, avec du texte autour du code
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.evaluate((c) => navigator.clipboard.writeText(`Code : ${c}`), code);
+    await page.keyboard.press("ControlOrMeta+V");
+    await expect(page).toHaveURL(new RegExp(`/join/${code}$`), { timeout: 10_000 });
+  });
+
+  test("saisie chiffre par chiffre : rejoint au 4e chiffre, lettres ignorées", async ({
+    page,
+    request,
+  }) => {
+    const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
+      code: string;
+    };
+    await page.goto("/");
+    await page.keyboard.type(`a${code.slice(0, 3)}`);
+    await expect(page.getByTestId("code-box-2")).toHaveText(code[2]!);
+    await expect(page).toHaveURL(/\/$/); // pas encore complet
+    await page.keyboard.type(code[3]!);
+    await expect(page).toHaveURL(new RegExp(`/join/${code}$`), { timeout: 10_000 });
+  });
+
+  test("code inconnu : message clair, on reste sur l'accueil", async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.type("0000");
+    await expect(page.locator("#code-error")).toContainText("Aucune soirée « 0000 »");
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("goûts : plus de choix d'artistes préférés, bouton OK", async ({ page, request }) => {
+    const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
+      code: string;
+    };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/join/${code}`);
+    await page.locator("#name").fill("Inès");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByRole("heading", { name: /Un artiste à bannir ce soir/ })).toBeVisible();
+    await expect(page.getByText(/ennemi musical/)).toHaveCount(0);
+    await expect(page.getByText(/3 artistes que tu adores/)).toHaveCount(0);
+    await page.getByRole("button", { name: "OK", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /Voilà ton double sur la piste/ })).toBeVisible({
+      timeout: 10_000,
+    });
+  });
+});

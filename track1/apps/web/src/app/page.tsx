@@ -27,6 +27,7 @@ export default function Home() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [focused, setFocused] = useState(false);
+  const codeInput = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState<"join" | "create" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reduced = useReducedMotion();
@@ -61,6 +62,26 @@ export default function Home() {
     [unison],
   );
   const index = Math.round(18 + unison * 76);
+
+  function onCodeInput(raw: string) {
+    // pas de maxLength : un collage « Code : 4821 » doit arriver entier ici
+    setError(null);
+    const next = sanitizeCode(raw);
+    setCode(next);
+    // code complet (tapé ou collé) : on rejoint tout de suite
+    if (isCompleteCode(next) && next !== code) void join(undefined, next);
+  }
+
+  // Au montage : curseur dans la 1re case (autoFocus seul ne déclenche pas onFocus avant
+  // l'hydratation) et reprise de ce qui a été tapé avant que React soit prêt (téléphone lent).
+  useEffect(() => {
+    const el = codeInput.current;
+    if (!el) return;
+    el.focus();
+    setFocused(document.activeElement === el);
+    if (el.value) onCodeInput(el.value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function join(e?: React.FormEvent, value: string = code) {
     e?.preventDefault();
@@ -141,6 +162,7 @@ export default function Home() {
                   </span>
                 ))}
                 <input
+                  ref={codeInput}
                   id="code"
                   name="code"
                   aria-describedby="code-help code-error"
@@ -153,14 +175,7 @@ export default function Home() {
                   value={code}
                   onFocus={() => setFocused(true)}
                   onBlur={() => setFocused(false)}
-                  onChange={(e) => {
-                    // pas de maxLength : un collage « Code : 4821 » doit arriver entier ici
-                    setError(null);
-                    const next = sanitizeCode(e.target.value);
-                    setCode(next);
-                    // code complet (tapé ou collé) : on rejoint tout de suite
-                    if (isCompleteCode(next) && next !== code) void join(undefined, next);
-                  }}
+                  onChange={(e) => onCodeInput(e.target.value)}
                   className="absolute inset-0 h-full w-full cursor-text rounded-2xl bg-transparent text-[16px] text-transparent caret-transparent"
                 />
               </div>
