@@ -10,7 +10,7 @@
 
 > Le reste du fichier garde le raisonnement d'origine ; en cas d'écart, **cette section l'emporte**. Détail technique : [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md), [docs/DEEZER_SDK.md](docs/DEEZER_SDK.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tâches : [TASKS.md](TASKS.md).
 
-**Configuration de la soirée (`track1/.env`)** : `PLAYER=sdk`, `TTS=elevenlabs`, `STT=gradium`, `LLM=rules` (→ `anthropic` dès que `ANTHROPIC_API_KEY` est renseignée), `MOTION=device`, `SDK_TRACK_SECONDS=0`. Clés : Gradium, ElevenLabs, Deezer (application PKCE), JFrog.
+**Configuration de la soirée (`track1/.env`)** : `PLAYER=sdk`, `TTS=elevenlabs`, `STT=gradium`, `LLM=anthropic` (Haiku ; compte Anthropic sans crédit le 28/11 → repli regex automatique), `MOTION=device`, `SDK_TRACK_SECONDS=0`. Clés : Gradium, ElevenLabs, Deezer (application PKCE), JFrog.
 
 **Décisions prises (ne pas rouvrir sans raison)**
 - **Musique** : titres complets via le SDK Deezer (compte Premium de la Scène, ouverte sur `http://localhost:3000`). Transitions en fondu de volume (pas de beatmatch : le SDK ne donne ni l'audio ni la vitesse). **Les titres vont jusqu'au bout** ; un « passe » vocal ou un veto d'invité ne coupe jamais : le suivant arrive à la fin du titre (`Player.request_next`). Seule la régie peut forcer un changement, toujours en fondu.
@@ -21,6 +21,8 @@
 - **Le Flair** (bandit contextuel) apprend ce qui fait bouger la salle et le DJ l'annonce.
 
 **Fait et vérifié en vrai** : connexion Deezer automatisée, lecture complète, ducking (0,23 pendant le DJ / 0,98), enchaînements ; blind test avec titres complets (manches au cœur du titre, intro éclair coupée 1 s → 3 s → 5 s) ; voix ElevenLabs (1,1 à 2 s, 268 répliques fixes pré-générées → instantané) ; transcription Gradium (limite de 3 sessions → file d'attente, 6/6) ; playlist « Notre soirée » créée sur Deezer (puis supprimée) ; récap « Wrapped » (top 3 genres, podium avec Deezy, story 9:16) ; Flair qui apprend ; QR joignable sur le réseau local ; session Deezer qui survit aux redémarrages.
+
+**Test final de bout en bout** (`apps/web/scripts/final-check.mjs`) : **25/25** le 28/11 au soir, 0 erreur (arrivée par collage du code, onboarding, titre complet, ElevenLabs + ducking, commande vocale Gradium sans coupure, blind test vocal avec intro éclair, Wrapped, story PNG 1080×1920, playlist Deezer).
 
 **Mesures** : capteur → écran ≈ 125 ms ✅ ; bouton parler → transcription 1,4 s, → réplique du DJ ≈ 2,5 s ❌ (objectif 1 s, piste : transcrire pendant l'appui).
 

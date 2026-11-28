@@ -107,7 +107,9 @@ def parse_intent(text: str) -> ParsedIntent | None:
         return None
     # Retire le mot d'activation éventuel
     t = re.sub(
-        r"^(?:he|hey|eh|ei|salut|ok)\s+(?:deezy|dizzy|dizy|disi|deezie|dizi)[\s,!.:-]*", "", t
+        r"^(?:he|hey|eh|ei|salut|ok)\s+(?:deezy|dizzy|dizy|disi|deezie|dizi|dizai|dizay)[\s,!.:-]*",
+        "",
+        t,
     ).strip()
 
     if re.search(r"\b(blind\s*test|blinde|quiz|quizz|adivinha|jogo musical)\b", t):

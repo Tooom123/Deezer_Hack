@@ -51,7 +51,9 @@ COMMAND_KEYWORDS = [
 
 
 # « Deezy » est souvent transcrit « Dizzy », « Dizy », « Disi »… (test réel Gradium, 28/11)
-_BRAND = re.compile(r"\b(?:d(?:ee|i|ea|ie|e)z+(?:y|ie|i|ee)|d(?:ee|i)s+(?:y|i))\b", re.IGNORECASE)
+_BRAND = re.compile(
+    r"\b(?:d(?:ee|i|ea|ie|e)z+(?:y|ie|i|ee)|d(?:ee|i)s+(?:y|i)|diza[iïy])(?!\w)", re.IGNORECASE
+)
 
 
 def fix_brand(text: str) -> str:

@@ -126,4 +126,6 @@ Mesures du 28/11 : capteur → écran ≈ 125 ms ✅ ; bouton parler → transcr
 - [ ] **À trancher** : ne plus suivre `data/cache/catalog.json` dans git ; `PARTY_CURVE_MINUTES` pour la démo.
 - [ ] Ménage : `HR=ble` du `.env` ; voix de test ElevenLabs inutilisées (Lucas, Basti Boom, Léo, Tony).
 - [ ] Vrais iPhones (Talal) : rejoindre via le tunnel, calibrer l'indice, session de démo réelle.
-- [ ] **Test final de bout en bout** (voir le message du 28/11 soir).
+- [x] **Test final de bout en bout** : **25/25 réussies** le 28/11 au soir (102 s, 0 erreur). Rejouer :
+  `PW_CHROMIUM=<chrome> node apps/web/scripts/final-check.mjs <profil> <dossier audio> [captures]` (Deezer connecté dans le profil via `deezer-live-login.mjs` ; 3 fichiers PCM 24 kHz `cmd_skip`, `cmd_blindtest`, `answer`).
+- [ ] **Crédit Anthropic** : clé Haiku branchée (`LLM=anthropic`), mais compte sans crédit → repli regex en attendant.
