@@ -12,13 +12,16 @@ Deezy fonctionne **de bout en bout sans aucune clé API**. Chaque intégration e
 | `HR` | `sim` (simulateur de pouls) | `ble` (Web Bluetooth `0x2A37`) | `apps/web/src/lib/sensors/hr.ts` |
 | `MOTION` | `sim` / `device` (`DeviceMotionEvent` 20 Hz) | `device` | `apps/web/src/lib/sensors/motion.ts` |
 
-## Gradium (TTS & ASR temps réel)
+## Gradium (TTS & ASR)
 
-Implémenté dans `apps/api/deezy_api/adapters/gradium.py` d'après la documentation officielle (`https://gradium.ai/llm.txt`) :
+Implémenté dans `apps/api/deezy_api/adapters/gradium.py`, vérifié sur la doc officielle (`https://docs.gradium.ai/llms.txt`, 28/11/2026). Activer avec `TTS=gradium`, `STT=gradium` et `GRADIUM_API_KEY` dans `track1/.env`.
 
-- **TTS** : WebSocket `wss://api.gradium.ai/api/speech/tts`, en-tête `x-api-key`, séquence `setup → text → end_of_stream`, réception des chunks `audio` en base64.
-- **ASR** : WebSocket `wss://api.gradium.ai/api/speech/asr`, en-tête `x-api-key`, envoi des trames PCM base64 puis `end_of_stream`.
-- **Keyword boost** : le nom exact du paramètre de keyword boost n'étant pas documenté dans `https://gradium.ai/llm.txt`, `GradiumASR.transcribe(..., keyword_boost=...)` lève explicitement une `NotImplementedError` qui cite la documentation plutôt que d'inventer un champ d'API.
+- **Voix du DJ (TTS)** : `POST https://api.gradium.ai/api/speech/tts` (en-tête `x-api-key`, `output_format: "wav"`, `only_audio: true`). `DjVoice.say` synthétise chaque réplique, la garde en mémoire (64 dernières) et l'envoie dans `dj.say.audioUrl` (`GET /api/tts/{id}.wav`) ; la durée réelle du WAV règle le ducking. Échec ou délai > 6 s → repli automatique sur la voix du navigateur.
+- **Voix par défaut** : Armand `F7Iib4MAyHIRed0x` (FR) et Caio `Qit9Oc9fEO9yXsVw` (PT-BR), remplaçables par `GRADIUM_VOICE_ID_FR/PT` (voix créée par Voice Design : `POST /voice-generator/generate` puis `POST /voices/from-embedding`).
+- **Bouton « parler au DJ » (ASR)** : le téléphone envoie `voice.audio` (PCM 16 bits LE mono **24 kHz**, base64, `utterance`, `purpose` = `command` | `answer` | `taste`, `seq`, puis `final: true`). `services/voice_input.py` assemble, transcrit via `wss://api.gradium.ai/api/speech/asr` (`setup` avec `input_format: "pcm_24000"`, `json_config.language`, attente de `ready`, trames de 80 ms, `end_of_stream`), renvoie `voice.transcript` au téléphone, puis réinjecte le texte en `intent.text` (commande) ou `game.answer` (blind test).
+- **Mots-clés boostés** : `json_config.keywords = {"words": [...], "boost": 3}`, un mot par entrée (variantes minuscule et sans accent), 500 au maximum. Boostés : commandes (« Deezy », « blind test »…), prénoms des invités, artistes aimés, titre et artiste de la manche en cours.
+- **Fin de tour sémantique** : `turn_has_probably_ended()` (recette officielle : horizon le plus long, `inactivity_prob > 0.5`), prête pour un mode d'écoute continue (« Hé Deezy »).
+- **Sans clé** : rien ne change, le téléphone garde la reconnaissance du navigateur (`intent.text`).
 
 ## Mot d'activation « Hé Deezy » et openWakeWord
 

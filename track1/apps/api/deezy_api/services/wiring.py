@@ -32,6 +32,7 @@ def attach_all(party: Party) -> None:
         taste,
         timeline,
         unisson_index,
+        voice_input,
     )
 
     for module in (
@@ -50,6 +51,7 @@ def attach_all(party: Party) -> None:
         bonus,
         replay,
         intents,
+        voice_input,
         simulator,
         recorder,
     ):

@@ -243,10 +243,20 @@ class VoiceVad(Msg):
 
 
 class VoiceAudio(Msg):
+    """Audio du bouton « parler au DJ » (appui maintenu), découpé en morceaux.
+
+    Contrat : le téléphone envoie des morceaux ``seq`` = 0, 1, 2… d'un même ``utterance``
+    (identifiant choisi par le téléphone), puis un dernier message ``final=True`` (``pcm``
+    éventuellement vide). Le serveur transcrit (Gradium) et renvoie ``voice.transcript``.
+    """
+
+    utterance: str = Field(default="", max_length=64, description="identifiant de l'énoncé")
+    purpose: Literal["command", "answer", "taste"] = "command"
     seq: int
     sample_rate: int = 24000
-    pcm: str = Field(description="PCM 16 bits LE mono, base64")
+    pcm: str = Field(default="", description="PCM 16 bits LE mono, base64")
     final: bool = False
+    ts: float | None = Field(default=None, description="début de parole, temps serveur (ms)")
 
 
 class IntentText(Msg):
@@ -499,6 +509,17 @@ class LangChange(Msg):
     lang: Lang
 
 
+class VoiceTranscript(Msg):
+    """Résultat de la transcription d'un ``voice.audio`` (renvoyé au téléphone qui a parlé)."""
+
+    utterance: str
+    purpose: Literal["command", "answer", "taste"]
+    text: str
+    ok: bool = True
+    engine: Literal["gradium", "none"] = "gradium"
+    error: str | None = None
+
+
 class ErrorMsg(Msg):
     code: str
     message: str
@@ -549,6 +570,7 @@ SERVER_MESSAGES: dict[str, type[Msg]] = {
     "console.log": ConsoleLog,
     "flags.update": FlagsUpdate,
     "lang.change": LangChange,
+    "voice.transcript": VoiceTranscript,
     "error": ErrorMsg,
 }
 

@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 
 import pytest
 
-from deezy_api.adapters.gradium import GradiumASR
+from deezy_api import protocol as P
+from deezy_api.adapters.gradium import (
+    GradiumASR,
+    GradiumError,
+    build_keywords,
+    turn_has_probably_ended,
+    wav_duration_ms,
+)
 from deezy_api.adapters.llm import AnthropicLLM, MistralLLM, OpenAILLM, RulesLLM
 from deezy_api.party import Party
 from deezy_api.services import wiring
@@ -50,16 +58,171 @@ async def test_dj_say_respects_flag_and_broadcasts() -> None:
     assert await dj.say("unison_high", priority=3) is None
 
 
-@pytest.mark.asyncio
-async def test_gradium_keyword_boost_not_implemented() -> None:
-    asr = GradiumASR(api_key="test")
+def test_gradium_asr_setup_matches_docs() -> None:
+    setup = GradiumASR.setup_message("fr", ["Daft Punk", "Inès"])
+    assert setup["type"] == "setup"
+    assert setup["input_format"] == "pcm_24000"
+    cfg = setup["json_config"]
+    assert cfg["language"] == "fr"
+    words = cfg["keywords"]["words"]
+    # un token par mot, variantes minuscule / sans accent
+    assert {"Daft", "Punk", "daft", "Inès", "Ines", "ines"} <= set(words)
+    assert all(" " not in w for w in words)
+    assert cfg["keywords"]["boost"] == 3.0
+    assert "keywords" not in GradiumASR.setup_message("pt")["json_config"]
+    assert GradiumASR.setup_message("pt")["json_config"]["language"] == "pt"
 
+
+def test_build_keywords_caps_at_500() -> None:
+    words = build_keywords(f"mot{i}" for i in range(2000))
+    assert len(words) == 500
+
+
+def test_wav_duration() -> None:
+    import io
+    import wave
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(48000)
+        w.writeframes(b"\x00\x00" * 48000)
+    assert wav_duration_ms(buf.getvalue()) == 1000
+    assert wav_duration_ms(b"pas un wav") is None
+
+
+def test_turn_end_rule() -> None:
+    step = {"type": "step", "vad": [{"inactivity_prob": 0.1}, {"inactivity_prob": 0.9}]}
+    assert turn_has_probably_ended(step)
+    assert not turn_has_probably_ended({"type": "text"})
+
+
+@pytest.mark.asyncio
+async def test_gradium_asr_requires_key() -> None:
     async def empty() -> AsyncIterator[bytes]:
         if False:
             yield b""
 
-    with pytest.raises(NotImplementedError, match=r"gradium\.ai/llm\.txt"):
-        await asr.transcribe(empty(), keyword_boost=["Deezy"])
+    with pytest.raises(GradiumError):
+        await GradiumASR(api_key="").transcribe(empty())
+
+
+@pytest.mark.asyncio
+async def test_voice_input_routes_ptt_command(monkeypatch: pytest.MonkeyPatch) -> None:
+    import base64
+
+    from deezy_api.services.voice_input import VoiceInput
+
+    party = Party("PTT1")
+    party.settings = party.settings.model_copy(update={"stt": "gradium", "gradium_api_key": "x"})
+    wiring.attach_all(party)
+    vi: VoiceInput = party.services["voice_input"]
+    seen: dict[str, object] = {}
+
+    class FakeASR:
+        async def transcribe(self, chunks, *, lang="fr", keyword_boost=None):  # type: ignore[no-untyped-def]
+            seen["pcm"] = b"".join([c async for c in chunks])
+            seen["keywords"] = keyword_boost
+            return "Deezy lance un blind test"
+
+    monkeypatch.setattr(vi, "asr", lambda: FakeASR())
+    intents: list[str] = []
+
+    async def on_intent(_c, _t, data):  # type: ignore[no-untyped-def]
+        intents.append(data.text)
+
+    party.on("intent.text", on_intent)
+    out: list[str] = []
+
+    async def capture(txt: str) -> None:
+        out.append(txt)
+
+    client = await party.connect("guest", capture, None)
+    pcm = b"\x01\x00" * 24000  # 1 s
+    half = len(pcm) // 2
+    for seq, part in enumerate((pcm[:half], pcm[half:])):
+        await party.dispatch(
+            client,
+            "voice.audio",
+            P.VoiceAudio(utterance="u1", seq=seq, pcm=base64.b64encode(part).decode()),
+        )
+    await party.dispatch(client, "voice.audio", P.VoiceAudio(utterance="u1", seq=2, final=True))
+    assert seen["pcm"] == pcm
+    assert "Deezy" in (seen["keywords"] or [])
+    assert intents == ["Deezy lance un blind test"]
+
+
+@pytest.mark.asyncio
+async def test_voice_input_disabled_without_key() -> None:
+    from deezy_api.services.voice_input import VoiceInput
+
+    party = Party("PTT2")
+    wiring.attach_all(party)
+    vi: VoiceInput = party.services["voice_input"]
+    assert not vi.enabled
+
+
+@pytest.mark.asyncio
+async def test_dj_say_uses_gradium_audio(monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+    import wave
+
+    from deezy_api.services.dj_voice import TTS_CACHE
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(48000)
+        w.writeframes(b"\x00\x00" * 96000)
+    wav = buf.getvalue()
+
+    party = Party("TTS1")
+    party.settings = party.settings.model_copy(update={"tts": "gradium", "gradium_api_key": "x"})
+    wiring.attach_all(party)
+    dj: DjVoice = party.services["dj_voice"]
+
+    class FakeTTS:
+        async def synthesize(self, text: str, lang: str = "fr") -> bytes:
+            return wav
+
+    monkeypatch.setattr(dj, "gradium_tts", lambda: FakeTTS())
+    sent: list[str] = []
+
+    async def capture(txt: str) -> None:
+        sent.append(txt)
+
+    await party.connect("stage", capture, None)
+    assert await dj.say("unison_high", priority=3)
+    await asyncio.sleep(0.05)
+    say = next(m for m in sent if '"dj.say"' in m)
+    assert "/api/tts/" in say and '"durationMs":2000' in say
+    assert any(v == wav for v in TTS_CACHE.values())
+
+
+@pytest.mark.asyncio
+async def test_dj_say_falls_back_to_browser(monkeypatch: pytest.MonkeyPatch) -> None:
+    party = Party("TTS2")
+    party.settings = party.settings.model_copy(update={"tts": "gradium", "gradium_api_key": "x"})
+    wiring.attach_all(party)
+    dj: DjVoice = party.services["dj_voice"]
+
+    class BrokenTTS:
+        async def synthesize(self, text: str, lang: str = "fr") -> bytes:
+            raise GradiumError("HTTP 500")
+
+    monkeypatch.setattr(dj, "gradium_tts", lambda: BrokenTTS())
+    sent: list[str] = []
+
+    async def capture(txt: str) -> None:
+        sent.append(txt)
+
+    await party.connect("stage", capture, None)
+    assert await dj.say("unison_high", priority=3)
+    await asyncio.sleep(0.05)
+    say = next(m for m in sent if '"dj.say"' in m)
+    assert '"engine":"browser"' in say
 
 
 @pytest.mark.asyncio

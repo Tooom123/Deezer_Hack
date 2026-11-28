@@ -20,7 +20,8 @@ export function speakDj(msg: DjSay): void {
   if (typeof window === "undefined") return;
   if (msg.audioUrl) {
     const audio = new Audio(msg.audioUrl);
-    void audio.play().catch(() => {});
+    // Lecture bloquée (pas de geste) ou réplique expirée : repli sur la voix du navigateur
+    void audio.play().catch(() => speakDj({ ...msg, audioUrl: null }));
     return;
   }
   if (!("speechSynthesis" in window)) return;

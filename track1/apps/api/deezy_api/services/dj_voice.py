@@ -6,12 +6,32 @@
 
 from __future__ import annotations
 
+import asyncio
 import random
 import secrets
+from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
+import structlog
+
 from .. import protocol as P
+from ..adapters.gradium import GradiumError, GradiumTTS, wav_duration_ms
 from .clock import now_ms
+
+log = structlog.get_logger()
+
+# Répliques synthétisées par Gradium, servies par ``GET /api/tts/{id}.wav`` (mémoire, LRU)
+TTS_CACHE: OrderedDict[str, bytes] = OrderedDict()
+TTS_CACHE_MAX = 64
+TTS_TIMEOUT_S = 6.0
+
+
+def cache_tts(say_id: str, wav: bytes) -> None:
+    TTS_CACHE[say_id] = wav
+    TTS_CACHE.move_to_end(say_id)
+    while len(TTS_CACHE) > TTS_CACHE_MAX:
+        TTS_CACHE.popitem(last=False)
+
 
 if TYPE_CHECKING:
     from ..party import Party
@@ -319,6 +339,31 @@ class DjVoice:
         self._last_unison_say: int = 0
         self._last_chorus_say: int = 0
         self._deferred: list[tuple[str, str | None, int, dict[str, Any]]] = []
+        self._tts: GradiumTTS | None = None
+
+    def gradium_tts(self) -> GradiumTTS | None:
+        s = self.party.settings
+        if s.tts != "gradium" or not s.gradium_api_key:
+            return None
+        if self._tts is None:
+            self._tts = GradiumTTS(s.gradium_api_key, s.gradium_voice_id_fr, s.gradium_voice_id_pt)
+        return self._tts
+
+    async def synthesize(self, say_id: str, line: str, lang: P.Lang) -> tuple[str, int] | None:
+        """Synthèse Gradium ; renvoie (url, durée ms) ou None (repli voix du navigateur)."""
+        tts = self.gradium_tts()
+        if tts is None:
+            return None
+        try:
+            wav = await asyncio.wait_for(tts.synthesize(line, lang), timeout=TTS_TIMEOUT_S)
+        except (TimeoutError, GradiumError, OSError) as exc:
+            log.warning("dj_voice.tts_failed", error=type(exc).__name__)
+            self.party.log(
+                "dj", f"Gradium TTS indisponible ({type(exc).__name__}), voix navigateur", "warn"
+            )
+            return None
+        cache_tts(say_id, wav)
+        return f"/api/tts/{say_id}.wav", wav_duration_ms(wav) or 0
 
     def pick_line(self, event: str, lang: P.Lang, **ctx: Any) -> str:
         bank = TEMPLATES_PT if lang == "pt" else TEMPLATES_FR
@@ -362,7 +407,16 @@ class DjVoice:
         self._busy_until = now + duration_ms + 800
         say_id = "dj-" + secrets.token_hex(4)
         tts_lang = "pt-BR" if lang == "pt" else "fr-FR"
-        engine = "gradium" if self.party.settings.tts == "gradium" else "browser"
+        engine: Any = "browser"
+        audio_url: str | None = None
+        synth = await self.synthesize(say_id, line, lang)
+        if synth is not None:
+            engine = "gradium"
+            audio_url, real_ms = synth
+            if real_ms:
+                duration_ms = real_ms
+            now = now_ms()
+            self._busy_until = now + duration_ms + 800
         await self.party.broadcast(
             "dj.say",
             P.DjSay(
@@ -372,6 +426,7 @@ class DjVoice:
                 event=event,
                 duration_ms=duration_ms,
                 priority=priority,
+                audio_url=audio_url,
                 tts=P.TtsInstruction(engine=engine, lang=tts_lang, rate=1.08, pitch=1.04),
             ),
         )

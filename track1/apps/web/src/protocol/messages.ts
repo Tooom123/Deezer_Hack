@@ -636,17 +636,46 @@ export interface TasteSubmit {
  */
 export interface VetoUse {}
 /**
+ * Audio du bouton « parler au DJ » (appui maintenu), découpé en morceaux.
+ *
+ * Contrat : le téléphone envoie des morceaux ``seq`` = 0, 1, 2… d'un même ``utterance``
+ * (identifiant choisi par le téléphone), puis un dernier message ``final=True`` (``pcm``
+ * éventuellement vide). Le serveur transcrit (Gradium) et renvoie ``voice.transcript``.
+ *
  * This interface was referenced by `ProtocolRoot`'s JSON-Schema
  * via the `definition` "VoiceAudio".
  */
 export interface VoiceAudio {
+  /**
+   * identifiant de l'énoncé
+   */
+  utterance?: string;
+  purpose?: "command" | "answer" | "taste";
   seq: number;
   sampleRate?: number;
   /**
    * PCM 16 bits LE mono, base64
    */
-  pcm: string;
+  pcm?: string;
   final?: boolean;
+  /**
+   * début de parole, temps serveur (ms)
+   */
+  ts?: number | null;
+}
+/**
+ * Résultat de la transcription d'un ``voice.audio`` (renvoyé au téléphone qui a parlé).
+ *
+ * This interface was referenced by `ProtocolRoot`'s JSON-Schema
+ * via the `definition` "VoiceTranscript".
+ */
+export interface VoiceTranscript {
+  utterance: string;
+  purpose: "command" | "answer" | "taste";
+  text: string;
+  ok?: boolean;
+  engine?: "gradium" | "none";
+  error?: string | null;
 }
 /**
  * This interface was referenced by `ProtocolRoot`'s JSON-Schema
@@ -704,6 +733,7 @@ export interface ServerMessages {
   "console.log": ConsoleLog;
   "flags.update": FlagsUpdate;
   "lang.change": LangChange;
+  "voice.transcript": VoiceTranscript;
   "error": ErrorMsg;
 }
 
@@ -711,7 +741,7 @@ export type ClientType = keyof ClientMessages;
 export type ServerType = keyof ServerMessages;
 
 export const CLIENT_TYPES = ["hello","clock.ping","sensor.motion","sensor.hr","sensor.status","voice.vad","voice.audio","intent.text","taste.submit","deezy.update","game.buzz","game.answer","veto.use","reaction.emoji","dedication.submit","stage.audio","console.command"] as const;
-export const SERVER_TYPES = ["hello.ack","clock.pong","state.snapshot","state.tick","player.load","player.play","player.control","dj.say","dj.caption","mode.change","game.blindtest","game.statues","game.veto","game.dedication","guest.joined","guest.updated","guest.left","guest.self","dropout.alert","replay.ready","reaction","console.log","flags.update","lang.change","error"] as const;
+export const SERVER_TYPES = ["hello.ack","clock.pong","state.snapshot","state.tick","player.load","player.play","player.control","dj.say","dj.caption","mode.change","game.blindtest","game.statues","game.veto","game.dedication","guest.joined","guest.updated","guest.left","guest.self","dropout.alert","replay.ready","reaction","console.log","flags.update","lang.change","voice.transcript","error"] as const;
 
 export const REQUIRED_KEYS: Record<string, readonly string[]> = {
   "hello": [
@@ -735,8 +765,7 @@ export const REQUIRED_KEYS: Record<string, readonly string[]> = {
     "ts"
   ],
   "voice.audio": [
-    "seq",
-    "pcm"
+    "seq"
   ],
   "intent.text": [
     "text"
@@ -858,6 +887,11 @@ export const REQUIRED_KEYS: Record<string, readonly string[]> = {
   ],
   "lang.change": [
     "lang"
+  ],
+  "voice.transcript": [
+    "utterance",
+    "purpose",
+    "text"
   ],
   "error": [
     "code",

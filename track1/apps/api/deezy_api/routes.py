@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from . import db
@@ -14,6 +14,7 @@ from . import protocol as P
 from .services import deezy as deezy_service
 from .services.catalog import catalog
 from .services.clock import now_ms
+from .services.dj_voice import TTS_CACHE
 from .services.recorder import list_sessions
 from .services.replay import load_replay
 from .services.session import registry
@@ -23,6 +24,15 @@ from .settings import CACHE_DIR
 AUDIO_DIR = CACHE_DIR / "audio"
 
 router = APIRouter(prefix="/api")
+
+
+# ---------------------------------------------------------------- voix du DJ (Gradium)
+@router.get("/tts/{say_id}.wav")
+async def tts_audio(say_id: str) -> Response:
+    wav = TTS_CACHE.get(say_id)
+    if wav is None:
+        raise HTTPException(status_code=404, detail="réplique inconnue ou expirée")
+    return Response(content=wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
 # ---------------------------------------------------------------- catalogue

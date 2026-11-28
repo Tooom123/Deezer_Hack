@@ -2328,7 +2328,25 @@
       "type": "object"
     },
     "VoiceAudio": {
+      "description": "Audio du bouton « parler au DJ » (appui maintenu), découpé en morceaux.\n\nContrat : le téléphone envoie des morceaux ``seq`` = 0, 1, 2… d'un même ``utterance``\n(identifiant choisi par le téléphone), puis un dernier message ``final=True`` (``pcm``\néventuellement vide). Le serveur transcrit (Gradium) et renvoie ``voice.transcript``.",
       "properties": {
+        "utterance": {
+          "default": "",
+          "description": "identifiant de l'énoncé",
+          "maxLength": 64,
+          "title": "Utterance",
+          "type": "string"
+        },
+        "purpose": {
+          "default": "command",
+          "enum": [
+            "command",
+            "answer",
+            "taste"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
         "seq": {
           "title": "Seq",
           "type": "integer"
@@ -2339,6 +2357,7 @@
           "type": "integer"
         },
         "pcm": {
+          "default": "",
           "description": "PCM 16 bits LE mono, base64",
           "title": "Pcm",
           "type": "string"
@@ -2347,13 +2366,80 @@
           "default": false,
           "title": "Final",
           "type": "boolean"
+        },
+        "ts": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "début de parole, temps serveur (ms)",
+          "title": "Ts"
         }
       },
       "required": [
-        "seq",
-        "pcm"
+        "seq"
       ],
       "title": "VoiceAudio",
+      "type": "object"
+    },
+    "VoiceTranscript": {
+      "description": "Résultat de la transcription d'un ``voice.audio`` (renvoyé au téléphone qui a parlé).",
+      "properties": {
+        "utterance": {
+          "title": "Utterance",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "command",
+            "answer",
+            "taste"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "ok": {
+          "default": true,
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "engine": {
+          "default": "gradium",
+          "enum": [
+            "gradium",
+            "none"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "utterance",
+        "purpose",
+        "text"
+      ],
+      "title": "VoiceTranscript",
       "type": "object"
     },
     "VoiceVad": {
@@ -2423,6 +2509,7 @@
     "console.log": "ConsoleLog",
     "flags.update": "FlagsUpdate",
     "lang.change": "LangChange",
+    "voice.transcript": "VoiceTranscript",
     "error": "ErrorMsg"
   },
   "required": {
@@ -2447,8 +2534,7 @@
       "ts"
     ],
     "voice.audio": [
-      "seq",
-      "pcm"
+      "seq"
     ],
     "intent.text": [
       "text"
@@ -2570,6 +2656,11 @@
     ],
     "lang.change": [
       "lang"
+    ],
+    "voice.transcript": [
+      "utterance",
+      "purpose",
+      "text"
     ],
     "error": [
       "code",
