@@ -18,6 +18,14 @@
 | Connexion du compte de chaque invité ? | Possible en théorie (PKCE, scope `all`), mais un seul compte Premium par équipe. | On garde l'**onboarding vocal** pour les invités ; seul le laptop de la Scène se connecte à Deezer. |
 | Recommandations ? | `Track.relatedTracks`, `Track.recommendedTracks`, `Artist.relatedArtist`, `Artist.topTracks`, pages « Personalised Recommendations », « Onboarding for instant reco ». | Le pool du groupe peut venir de GraphQL plutôt que de l'API publique. |
 
+**Installé** (28/11) : `@deezer/sdk-auth` 3.0.2 et `@deezer/sdk-player` 8.8.6 dans `apps/web` (registre via `track1/.npmrc`, jeton `JFROG_TOKEN` dans `track1/.env`).
+
+**Ce que disent les types installés** (`node_modules/@deezer/*/build/types/index.d.ts`), plus précis que la doc :
+- `DeezerAuth` (et non `Auth`) : `getToken()`, `invalidateCurrentToken()`, `logout()`, `loginAsPartner(token?)` et **`loginWithCredentials({ email, password })`** (compte Premium de l'équipe).
+- `DeezerPlayer` : `init(config)` puis `play`, `pause`, `next`, `previous`, `seek(s)`, **`goto(index, startS)`** (minuscule), **`setVolume(v)` / `getVolume()`**, `getCurrentPosition()`, `getDuration()`, `subscribeOn…`. Normalisation : `settings.setVolumeNormalisationEnabled(true)`.
+- `init(config)` exige : `app {name, version, id}`, `getToken()`, `userProvider()` → `User {id, licenseToken, authToken…}`, `trackMediaRequestProvider(trackId)` → `MediaRequest {mediaId, trackToken, mediaVersion, gain}`, `adsMediaProvider`, `adsMediaRenderer`. **Le kit TypeScript du portail montre comment les remplir : à lire avant de coder.**
+- Endpoint présent dans le code du SDK : `https://pipe.deezer.com/api` (GraphQL « Pipe »), à confirmer avec le kit.
+
 **Encore manquant (à copier depuis le portail)** : l'URL de l'endpoint GraphQL, les URLs d'autorisation et de jeton OAuth (PKCE), la page « Getting started » / guide de démarrage du hackathon (versions SDK), et la page « Playlist management ». Ne pas deviner ces URLs.
 
 ## 1. Application du hackathon (Authorization Code + PKCE)
