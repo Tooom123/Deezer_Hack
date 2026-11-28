@@ -7,6 +7,7 @@ export const fieldBase =
 export const fieldClass = `h-14 ${fieldBase}`;
 export const glass = "bg-white/[0.08] ring-1 ring-inset ring-white/10";
 const glassControl = `flex items-center justify-center gap-2 rounded-full font-semibold text-text transition-[background-color,transform] duration-base ease-out hover:bg-white/[0.14] active:scale-[0.98] ${glass}`;
+/** bouton secondaire translucide (moment photo, liens du Space) */
 export const glassButton = `h-11 px-4 text-sm ${glassControl}`;
 export const glassChip = `h-9 px-3 text-xs ${glassControl}`;
 
