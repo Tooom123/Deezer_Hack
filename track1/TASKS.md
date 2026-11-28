@@ -3,6 +3,19 @@
 > Contexte complet : [CLAUDE.md](CLAUDE.md). Lancer le projet : `cd track1 && make install && make dev`, puis ouvrir http://localhost:8080.
 > Cochez au fur et à mesure (`- [x]`) et poussez souvent.
 
+## Recentrage Shaker Live (29/11) : prioritaire sur tout le reste
+
+> Cap détaillé : [CLAUDE.md](CLAUDE.md) § 00. Tout ce qui n'est pas listé ici est gelé (en particulier Souvenirs / Space : on finit ce qui est en cours sans l'ajouter au pitch).
+
+1. [ ] **Vrais iPhones** (Talal) : arrivée par QR via le tunnel, mouvement reçu, indice qui bouge, calibration ; session de démo réelle enregistrée. *Sans ça, pas de démo.*
+2. [ ] **Mix Shaker de départ** (affiché dans `/app/shaker/[groupe]` ; reste à semer le pool de la soirée avec le groupe) (Tom) : la soirée démarre d'une liste « groupe Shaker » (favoris du compte de la Scène + artistes similaires, jusqu'à 70 titres) affichée comme telle ; le DJ la réordonne en direct (Flair) et l'écran montre que l'ordre change à cause de la salle.
+3. [ ] **Compatibilité mesurée** (fait sur le pilotage hôte `/app/live/[code]` ; reste la Scène) (Talal) : sur la Scène, la compatibilité du groupe en direct (l'unisson renommé côté texte), à côté de la compatibilité « sur le papier » du mix.
+4. [x] **Écran de fin invité** (fait : feuille de fin sur la télécommande → `/app/welcome/[code]` → compte gratuit → Favoris) (Tom + Talal) : sur le téléphone, « Retrouve Notre soirée sur Deezer » (lien vers la playlist créée) + story à partager. C'est le moment de conversion.
+5. [ ] **Onboarding réduit** : QR → prénom → capteurs. Aucune étape de goûts.
+6. [ ] **Pitch et slides** (Tom) : ouverture sur les chiffres du brief (gratuit < 1 M, en baisse), Shaker s'arrête avant la soirée, la boucle en 4 temps, démo, honnêteté (pas d'API Shaker, limite Spotify à 5 comptes), slide « et ensuite » (Shaker Pass, rapport artistes).
+7. [ ] **Scénario de démo** (5 min) : jurés au QR → le mix démarre → « levez vos téléphones », la compatibilité monte et l'ordre change → blind test court → fin : playlist sur Deezer + story sur les téléphones des jurés.
+8. [ ] Bonus seulement si 1 à 7 sont faits : une paire révélée à l'écran.
+
 ## Le principe : une frontière nette entre les deux rôles
 
 | | **A — Voix et musique** (Tom) | **B — Salle et écran** (Talal) |

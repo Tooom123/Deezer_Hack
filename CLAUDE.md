@@ -14,6 +14,7 @@
 
 - **Événement** : hackathon Deezer × Unaite, avec Gradium (IA vocale) comme sponsor. 15 équipes de 4, sur place, nuit comprise.
 - **Fin du code : dimanche 29 novembre à 12 h.** Soumission dans le salon Discord `soumissions` **avant** midi. Un rendu en retard n'est pas évalué.
+- **Cap piste 1 depuis le 29/11 : « Shaker Live »** (Shaker prépare la soirée, Shaker Live la joue ; la soirée comme canal d'acquisition du gratuit Deezer). Voir [track1/CLAUDE.md](track1/CLAUDE.md) § 00 : il prime sur la description ci-dessous.
 - **On participe aux deux pistes :**
   1. **Piste « new-gen audio experience »** → projet **Deezy**, un DJ de soirée vocal qui mesure à quel point les invités vibrent ensemble (mouvement des téléphones, voix de la salle), choisit la suite avec les goûts du compte Deezer de la soirée et enchaîne des titres complets (lecteur SDK Deezer, jamais coupés). Voix du DJ **ElevenLabs** (énergie qui suit l'ambiance), écoute **Gradium** (bouton parler, buzzer du blind test). Blind test multijoueur, récap « Wrapped » et playlist enregistrée sur Deezer. **État actuel : [track1/CLAUDE.md](track1/CLAUDE.md) §0** ; tâches : [track1/TASKS.md](track1/TASKS.md).
   2. **Piste « Data challenge »** → **continuation de playlists** : recommander 50 morceaux par playlist, en excluant ceux déjà fournis. Métriques NDCG@50 et Recall@50. **Une soumission valide par heure et par équipe.**

@@ -8,6 +8,7 @@ import { guestSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
 import { StepDeezy, StepName, StepSensors } from "./Onboarding";
 import { RemoteLive } from "./RemoteLive";
+import { PartyOverSheet } from "@/components/deezer/PartyOverSheet";
 
 type Step = "name" | "deezy" | "sensors" | "live";
 
@@ -48,6 +49,7 @@ export function RemoteScreen({ code }: { code: string }) {
     <ConnectionGate code={code}>
       <LiveBadge />
       <RemoteFlow code={code} initialName={boot?.name ?? ""} />
+      <PartyOverSheet code={code} name={boot?.name ?? ""} />
     </ConnectionGate>
   );
 }

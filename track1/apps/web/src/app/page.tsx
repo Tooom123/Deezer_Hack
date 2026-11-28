@@ -118,9 +118,14 @@ export default function Home() {
       <div className="grid grid-rows-[auto_1fr] pt-[max(1rem,env(safe-area-inset-top))] duo:pt-[clamp(0.75rem,2.6vh,1.5rem)] low:min-h-dvh">
         <header className="flex items-center justify-between gap-3">
           <Signature className="min-w-0" />
-          <LinkButton href="/deezy" tone="ghost" className="shrink-0 whitespace-nowrap max-sm:px-4">
-            Mon Deezy
-          </LinkButton>
+          <div className="flex shrink-0 gap-2">
+            <LinkButton href="/app" tone="light" className="whitespace-nowrap max-sm:px-4">
+              Shaker Live
+            </LinkButton>
+            <LinkButton href="/deezy" tone="ghost" className="whitespace-nowrap max-sm:px-4">
+              Mon Deezy
+            </LinkButton>
+          </div>
         </header>
 
         <div className="grid items-center gap-10 py-7 duo:grid-cols-[1.05fr_1fr] duo:gap-[clamp(1.5rem,4.4vw,4rem)] duo:py-[clamp(0.75rem,3.5vh,2rem)]">
