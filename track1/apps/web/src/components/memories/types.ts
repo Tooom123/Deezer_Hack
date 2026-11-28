@@ -79,6 +79,7 @@ export interface NightBrief {
   id: string;
   code: string;
   title: string;
+  hostName?: string | null;
   live: boolean;
   startedAt: number;
   endedAt: number | null;

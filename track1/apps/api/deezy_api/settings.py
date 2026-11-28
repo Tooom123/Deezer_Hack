@@ -64,7 +64,7 @@ class Settings(BaseSettings):
         f = DATA_DIR / ".tunnel_url"
         if f.exists():
             url = f.read_text(encoding="utf-8").strip()
-            return url or None
+            return url if url and _host_resolves(url) else None
         return None
 
     def lan_url(self) -> str | None:
@@ -88,6 +88,32 @@ class Settings(BaseSettings):
         (l'iPhone n'autorise l'accéléromètre qu'en HTTPS).
         """
         return self.public_url.strip() or self.tunnel_url() or self.lan_url()
+
+
+_RESOLVE_TTL_S = 30.0
+_resolved: dict[str, tuple[float, bool]] = {}
+
+
+def _host_resolves(url: str) -> bool:
+    """Un tunnel arrêté laisse son URL dans data/.tunnel_url : son nom ne se résout plus."""
+    import socket
+    import time
+    from urllib.parse import urlparse
+
+    host = urlparse(url).hostname
+    if not host:
+        return False
+    now = time.monotonic()
+    hit = _resolved.get(host)
+    if hit and now - hit[0] < _RESOLVE_TTL_S:
+        return hit[1]
+    try:
+        socket.getaddrinfo(host, 443)
+        ok = True
+    except OSError:
+        ok = False
+    _resolved[host] = (now, ok)
+    return ok
 
 
 @lru_cache(maxsize=1)

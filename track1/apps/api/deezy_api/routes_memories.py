@@ -220,6 +220,7 @@ def _night_brief(
         "id": night_id,
         "code": code,
         "title": f"Soirée {code}",
+        "hostName": s.get("hostName") or (party.host_name if party else None),
         "live": live,
         "startedAt": started,
         "endedAt": ended,
