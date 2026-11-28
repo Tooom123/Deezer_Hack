@@ -83,6 +83,7 @@ export function useStagePlayer(): {
             startAtServerTs: cue.startAtServerTs,
             fadeMs: cue.fadeMs,
             rate: cue.rate,
+            offsetMs: cue.offsetMs,
           })
           .then(() => {
             setError(player.lastError);
@@ -91,6 +92,29 @@ export function useStagePlayer(): {
     };
     const offCue = usePartyStore.subscribe((s, prev) => {
       if (s.cue !== prev.cue) schedule();
+      // Intro éclair : le son n'est donné que 1 s, puis 3 s, puis 5 s (lecteur SDK)
+      if (player instanceof SdkPlayer && s.blindtest !== prev.blindtest) {
+        const bt = s.blindtest;
+        const was = prev.blindtest;
+        const eclair =
+          bt?.roundType === "intro_eclair" &&
+          (bt.phase === "intro" || bt.phase === "listening" || bt.phase === "answering"); // un buzz ne lève pas la coupure
+        const newRound =
+          was?.round !== bt?.round ||
+          !(was?.phase === "intro" || was?.phase === "listening" || was?.phase === "answering");
+        if (eclair && bt.clipSeconds != null && newRound) {
+          // silence tout de suite, extrait joué quand le titre de la manche démarre
+          player.armClip(bt.clipSeconds);
+        } else if (eclair && bt.clipSeconds != null && bt.clipSeconds !== was?.clipSeconds) {
+          player.setClip(bt.clipSeconds);
+        } else if (
+          !eclair &&
+          was?.roundType === "intro_eclair" &&
+          (was.phase === "intro" || was.phase === "listening" || was.phase === "answering")
+        ) {
+          player.endClip();
+        }
+      }
       const v = s.tick?.volume;
       if (v != null && v !== prev.tick?.volume) player.setVolume(v);
     });

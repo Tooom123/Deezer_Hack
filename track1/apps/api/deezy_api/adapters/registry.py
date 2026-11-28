@@ -32,8 +32,13 @@ def describe(s: Settings) -> list[AdapterInfo]:
             "tts",
             s.tts,
             s.tts == "browser",
-            ready=s.tts == "browser" or bool(s.gradium_api_key),
-            note="speechSynthesis du navigateur" if s.tts == "browser" else "Gradium WebSocket",
+            ready=s.tts == "browser"
+            or bool(s.elevenlabs_api_key if s.tts == "elevenlabs" else s.gradium_api_key),
+            note={
+                "browser": "speechSynthesis du navigateur",
+                "gradium": "Gradium (meilleure prise sur 3)",
+                "elevenlabs": "ElevenLabs v4 (secours Gradium)",
+            }[s.tts],
         ),
         info(
             "stt",

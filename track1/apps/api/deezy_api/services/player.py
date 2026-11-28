@@ -158,7 +158,9 @@ class Player:
         return await self._pick_once()
 
     # ---------------------------------------------------------- transitions
-    async def _prepare(self, start_hint_ms: float, fade_beats: int = FADE_BEATS) -> None:
+    async def _prepare(
+        self, start_hint_ms: float, fade_beats: int = FADE_BEATS, offset_ms: int = 0
+    ) -> None:
         catalog().maybe_reload()
         got = await self.pick()
         if got is None:
@@ -177,6 +179,10 @@ class Player:
             # le premier temps du titre entrant tombe sur la frontière de mesure
             start = tr - info.first_beat * 1000.0 / rate
             fade_ms = int(fade_beats * cur.track.beat_period * 1000.0 / cur.rate)
+        if offset_ms > 0:
+            # départ en cours de titre (blind test) : la durée restante raccourcit d'autant
+            offset_ms = min(offset_ms, max(0, info.duration_ms - 30_000))
+            info = info.model_copy(update={"duration_ms": info.duration_ms - offset_ms})
         nxt = Playing(track=info, start_ts=int(start), rate=rate, reason=reason)
         self.timeline.next = nxt
         self.transition_ts = start + info.first_beat * 1000.0 / rate if cur else start
@@ -190,12 +196,14 @@ class Player:
                 start_at_server_ts=int(start),
                 fade_ms=fade_ms,
                 rate=round(rate, 4),
+                offset_ms=int(offset_ms),
                 reason=wire_reason,
             ),
         )
         await self.party.bus.publish("player.next", {"track_id": info.id, "reason": reason})
 
     async def _switch(self, switch_ts: int | None = None) -> None:
+        self.skip_requested = False
         nxt = self.timeline.next
         if nxt is None:
             return
@@ -226,12 +234,24 @@ class Player:
             "track.started", {"track_id": nxt.track.id, "reason": nxt.reason}
         )
 
-    async def skip(self, fade_beats: int = 4) -> None:
-        """Passe au titre suivant à la prochaine mesure, fondu court."""
+    async def skip(self, fade_beats: int = 4, offset_ms: int = 0) -> None:
+        """Passe au titre suivant à la prochaine mesure, en fondu (régie, blind test)."""
         if self.timeline.current is None:
             return
         self.timeline.next = None
-        await self._prepare(now_ms() + 1200, fade_beats=fade_beats)
+        await self._prepare(now_ms() + 1200, fade_beats=fade_beats, offset_ms=offset_ms)
+
+    def request_next(self, guest_id: str | None = None) -> bool:
+        """Demande d'un invité (« passe », veto) : jamais de coupure en pleine soirée.
+
+        Le titre en cours va jusqu'au bout, puis la transition habituelle enchaîne. Plusieurs
+        demandes (spam) ne changent rien : une seule est retenue. Renvoie True si c'est nouveau.
+        """
+        if self.timeline.current is None or self.skip_requested:
+            return False
+        self.skip_requested = True
+        self.party.log("player", "Titre suivant demandé : il arrive à la fin de ce titre")
+        return True
 
     async def on_tick(self, ts: int) -> None:
         tl = self.timeline
@@ -269,7 +289,12 @@ def attach(party: Party) -> None:
             await player.skip()
         elif cmd == "track.force":
             tid = int(args.get("trackId", 0))
-            t = await catalog().track(tid)
+            offset = int(args.get("offsetMs", 0) or 0)
+            try:
+                t = await catalog().track(tid)
+            except Exception:  # API Deezer injoignable : le catalogue local suffit
+                t = None
+            t = t or catalog().db.tracks.get(tid)
             if t:
                 reason = "choisi à la régie"
 
@@ -280,8 +305,10 @@ def attach(party: Party) -> None:
                 player.picker = forced
                 try:
                     await player.skip(
-                        fade_beats=4
-                    ) if player.timeline.current else await player._prepare(now_ms() + 800)
+                        fade_beats=4, offset_ms=offset
+                    ) if player.timeline.current else await player._prepare(
+                        now_ms() + 800, offset_ms=offset
+                    )
                 finally:
                     player.picker = prev
 

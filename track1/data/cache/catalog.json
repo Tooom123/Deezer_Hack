@@ -68,7 +68,7 @@
 "name": "Aya Nakamura",
 "picture": "https://cdn-images.dzcdn.net/images/artist/c8bca3e6aed3da8de8cbe0edd91bc156/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 2802117
+"fans": 2802923
 },
 "310260": {
 "id": 310260,
@@ -1244,28 +1244,28 @@
 "name": "Dadju",
 "picture": "https://cdn-images.dzcdn.net/images/artist/cc3b1efce691fc86644748dba8affa21/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 3321271
+"fans": 3321710
 },
 "12526056": {
 "id": 12526056,
 "name": "Tayc",
 "picture": "https://cdn-images.dzcdn.net/images/artist/017316ab248a00003e34b8eae9ed551c/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 1510379
+"fans": 1510671
 },
 "10695573": {
 "id": 10695573,
 "name": "Franglish",
 "picture": "https://cdn-images.dzcdn.net/images/artist/37fb94bf06c7ea564d0a9c62ede80ef1/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 995296
+"fans": 995491
 },
 "7459268": {
 "id": 7459268,
 "name": "KeBlack",
 "picture": "https://cdn-images.dzcdn.net/images/artist/7478b5c1c63a039103ec52f9eb99b17c/250x250-000000-80-0-0.jpg",
 "genre": "pop",
-"fans": 1329760
+"fans": 1329939
 },
 "13011": {
 "id": 13011,
@@ -1622,21 +1622,21 @@
 "name": "Queen",
 "picture": "https://cdn-images.dzcdn.net/images/artist/71eeb9e2eeb375df35a3c0654a5a01ab/250x250-000000-80-0-0.jpg",
 "genre": "rock",
-"fans": 12887511
+"fans": 12888416
 },
 "163": {
 "id": 163,
 "name": "U2",
 "picture": "https://cdn-images.dzcdn.net/images/artist/2a13256599a2420233433ee13f77d4be/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 7387018
+"fans": 7387563
 },
 "53345732": {
 "id": 53345732,
 "name": "Eva",
 "picture": "https://cdn-images.dzcdn.net/images/artist/e4e712275eb3559231374288530d2625/250x250-000000-80-0-0.jpg",
 "genre": null,
-"fans": 738071
+"fans": 738125
 },
 "259": {
 "id": 259,
@@ -5883,8 +5883,8 @@
 "preview": null,
 "duration": 228,
 "bpm": 0.0,
-"gain": null,
-"release_date": null,
+"gain": -7.3,
+"release_date": "2026-11-20",
 "rank": 650958,
 "explicit": false
 },
@@ -6122,9 +6122,9 @@
 "cover": "https://cdn-images.dzcdn.net/images/cover/99578b0bb8c838383c414a5b62b5e15d/250x250-000000-80-0-0.jpg",
 "preview": null,
 "duration": 231,
-"bpm": 0.0,
-"gain": null,
-"release_date": null,
+"bpm": 126.0,
+"gain": -7.2,
+"release_date": "2012-03-23",
 "rank": 922226,
 "explicit": false
 },
@@ -8603,8 +8603,8 @@
 "preview": null,
 "duration": 173,
 "bpm": 0.0,
-"gain": null,
-"release_date": null,
+"gain": -7.3,
+"release_date": "2026-09-17",
 "rank": 968467,
 "explicit": true
 },
@@ -8906,9 +8906,9 @@
 "cover": "https://cdn-images.dzcdn.net/images/cover/9ecf2cda04c8dd48a2aaa84b8df106d4/250x250-000000-80-0-0.jpg",
 "preview": null,
 "duration": 208,
-"bpm": 0.0,
-"gain": null,
-"release_date": null,
+"bpm": 128.0,
+"gain": -10.1,
+"release_date": "2012-04-27",
 "rank": 376080,
 "explicit": false
 },
@@ -9229,7 +9229,7 @@
 "bpm": 0.0,
 "gain": -8.7,
 "release_date": "2020-11-20",
-"rank": 670423,
+"rank": 638396,
 "explicit": false
 },
 "4266594122": {
@@ -9322,9 +9322,9 @@
 "cover": "https://cdn-images.dzcdn.net/images/cover/1870f622accb627644b5ac3fae2fcf19/250x250-000000-80-0-0.jpg",
 "preview": null,
 "duration": 317,
-"bpm": 0.0,
-"gain": null,
-"release_date": null,
+"bpm": 124.9,
+"gain": -21.2,
+"release_date": "2000-06-12",
 "rank": 484374,
 "explicit": false
 },
@@ -17275,8 +17275,8 @@
 "preview": null,
 "duration": 149,
 "bpm": 0.0,
-"gain": null,
-"release_date": null,
+"gain": -9.5,
+"release_date": "2022-07-22",
 "rank": 675436,
 "explicit": false
 },
@@ -17930,9 +17930,9 @@
 "cover": "https://cdn-images.dzcdn.net/images/cover/d8aac2249943a90fd5aa6260fc78cf15/250x250-000000-80-0-0.jpg",
 "preview": null,
 "duration": 613,
-"bpm": 0.0,
-"gain": null,
-"release_date": null,
+"bpm": 118.8,
+"gain": -11.1,
+"release_date": "1995-06-19",
 "rank": 752832,
 "explicit": false
 },
@@ -17962,9 +17962,9 @@
 "cover": "https://cdn-images.dzcdn.net/images/cover/aae4521c80335777b4b850f8753bd851/250x250-000000-80-0-0.jpg",
 "preview": null,
 "duration": 266,
-"bpm": 0.0,
-"gain": null,
-"release_date": null,
+"bpm": 108.2,
+"gain": -12.4,
+"release_date": "2008-03-21",
 "rank": 654014,
 "explicit": false
 },
@@ -17994,9 +17994,9 @@
 "cover": "https://cdn-images.dzcdn.net/images/cover/575816cfc60e094d7479bd24868d8e7d/250x250-000000-80-0-0.jpg",
 "preview": null,
 "duration": 364,
-"bpm": 0.0,
-"gain": null,
-"release_date": null,
+"bpm": 98.7,
+"gain": -10.5,
+"release_date": "2004-10-04",
 "rank": 580037,
 "explicit": false
 },
@@ -18171,8 +18171,8 @@
 "preview": null,
 "duration": 149,
 "bpm": 0.0,
-"gain": null,
-"release_date": null,
+"gain": -9.5,
+"release_date": "2026-06-26",
 "rank": 989338,
 "explicit": true
 },
@@ -19354,9 +19354,9 @@
 "cover": "https://cdn-images.dzcdn.net/images/cover/921af5e3064dd6b15e7ebdf95ebe42e9/250x250-000000-80-0-0.jpg",
 "preview": null,
 "duration": 171,
-"bpm": 0.0,
-"gain": null,
-"release_date": null,
+"bpm": 99.1,
+"gain": -8.4,
+"release_date": "1994-07-05",
 "rank": 753253,
 "explicit": false
 },

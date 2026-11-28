@@ -371,7 +371,8 @@ async def test_dj_queues_non_game_lines_during_blindtest() -> None:
 
 
 @pytest.mark.parametrize(
-    "heard", ["Salut c'est Dizzy", "aqui é o Dizy", "hé disi lance", "Deezie !", "DEEZY"]
+    "heard",
+    ["Salut c'est Dizzy", "aqui é o Dizy", "hé disi lance", "Deezie !", "DEEZY", "Dizaï passe"],
 )
 def test_fix_brand(heard: str) -> None:
     from deezy_api.services.voice_input import fix_brand

@@ -2416,7 +2416,8 @@
           "default": "browser",
           "enum": [
             "browser",
-            "gradium"
+            "gradium",
+            "elevenlabs"
           ],
           "title": "Engine",
           "type": "string"

@@ -6,29 +6,35 @@
 
 ---
 
-## 0. À lire après ton pull : note de Talal pour Tom et son agent (28/11, 17 h)
+## 0. État actuel (28/11, 18 h) : cette section fait foi
 
-> Section temporaire : supprime-la une fois les points traités.
+> Le reste du fichier garde le raisonnement d'origine ; en cas d'écart, **cette section l'emporte**. Détail technique : [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md), [docs/DEEZER_SDK.md](docs/DEEZER_SDK.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tâches : [TASKS.md](TASKS.md).
 
-**Modifié dans tes fichiers ou dans des fichiers partagés (à ne pas écraser en réécrivant) :**
-- `services/dj_voice.py`, `attach()` : nouvel abonné `dj.request` (`on_request`). Sans lui, les répliques `blindtest_start`, `blindtest_win`, `blindtest_wrong`, `statues_start`, `veto` et `dedication` n'étaient jamais dites. La réplique part en tâche de fond, pour ne pas bloquer le jeu pendant la synthèse Gradium. Tests : `tests/test_dj_requests.py`.
-- `party.py`, `_on_hello` : l'invité est repris avec l'identifiant passé dans l'URL de la WebSocket (`data.guest_id or client.guest_id`). Avant, chaque reconnexion (téléphone verrouillé, page rechargée) créait un nouvel « Invité ». Côté téléphone, `lib/ws.ts` mémorise l'identifiant reçu dans `hello.ack`. Tests : `tests/test_reconnect.py`, `src/lib/ws.test.ts`.
-- Scène : la réplique du DJ s'efface à `until_ts` (avant, elle restait affichée jusqu'à la suivante).
-- Indice d'unisson : porte de bruit et correction du hasard dans `signal.py`. Une salle qui discute reste vers 5 à 15, une salle en rythme monte à 85-94 : le seuil `u100 >= 74` de `unison_high` reste atteignable.
+**Configuration de la soirée (`track1/.env`)** : `PLAYER=sdk`, `TTS=elevenlabs`, `STT=gradium`, `LLM=anthropic` (Haiku ; compte Anthropic sans crédit le 28/11 → repli regex automatique), `MOTION=device`, `SDK_TRACK_SECONDS=0`. Clés : Gradium, ElevenLabs, Deezer (application PKCE), JFrog.
 
-**Ce qui marche maintenant (vérifié le 28/11) :**
-- F2 de bout en bout : en appui maintenu, le buzzer du téléphone (`components/remote/BlindtestRemote.tsx`) envoie `voice.audio` avec `purpose: "answer"` ; ton `voice_input.py` transcrit avec Gradium et injecte `game.answer`. Ta ligne F2 de `TASKS.md` peut être cochée.
-- Le Flair est dit par le DJ : `recommender.py` appelle `dj.say("generic", text="Mon flair me dit que …")` quand la phrase change, et publie `flair.insight` (`text`, `feature`, `updates`, `changed`). Si tu préfères une réplique à toi, abonne-toi à `flair.insight` et préviens Talal, qui retirera l'appel direct.
+**Décisions prises (ne pas rouvrir sans raison)**
+- **Musique** : titres complets via le SDK Deezer (compte Premium de la Scène, ouverte sur `http://localhost:3000`). Transitions en fondu de volume (pas de beatmatch : le SDK ne donne ni l'audio ni la vitesse). **Les titres vont jusqu'au bout** ; un « passe » vocal ou un veto d'invité ne coupe jamais : le suivant arrive à la fin du titre (`Player.request_next`). Seule la régie peut forcer un changement, toujours en fondu.
+- **Goûts** : plus aucun choix d'artiste sur le téléphone. Les goûts de tous viennent des **favoris du compte Deezer** de la Scène (repli : suggestions). Onboarding en 3 étapes : prénom → Deezy → capteurs.
+- **Voix du DJ : hybride.** ElevenLabs v4 (voix Simon) pour le DJ : balises `[excited]` / `[shouting]` selon l'énergie, mots qui durent (« Bliiiind teeeest »), plancher d'énergie 0,7. **Gradium pour l'écoute** (transcription du bouton parler et du buzzer, mots-clés boostés, FR/PT) et en secours de la voix. Pas d'effet audio (testé : saturé, inaudible).
+- **Pas de pouls** : l'indice d'unisson repose sur le mouvement des téléphones (0,6 + 0,3) et la voix de la salle (0,1).
+- **Codes de soirée à 4 chiffres** ; saisie avec curseur prêt, collage tolérant et entrée automatique.
+- **Le Flair** (bandit contextuel) apprend ce qui fait bouger la salle et le DJ l'annonce.
 
-**À corriger de ton côté (Talal n'y a pas touché) :**
-- `dj_lines.py` : les répliques `blindtest_wrong` disent « Moins vingt ! », mais `blindtest.py` ne retire aucun point sur une mauvaise réponse. Retirer la mention, ou retirer 20 points.
-- `match_answer` : un nom d'artiste mal transcrit est refusé (« Mister You », entendu « Mysterio » par Gradium).
-- Intro éclair : `clip_seconds` (1 s, 3 s, 5 s) n'est qu'affiché sur la Scène, le lecteur ne coupe pas l'extrait. À chaque manche, le titre mystère devient audible 2 à 3 s après le début (fondu de 4 s).
-- `tests/test_deezer_auth.py::test_sessions_survive_restart` échoue sous Windows : les droits `0600` n'y existent pas (mode lu : `0o666`).
+**Fait et vérifié en vrai** : connexion Deezer automatisée, lecture complète, ducking (0,23 pendant le DJ / 0,98), enchaînements ; blind test avec titres complets (manches au cœur du titre, intro éclair coupée 1 s → 3 s → 5 s) ; voix ElevenLabs (1,1 à 2 s, 268 répliques fixes pré-générées → instantané) ; transcription Gradium (limite de 3 sessions → file d'attente, 6/6) ; playlist « Notre soirée » créée sur Deezer (puis supprimée) ; récap « Wrapped » (top 3 genres, podium avec Deezy, story 9:16) ; Flair qui apprend ; QR joignable sur le réseau local ; session Deezer qui survit aux redémarrages.
 
-**À décider ensemble :**
-- `data/cache/catalog.json` est suivi par git et réécrit par le serveur sur nos deux machines : chaque merge bloque dessus. Proposition : ne plus le suivre (`git rm --cached`, puis `.gitignore`).
-- Démo : mettre `PARTY_CURVE_MINUTES=8` dans `.env` (à 30, une démo de 5 min reste en « échauffement »).
+**Test final de bout en bout** (`apps/web/scripts/final-check.mjs`) : **25/25** le 28/11 au soir, 0 erreur (arrivée par collage du code, onboarding, titre complet, ElevenLabs + ducking, commande vocale Gradium sans coupure, blind test vocal avec intro éclair, Wrapped, story PNG 1080×1920, playlist Deezer).
+
+**Mesures** : capteur → écran ≈ 125 ms ✅ ; bouton parler → transcription 1,4 s, → réplique du DJ ≈ 2,5 s ❌ (objectif 1 s, piste : transcrire pendant l'appui).
+
+**Réponses à la note de Talal (17 h)**
+- `dj.request` dans `dj_voice.attach()`, reprise de l'invité dans `party._on_hello`, effacement à `until_ts`, porte de bruit : **conservés** (fusions vérifiées, ses tests passent).
+- « Moins vingt ! » : **mention retirée** des répliques (aucune pénalité dans les scores).
+- Réponse mal transcrite (« Mysterio » pour « Mister You ») : **repli phonétique** dans `match_answer`, et faux positif corrigé (« Mister V » n'est plus pris pour Mister You).
+- Intro éclair : **le lecteur coupe vraiment** (1 s → 3 s → 5 s), le son est coupé dès l'annonce de la manche et le chrono part quand le titre est audible.
+- Test `0600` sous Windows : vérifié seulement sous POSIX.
+- **À trancher par l'équipe** : ne plus suivre `data/cache/catalog.json` dans git (proposition de Talal) ; `PARTY_CURVE_MINUTES` pour la démo (reporté au lendemain).
+
+**Reste ouvert** : latence du bouton parler ; connexion Deezer par invité (bloquée : il faut que les organisateurs ajoutent l'adresse du tunnel comme callback) ; voix PT ElevenLabs ; clé Claude ; critères du jury.
 
 ---
 
@@ -222,23 +228,22 @@ Stack (base de code **Deezy**, intégrée dans `track1/`, détails en §7) :
 Indice à calibrer : `U = 0.6·motion_group + 0.3·motion_beat + 0.1·vocal_bonus`, ramené entre 0 et 100, lissé. Si un signal manque, on renormalise sur les signaux disponibles.
 
 #### 4.4.3 Goûts de chacun
-- **Onboarding vocal de 20 s** : « Dis-moi 3 artistes que tu adores et 1 que tu ne supportes pas. » Gradium STT → un LLM extrait les entités → la recherche Deezer les résout en artistes → on étend avec les artistes similaires et leurs top tracks.
-- Si les kits le permettent : **connexion au compte Deezer** de chaque invité (favoris, historique, Flow).
-- **Pool du groupe** : union des candidats.
-  - Affinité d'un invité pour un titre : similarité de son artiste avec ses artistes préférés (cosinus d'embeddings audio et artistes si disponibles, sinon graphe des artistes similaires).
-  - **Score de groupe = minimum des affinités** (« moindre misère »), et 0 si l'artiste a été rejeté par un invité.
-  - Exclure les titres étiquetés IA si l'API expose ce drapeau. C'est l'argument Deezer.
+- **Source** : les **favoris du compte Deezer** connecté sur la Scène (GraphQL `me.favorites.artists`, cache 5 min), repli sur des suggestions du catalogue. Plus de choix d'artistes sur le téléphone (décision du 28/11).
+- Connexion Deezer **par invité** : possible en théorie (PKCE, `scope=all`), mais le seul callback enregistré est `http://localhost:3000/callback` ; il faudrait que les organisateurs ajoutent l'adresse du tunnel.
+- **Pool du groupe** : artistes favoris, artistes similaires et leurs tops ; **score de groupe = minimum des affinités** (« moindre misère »).
+- **Exclusion** : titres et artistes **bannis des recommandations** du compte (`isBannedFromRecommendation`) écartés par le DJ. L'API n'expose pas de drapeau « IA ».
+- L'onboarding vocal (`purpose: "taste"`, extraction par LLM ou règles) reste disponible côté serveur, sans écran pour l'instant.
 
-#### 4.4.4 DJ vocal (Gradium)
-- Voix créée avec **Voice Design** : « animateur de soirée français, 30 ans, énergique, chaleureux, léger accent parisien ».
-- Le TTS diffuse sa voix pendant que la musique **baisse** (ducking à environ -12 dB), puis remonte.
-- Le DJ peut être interrompu. Les textes viennent d'un LLM, à partir de l'état de la soirée (indice, qui décroche, scores), et restent courts : 1 ou 2 phrases.
-- Il peut passer au **portugais** si un invité l'a choisi.
+#### 4.4.4 DJ vocal (hybride ElevenLabs + Gradium)
+- **Voix** : ElevenLabs v4, voix **Simon** (casting mesuré de 6 voix FR : la plus expressive). Gradium (voix « A », meilleure prise sur 3) en secours, puis la voix du navigateur.
+- **Énergie** : plancher 0,7, monte avec l'unisson, la piste, la courbe et les moments forts → `[excited]` puis `[shouting]`, mots clés étirés en mode feu.
+- **Répliques** : `services/dj_lines.py` (style club, ≥ 15 FR / ≥ 5 PT par événement) ; répliques fixes pré-générées (`scripts/pregen_dj.py`).
+- Le TTS diffuse sa voix pendant que la musique **baisse** (-12 dB), puis remonte. Le portugais passe par Gradium (pas encore de voix PT ElevenLabs).
 
 #### 4.4.5 Parler au DJ
 - **Mode principal : bouton « parler au DJ » sur le téléphone** (appui maintenu). Micro proche de la bouche, identité connue, et **pas d'écho de l'enceinte** (le micro du laptop entend sa propre musique, donc le mot d'activation rate en pleine soirée).
 - **Bonus : « Hé Deezy »** sur le micro du laptop, seulement en mode calme (apéro, musique basse) : flux STT continu avec « Deezy » en mot-clé boosté, détection approximative dans la transcription.
-- Ensuite : on capte la commande jusqu'à la fin de tour sémantique de Gradium, puis un **LLM route l'intention** vers `blind_test.start`, `skip`, `dedicace(name)`, `ambiance(calme|danse)`, `replay`, etc. (sortie JSON stricte).
+- Ensuite : Gradium transcrit (`services/voice_input.py`), les regex FR/PT routent l'intention, le **LLM** en repli (sortie JSON stricte). Un « passe » ne coupe jamais le titre en cours : le suivant arrive à sa fin.
 
 ### 4.5 Features (le produit présenté au jury)
 
@@ -292,16 +297,14 @@ Deux étages : une **règle de score** de départ, affinée en direct par **le F
   - **Apéro** : beaucoup de conversation (VAD et niveau sonore sur le micro du laptop), peu de mouvement → on reste bas sur la courbe, volume plus faible.
   - **Piste** : mouvement synchronisé → on avance sur la courbe, énergie en hausse.
   - Petite machine à états avec hystérésis (environ 30 s) pour ne pas osciller. Le DJ annonce le changement (« ça commence à bouger, je monte le son »).
-- **Transitions** (lecture complète grâce au compte Premium) :
-  - Beat tracking et détection de sections (`librosa.beat.beat_track`, `librosa.segment`).
-  - **Si on a l'audio brut** : ajustement de tempo de ±6 % au maximum (`librosa.effects.time_stretch` ou `pyrubberband`), en précalcul ; fondu sur 8 ou 16 temps, calé sur une fin de phrase.
-  - **Si on n'a qu'un lecteur** (flux protégé) : deux lecteurs en parallèle, fondu de volume calé sur une fin de section, point d'entrée du titre suivant choisi à l'avance (positions des sections calculées sur l'extrait de 30 s ou les métadonnées).
+- **Transitions** (lecteur SDK, titres complets) : pas d'accès à l'audio ni à la vitesse → **fondu de volume** à l'heure serveur, titre suivant démarré au début (ou en cours de titre pour le blind test). **On finit les titres** : seules la fin naturelle ou la régie déclenchent le changement.
 - Pitch : « 100 % vrais artistes, mixés par une IA », l'inverse de la musique générée.
 
 #### F4. Replay de la soirée (« My Deezer Night »)
 - Courbe de l'indice sur toute la soirée, avec les **5 moments** les plus synchronisés (titre et horodatage).
 - Titre le plus chanté, vainqueur du blind test, invité le plus « dans le rythme ».
-- **Carte au format story** (1080×1920, en PNG via canvas ou `html-to-image`) et **playlist « Notre soirée »** enregistrée sur le compte Deezer via l'API ou le SDK.
+- **Top 3 des genres** (pondérés par le temps joué) et **podium des 3 plus impliqués** avec leur Deezy (synchro + mouvement).
+- **Story « Wrapped »** 9:16 (PNG 1080×1920 via `html-to-image`) : pic d'unisson, genres, podium, titres ; et **playlist « Notre soirée »** enregistrée sur Deezer depuis le replay (`createPlaylist` + `addTracksToPlaylist`).
 - Récap vocal du DJ. Dans la lignée de My Deezer Month, avec un côté social et viral.
 
 #### F4 bis. Souvenirs : profil, historique des soirées et Space (ajouté le 28/11 au soir)
@@ -370,16 +373,17 @@ Garder une **session enregistrée rejouable** (mode `--replay session.jsonl`) su
 
 ## 6. Inconnues à lever (à cocher et compléter)
 
-- [x] Doc des kits lue → [docs/DEEZER_SDK.md](docs/DEEZER_SDK.md) : SDK **web** `@deezer/sdk-auth` + `@deezer/sdk-player` (registre JFrog), GraphQL. *Manquent : URL GraphQL, URLs OAuth PKCE, page « Playlist management ».*
-- [x] Lecture complète : ✅ via le lecteur SDK dans le navigateur, mais **lecteur seulement** (pas d'audio brut, vitesse interdite pour la musique) → transitions par **fondu de volume + entrée à un début de section** (`goTo`/`seek`), pas de beatmatch.
-- [ ] Connexion OAuth du compte Deezer de chaque invité possible ? (sinon onboarding vocal)
-- [x] `bpm` et `gain` : ✅ sur `Track` (GraphQL). Drapeau IA : absent des champs listés ; `isBannedFromRecommendation` existe → à demander aux organisateurs.
-- [ ] Création de playlist : la page « Playlist management » existe dans la doc, **à récupérer**.
-- [x] Clé Gradium : ✅ testée en vrai (TTS FR/PT ≈ 2 s pour une phrase de 4 s, ASR ≈ 2 s). « Deezy » est transcrit « Dizzy » → normalisé par `fix_brand`. *Reste : quotas en simultané.*
-- [ ] **Critères du jury de la piste 1** (innovation, usage de Gradium, faisabilité, pitch ?) et durée de la démo : à demander aux organisateurs.
-- [x] Base de code Deezy intégrée dans `track1/` (nom final : **Deezy**). Voir §7.
-- [ ] Brancher les vrais adaptateurs : `TTS=gradium`, `STT=gradium`, `LLM=anthropic`, `PLAYER=sdk` (aujourd'hui factices ou squelettes, cf. `docs/INTEGRATIONS.md`).
-- [ ] Retirer ou masquer ce qui touche au pouls (`HR=ble`, couleur orange « pouls ») : pas de capteur.
+- [x] Doc des kits lue → [docs/DEEZER_SDK.md](docs/DEEZER_SDK.md) ; kit TypeScript lu (PKCE, relais Pipe/CDN, init du lecteur).
+- [x] Lecture complète : ✅ lecteur SDK, **sans audio brut ni vitesse** → transitions par fondu ; départ en cours de titre par `goto`.
+- [ ] Connexion Deezer par invité : bloquée par le callback unique `localhost:3000` → **demander aux organisateurs** d'ajouter l'adresse du tunnel.
+- [x] `bpm` et `gain` sur `Track` ✅ (BPM officiel utilisé pour les lumières). Drapeau IA : **absent** de l'API ; `isBannedFromRecommendation` utilisé.
+- [x] Création de playlist : ✅ `createPlaylist` + `addTracksToPlaylist` (introspection), testé en vrai.
+- [x] Gradium : ✅ (TTS, ASR, mots-clés). Limite de la clé : **3 sessions ASR simultanées** (file d'attente en place).
+- [x] ElevenLabs : ✅ offre Creator (≈ 131 000 caractères / mois), modèle `eleven_v4`, voix Simon.
+- [ ] **Critères du jury de la piste 1** et format de la présentation : à demander aux organisateurs.
+- [x] Base de code Deezy intégrée dans `track1/` (§7).
+- [x] Adaptateurs réels branchés : `PLAYER=sdk`, `TTS=elevenlabs` (+ Gradium), `STT=gradium`. *Reste : `LLM=anthropic` (clé).*
+- [x] Pouls retiré de l'interface (Talal).
 
 ---
 
@@ -456,5 +460,5 @@ scripts/edge-proxy.mjs  proxy unique /api,/ws → :8000, reste → :3000
 - Python : typage strict (mypy), ruff (lint + format), structlog. Tests dans `apps/api/tests` avec signaux synthétiques.
 - TS : strict + `noUncheckedIndexedAccess`, ESLint, Prettier. Tests unitaires `*.test.ts` (vitest).
 - Après toute modif de `protocol.py` : `make gen-protocol`. Après toute modif de `tokens.ts` : `pnpm --filter web gen:tokens`.
-- Couleurs : chaque couleur désigne une chose (violet = Unisson, acid = le temps / mouvement, orange = pouls / décrochage, teal = voix / DJ). Secondaires ≤ 30 % de surface.
+- Couleurs : chaque couleur désigne une chose (violet = Unisson, acid = le temps / mouvement, orange = décrochage, teal = voix / DJ). Secondaires ≤ 30 % de surface.
 - Jalons (MASTER_PROMPT §13) : tests verts + lint propre + commit en français par jalon.

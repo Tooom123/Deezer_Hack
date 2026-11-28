@@ -28,7 +28,9 @@ let originalFetch: typeof fetch | null = null;
 
 export async function loadDeezerSession(): Promise<DeezerSessionInfo | null> {
   try {
-    const res = await (originalFetch ?? fetch)("/api/deezer/session", { credentials: "same-origin" });
+    const res = await (originalFetch ?? fetch)("/api/deezer/session", {
+      credentials: "same-origin",
+    });
     if (!res.ok) return null;
     session = (await res.json()) as DeezerSessionInfo;
     return session;
@@ -85,7 +87,10 @@ export async function gql<T = Record<string, unknown>>(
   query: string,
   variables: Record<string, unknown> = {},
 ): Promise<T> {
-  const result = await post<{ data?: T; errors?: unknown[] }>("/api/deezer/pipe", { query, variables });
+  const result = await post<{ data?: T; errors?: unknown[] }>("/api/deezer/pipe", {
+    query,
+    variables,
+  });
   if (result.errors?.length || !result.data) throw new Error("graphql_failed");
   return result.data;
 }
@@ -96,8 +101,7 @@ export function installSdkFetchRelay(): void {
   originalFetch = window.fetch.bind(window);
   const base = originalFetch;
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url =
-      typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (session && url === PIPE_URL) {
       const body =
         (init?.body as string | undefined) ??

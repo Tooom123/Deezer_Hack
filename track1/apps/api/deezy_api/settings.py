@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     catalog: Literal["deezer_public", "fixtures"] = "deezer_public"
     player: Literal["preview", "sdk"] = "preview"
-    tts: Literal["browser", "gradium"] = "browser"
+    tts: Literal["browser", "gradium", "elevenlabs"] = "browser"
     stt: Literal["browser", "text", "gradium"] = "browser"
     llm: Literal["rules", "anthropic", "openai", "mistral"] = "rules"
     hr: Literal["ble", "sim"] = "ble"
@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     sdk_track_seconds: float = 0.0
     deezer_client_id: str = ""
     deezer_app_id: str = ""
+    # Hybride : ElevenLabs pour la voix du DJ (TTS=elevenlabs), Gradium pour l'écoute et en secours
+    elevenlabs_api_key: str = ""
+    elevenlabs_voice_id_fr: str = ""
+    elevenlabs_voice_id_pt: str = ""
+    elevenlabs_model: str = "eleven_v4"
     gradium_api_key: str = ""
     # Voix du DJ : meilleure prise sur N (Gradium varie d'une prise à l'autre) et cache disque
     dj_takes: int = 3

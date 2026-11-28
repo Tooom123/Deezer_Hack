@@ -1,47 +1,63 @@
-# Intégrations & Adaptateurs
+# Intégrations & adaptateurs (état du 28/11, soir)
 
-Deezy fonctionne **de bout en bout sans aucune clé API**. Chaque intégration externe est isolée derrière une interface claire avec un adaptateur factice réaliste par défaut et un adaptateur réel (ou squelette documenté) sélectionnable via `.env`.
+Chaque intégration externe est isolée derrière un adaptateur, choisi par `track1/.env`. **Tout fonctionne aussi sans clé** (adaptateurs factices ou navigateur), et chaque service réel a un repli automatique.
 
-| Variable `.env` | Défaut (sans clé) | Option réelle | Fichier |
+| Variable `.env` | Configuration de la soirée | Repli / sans clé | Fichiers |
 | --- | --- | --- | --- |
-| `CATALOG` | `deezer` (API publique + cache `data/cache/catalog.json`) | `deezer` | `apps/api/deezy_api/adapters/catalog_deezer.py` |
-| `PLAYER` | `preview` (WebAudio extraits 30 s via proxy `/api/audio/preview/{id}`) | `preview` | `apps/web/src/lib/audio/player.ts` |
-| `TTS` | `browser` (`window.speechSynthesis` + ducking WebAudio) | `gradium` | `apps/api/deezy_api/adapters/gradium.py` |
-| `STT` | `browser` (Web Speech API + repli texte) | `gradium` | `apps/api/deezy_api/adapters/gradium.py` |
-| `LLM` | `rules` (regex FR/PT dans `intents.py`) | `anthropic`, `openai`, `mistral` | `apps/api/deezy_api/adapters/llm.py` |
-| `HR` | `sim` (simulateur de pouls) | `ble` (Web Bluetooth `0x2A37`) | `apps/web/src/lib/sensors/hr.ts` |
-| `MOTION` | `sim` / `device` (`DeviceMotionEvent` 20 Hz) | `device` | `apps/web/src/lib/sensors/motion.ts` |
+| `CATALOG` | `deezer_public` (API publique + cache `data/cache/catalog.json`) | `fixtures` (hors ligne) | `adapters/catalog_deezer.py`, `services/catalog.py` |
+| `PLAYER` | **`sdk`** : titres complets, compte Premium de la Scène (`@deezer/sdk-player`) | `preview` : extraits 30 s WebAudio | `deezer_auth.py`, `web/src/lib/audio/{sdkPlayer,deezerSession,player}.ts` |
+| `TTS` | **`elevenlabs`** : voix du DJ ElevenLabs v4, Gradium en secours | `gradium`, puis `browser` (`speechSynthesis`) | `adapters/elevenlabs.py`, `adapters/gradium.py`, `services/dj_voice.py` |
+| `STT` | **`gradium`** : transcription du bouton parler et du buzzer | `browser` (Web Speech API) | `adapters/gradium.py`, `services/voice_input.py` |
+| `LLM` | `anthropic` (si `ANTHROPIC_API_KEY`) | `rules` (regex FR/PT) | `adapters/llm.py`, `services/intents.py` |
+| `MOTION` | `device` (`DeviceMotionEvent` 20 Hz + Wake Lock) | `sim` | `web/src/lib/sensors/motion.ts` |
+| `HR` | *plus utilisé* (pas de capteur cardiaque, retiré de l'interface) | | |
 
-## Gradium (TTS & ASR)
+Chemins relatifs à `apps/api/deezy_api/` sauf mention `web/`.
 
-Implémenté dans `apps/api/deezy_api/adapters/gradium.py`, vérifié sur la doc officielle (`https://docs.gradium.ai/llms.txt`, 28/11/2026). Activer avec `TTS=gradium`, `STT=gradium` et `GRADIUM_API_KEY` dans `track1/.env`.
+## Deezer : connexion, lecteur SDK, GraphQL
 
-- **Voix du DJ (TTS)** : `POST https://api.gradium.ai/api/speech/tts` (en-tête `x-api-key`, `output_format: "wav"`, `only_audio: true`). `DjVoice.say` synthétise chaque réplique, la garde en mémoire (64 dernières) et l'envoie dans `dj.say.audioUrl` (`GET /api/tts/{id}.wav`) ; la durée réelle du WAV règle le ducking. Échec ou délai > 6 s → repli automatique sur la voix du navigateur.
-- **Voix par défaut** : Armand `F7Iib4MAyHIRed0x` (FR) et Caio `Qit9Oc9fEO9yXsVw` (PT-BR), remplaçables par `GRADIUM_VOICE_ID_FR/PT` (voix créée par Voice Design : `POST /voice-generator/generate` puis `POST /voices/from-embedding`).
-- **Bouton « parler au DJ » (ASR)** : le téléphone envoie `voice.audio` (PCM 16 bits LE mono **24 kHz**, base64, `utterance`, `purpose` = `command` | `answer` | `taste`, `seq`, puis `final: true`). `services/voice_input.py` assemble, transcrit via `wss://api.gradium.ai/api/speech/asr` (`setup` avec `input_format: "pcm_24000"`, `json_config.language`, attente de `ready`, trames de 80 ms, `end_of_stream`), renvoie `voice.transcript` au téléphone, puis réinjecte le texte en `intent.text` (commande) ou `game.answer` (blind test).
-- **Mots-clés boostés** : `json_config.keywords = {"words": [...], "boost": 3}`, un mot par entrée (variantes minuscule et sans accent), 500 au maximum. Boostés : commandes (« Deezy », « blind test »…), prénoms des invités, artistes aimés, titre et artiste de la manche en cours.
-- **Fin de tour sémantique** : `turn_has_probably_ended()` (recette officielle : horizon le plus long, `inactivity_prob > 0.5`), prête pour un mode d'écoute continue (« Hé Deezy »).
-- **Sans clé** : rien ne change, le téléphone garde la reconnaissance du navigateur (`intent.text`).
+Détails, réponses de la doc et résultats des tests réels : [DEEZER_SDK.md](DEEZER_SDK.md).
 
-## Mot d'activation « Hé Deezy » et openWakeWord
+- **Connexion PKCE** (`deezer_auth.py`, d'après le kit officiel) : `/api/deezer/{session,login,callback,token,refresh,logout,pipe,media}`. Les jetons restent côté serveur (cookie HttpOnly + CSRF). Les sessions sont **persistées** dans `data/secrets/deezer_sessions.json` (0600, ignoré par git) : un redémarrage de l'API ne déconnecte plus. Callback enregistré : exactement `http://localhost:3000/callback`, donc **seule la Scène** (ouverte sur `localhost:3000`) se connecte.
+- **Lecteur** (`web/src/lib/audio/sdkPlayer.ts`) : même interface que le lecteur d'extraits. Transitions par fondu de volume à l'heure serveur ; départ en cours de titre par `goto(0, s)` (blind test) ; ducking -12 dB via `setVolume` ; lumières au **BPM officiel** (GraphQL `track.bpm`). Relais CDN : `cdnt-stream` et `f-cdnt-stream.dzcdn.net`.
+- **Durée jouée** : `SDK_TRACK_SECONDS` (**0 = titre complet**, par défaut). Les titres vont jusqu'au bout.
+- **GraphQL côté serveur** (`deezer_auth().party_query`) :
+  - favoris du compte → goûts des invités (`services/taste.py`, cache 5 min, repli suggestions) ;
+  - `isBannedFromRecommendation` (titre + artiste principal) → titres écartés par le DJ (`services/player.py`). L'API n'a **pas** de drapeau « IA » ;
+  - playlist « Notre soirée » (`services/deezer_playlist.py` : `createPlaylist` + `addTracksToPlaylist`, schéma vérifié par introspection), depuis le replay.
+- **QR code** : `PUBLIC_URL`, sinon le tunnel, sinon **l'IP locale du proxy** (`http://<ip>:8080`), pour que les téléphones rejoignent même quand la Scène est sur `localhost:3000`. Le tunnel HTTPS reste conseillé (accéléromètre iPhone).
 
-- **Par défaut** : reconnaissance continue Web Speech API côté Scène (`apps/web/src/lib/voice/wakeWord.ts`), activable d'un clic sur la Scène.
-- **Emplacement openWakeWord** : documenté dans `wakeWord.ts` pour brancher un `AudioWorklet` + modèle ONNX `hey_deezy.onnx` côté navigateur qui ouvre ensuite le flux Gradium ASR dès que le score dépasse `0,65`.
+## Voix du DJ : hybride ElevenLabs + Gradium
 
-## LLM (Anthropic, OpenAI, Mistral)
+Choix du 28/11 : **ElevenLabs pour la voix du DJ** (balises d'émotion, voix projetée), **Gradium pour l'écoute** (transcription, mots-clés, fin de tour, FR/PT) et en secours.
 
-Interface commune dans `apps/api/deezy_api/adapters/llm.py` :
+- **Chaîne de moteurs** (`DjVoice.tts_engines`) : ElevenLabs → Gradium → voix du navigateur. Un moteur en échec (réseau, quota, clé) passe au suivant sans interrompre la soirée.
+- **ElevenLabs** (`adapters/elevenlabs.py`, doc vérifiée) : `POST /v1/text-to-speech/{voice_id}?output_format=wav_24000`, en-tête `xi-api-key`, modèle **`eleven_v4`**. Voix FR : **Simon** (`mvhJVdVoTWVUtL4keT7W`, bibliothèque partagée, la plus expressive du casting : dynamique 15 à 17 dB). Pas de voix PT ElevenLabs : le portugais passe par Gradium.
+  - **Balises selon l'énergie** : `[excited]` (chaud), `[shouting]` (feu) ; stabilité 0,45 → 0,20, style 0,5 → 0,8, débit 1,05 → 1,15.
+  - **Mots qui durent** (`stretch_words`) : « Bliiiind teeeest » toujours ; cris du DJ (allez, ouais, yes, énorme, ça part, c'est parti, wouhou, boum, dédicace, bruit) en mode feu ; 2 mots maximum par réplique. Testé : compris par la transcription ; les tirets cassent le mot (écartés). Les sous-titres gardent l'orthographe normale.
+- **Gradium TTS** (`adapters/gradium.py`) : REST `POST /api/speech/tts` (WAV). Voix FR « A » (`GRADIUM_VOICE_ID_FR`, Voice Design), PT Caio. Réglage issu d'un balayage mesuré : `temp` 1,15 → 1,25, `padding_bonus` -1,26 → -1,5 (au-delà : plus rien à gagner, Gradium bafouille). Gradium varie d'une prise à l'autre → **meilleure prise sur 3** (`services/dj_takes.py`, pire prise +19 %).
+- **Énergie** (`DjVoice.energy`) : plancher **0,7** (jamais mou), monte avec l'indice d'unisson, la piste, la courbe de soirée et les moments forts ; deux paliers (« chaud » 0,8 / « feu » 1,0) pour réutiliser les prises.
+- **Répliques** (`services/dj_lines.py`) : style club, phrases courtes, exclamations ; ≥ 15 FR et ≥ 5 PT par événement ; interjections sans doublon ; élision automatique (« d'Angèle »).
+- **Cache des prises** (`data/cache/dj_takes/`, ignoré par git) : les répliques fixes sont **pré-générées** (`uv run python scripts/pregen_dj.py fr`, 268 répliques ElevenLabs le 28/11) et servies instantanément.
 
-```python
-class LLMAdapter(Protocol):
-    async def complete_json(self, schema: dict[str, Any], prompt: str) -> dict[str, Any]: ...
-```
+## Gradium : écoute (ASR)
 
-- `RulesLLM` : actif par défaut sans clé.
-- **`AnthropicLLM` (réel)** : SDK officiel `anthropic` (`AsyncAnthropic`), API Messages avec **sortie structurée** (`output_config.format = {type: "json_schema", schema}`) : le JSON respecte le schéma. Effort `low` pour la latence, délai 8 s, 1 nouvel essai. Refus, troncature, JSON invalide ou erreur réseau → `LLMError` (jamais de clé dans le message). Activer avec `LLM=anthropic` + `ANTHROPIC_API_KEY` ; modèle : `ANTHROPIC_MODEL` (défaut du projet : `claude-haiku-5-5`, rapide pour le routage).
-- **Routage d'intention** (`services/intents.py`) : les regex FR/PT d'abord (instantané) ; si rien ne correspond, `route_with_llm` envoie la phrase et les prénoms des invités avec un schéma strict (`intent` ∈ blindtest, skip, calmer, danser, dedicace, statues, langue, replay, veto, none ; `to` ; `lang`). LLM indisponible → la commande est simplement journalisée comme non reconnue.
-- `OpenAILLM`, `MistralLLM` : squelettes (`NotImplementedError`).
+- **Bouton « parler au DJ » et buzzer du blind test** : le téléphone envoie `voice.audio` (PCM 16 bits LE mono **24 kHz**, base64, `utterance`, `purpose` = `command` | `answer` | `taste`, `seq`, puis `final: true`). `services/voice_input.py` transcrit (`wss://api.gradium.ai/api/speech/asr`, `input_format: "pcm_24000"`, `json_config.language`, `ready`, trames 80 ms), renvoie `voice.transcript`, puis réinjecte en `intent.text` ou `game.answer`.
+- **Mots-clés boostés** : `json_config.keywords = {"words": [...], "boost": 3}` (un mot par entrée, variantes sans accent, 500 max) : commandes, prénoms, artistes, titre et artiste de la manche.
+- **« Dizzy » → « Deezy »** : normalisé dans les transcriptions et le mot d'activation (`fix_brand`).
+- **Limite de la clé : 3 sessions ASR simultanées** (mesuré). Au-delà, les transcriptions font la queue (sémaphore + nouvel essai) : 6/6 réussies en charge.
+- **Fin de tour sémantique** : `turn_has_probably_ended()` (horizon le plus long, `inactivity_prob > 0,5`).
 
-## VAD côté téléphone (`@ricky0123/vad-web`)
+## LLM (Anthropic)
 
-Implémenté dans `apps/web/src/lib/voice/vad.ts` : tente d'initialiser Silero VAD (`MicVAD.new`) et bascule automatiquement sur un détecteur d'enveloppe RMS Web Audio si les assets ONNX/WASM ne sont pas servis localement.
+- `AnthropicLLM` : SDK officiel `anthropic`, sortie structurée (`output_config.format` json_schema), effort `low`, modèle `ANTHROPIC_MODEL` (`claude-haiku-5-5`). Clé : `ANTHROPIC_API_KEY` dans `.env`, ou profil `ant auth login` (clé vide).
+- Usages : routage d'intention en repli des regex (`route_with_llm`), extraction des artistes d'une phrase (`taste.extract_tastes`).
+- Sans clé : `LLM=rules`, les regex FR/PT couvrent les commandes prévues.
+
+## Mot d'activation « Hé Deezy »
+
+Bonus en mode calme : reconnaissance continue du navigateur côté Scène (`web/src/lib/voice/wakeWord.ts`). Le mode principal reste le **bouton « parler au DJ »** sur le téléphone (micro proche, pas d'écho de l'enceinte).
+
+## VAD côté téléphone
+
+`web/src/lib/voice/vad.ts` : Silero VAD (`@ricky0123/vad-web`), repli sur un détecteur RMS si les assets ONNX ne sont pas servis.

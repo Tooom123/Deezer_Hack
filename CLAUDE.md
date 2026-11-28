@@ -15,7 +15,7 @@
 - **Événement** : hackathon Deezer × Unaite, avec Gradium (IA vocale) comme sponsor. 15 équipes de 4, sur place, nuit comprise.
 - **Fin du code : dimanche 29 novembre à 12 h.** Soumission dans le salon Discord `soumissions` **avant** midi. Un rendu en retard n'est pas évalué.
 - **On participe aux deux pistes :**
-  1. **Piste « new-gen audio experience »** → projet **Deezy**, un DJ de soirée vocal qui mesure à quel point les invités vibrent ensemble (mouvement des téléphones, voix de la salle), choisit la suite avec les goûts de tous et mixe de vraies transitions. On lui parle depuis son téléphone, et il embarque un blind test multijoueur. Détail : [track1/CLAUDE.md](track1/CLAUDE.md).
+  1. **Piste « new-gen audio experience »** → projet **Deezy**, un DJ de soirée vocal qui mesure à quel point les invités vibrent ensemble (mouvement des téléphones, voix de la salle), choisit la suite avec les goûts du compte Deezer de la soirée et enchaîne des titres complets (lecteur SDK Deezer, jamais coupés). Voix du DJ **ElevenLabs** (énergie qui suit l'ambiance), écoute **Gradium** (bouton parler, buzzer du blind test). Blind test multijoueur, récap « Wrapped » et playlist enregistrée sur Deezer. **État actuel : [track1/CLAUDE.md](track1/CLAUDE.md) §0** ; tâches : [track1/TASKS.md](track1/TASKS.md).
   2. **Piste « Data challenge »** → **continuation de playlists** : recommander 50 morceaux par playlist, en excluant ceux déjà fournis. Métriques NDCG@50 et Recall@50. **Une soumission valide par heure et par équipe.**
 - **Contraintes clés** : le code doit être écrit pendant le hackathon (règle 3). Les données Deezer sont réservées au hackathon : **jamais de dataset, de token ou de `.env` dans git ou sur un salon public** (règle 4).
 
@@ -104,15 +104,17 @@ Deezer_Hack/
 ├── CLAUDE.md                  # ce fichier (commun)
 ├── .gitignore                 # dataset, .env, *.parquet, *.npy, *.npz, *.csv, secrets
 ├── .env.example               # noms des clés communes (sans valeurs)
-├── track1/                    # PISTE 1 : Deezy (base de code intégrée, monorepo)
+├── track1/                    # PISTE 1 : Deezy (monorepo) — état : track1/CLAUDE.md §0
 │   ├── CLAUDE.md              # contexte piste 1 + §7 commandes/architecture du code
 │   ├── Makefile               # make install | dev | test | lint | tunnel …
-│   ├── .env.example           # adaptateurs (CATALOG, PLAYER, TTS, STT, LLM, MOTION) + clés
+│   ├── .env.example           # adaptateurs (PLAYER=sdk, TTS=elevenlabs, STT=gradium…) + clés (Gradium,
+│   │                          #   ElevenLabs, Deezer PKCE, JFrog, Anthropic) — vraies valeurs dans .env
 │   ├── apps/api/deezy_api/    # FastAPI + WebSocket : party.py, protocol.py, services/, adapters/
 │   ├── apps/web/src/          # Next.js : /stage, /join, /console, /radio, /replay
 │   ├── packages/protocol/     # schéma JSON des messages (généré depuis protocol.py)
 │   ├── data/                  # cache de l'API publique Deezer + sessions de démo (pas le dataset)
-│   ├── docs/                  # ARCHITECTURE, INTEGRATIONS, DEMO, DESIGN, MASTER_PROMPT
+│   ├── docs/                  # INTEGRATIONS (adaptateurs), DEEZER_SDK (SDK + tests réels), ARCHITECTURE,
+│   │                          #   DESIGN, DEMO, MASTER_PROMPT (historique)
 │   └── scripts/               # proxy unique, tunnel HTTPS, certificats
 └── data_challenge/            # PISTE 2
     ├── CLAUDE.md              # contexte piste 2

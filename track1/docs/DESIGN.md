@@ -50,7 +50,7 @@ Direction écartée : « plateau télé » (grand chiffre à gauche, scène au c
 | `accent-hover`, `accent-text` | `#9333E8`, `#BB73FF` | survol d'un bouton violet ; texte ou bordure d'accent sur fond sombre |
 | `game-blue` | `#3448FC` | le Mode Blindé, repris du blind test de Deezer (aplat bleu, étiquettes à contour noir) |
 | `acid` | `#FCFF60` | **le temps** : ce qui est calé sur le beat (pulsation, mouvement M, « en direct ») |
-| `orange` | `#FF673D` | **le pouls** (H) et les alertes de décrochage |
+| `orange` | `#FF673D` | les alertes de décrochage (le pouls n'est plus utilisé) |
 | `teal` | `#96F9F3` | **la voix** : le DJ qui parle, les sous-titres, le micro, la chorale (V) |
 | `purple-100/200/700/900` | `#EAD1FF` `#D09AFF` `#6E14BD` `#4E0193` | surfaces et états de l'Unisson |
 | `pink`, `red`, `blue`, `grey` | dérivés (voir `tokens.ts`) | **palettes des Deezy uniquement** (genres), jamais l'interface |

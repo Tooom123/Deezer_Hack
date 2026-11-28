@@ -162,7 +162,7 @@ class BonusService:
                 self._track_vetos[tid] = self._track_vetos.get(tid, 0) + 1
             await self.party.bus.publish("dj.request", {"event": "veto", "priority": 2})
             if player is not None:
-                await player.skip(fade_beats=2)
+                player.request_next(guest_id)  # jamais de coupure : à la fin du titre
             self.veto = P.VetoState(votes=[], needed=self.veto.needed, track_id=None)
             await self.party.broadcast("game.veto", P.GameVeto(state=self.veto))
 

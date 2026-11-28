@@ -22,6 +22,7 @@ interface SdkPlayerApi {
   play(): void;
   pause(): void;
   seek(positionInSeconds: number): void;
+  goto(index: number, startPositionInSeconds: number): void;
   setVolume(volume: number): void;
   getCurrentPosition(): number;
   settings?: { setVolumeNormalisationEnabled(enabled: boolean): void };
@@ -76,6 +77,11 @@ export class SdkPlayer {
   private pending: ReturnType<typeof setTimeout>[] = [];
   private startedAt = 0;
   private bpm = 120;
+  private clipGate = 1; // 0 = coupé (intro éclair), multiplié au volume
+  private clipTimer: ReturnType<typeof setTimeout> | null = null;
+  private cueOffsetS = 0;
+  private pendingClip: number | null = null; // extrait armé, joué dès que le titre de la manche démarre
+  private armedFrom: number | null = null;
 
   constructor(private clock: ServerClock) {}
 
@@ -101,7 +107,8 @@ export class SdkPlayer {
     const perms = await gql<{ permissions?: { access?: { hasLimitedPermissions?: boolean } } }>(
       "query Access { permissions { access { hasLimitedPermissions } } }",
     );
-    if (perms.permissions?.access?.hasLimitedPermissions !== false) throw new Error("premium_required");
+    if (perms.permissions?.access?.hasLimitedPermissions !== false)
+      throw new Error("premium_required");
     const sdk = await loadSdk();
     const api = new sdk.DeezerPlayer();
     api.subscribeOnPlayerError(() => {
@@ -214,9 +221,22 @@ export class SdkPlayer {
           sdk.ListenType.MOD,
         ),
       ]);
-      api.play();
+      const offsetS = Math.max(0, (cue.offsetMs ?? 0) / 1000);
+      this.cueOffsetS = offsetS;
+      // départ en cours de titre (blind test) : goto démarre directement à la position
+      if (offsetS > 0) api.goto(0, offsetS);
+      else api.play();
       this.currentId = cue.track.id;
       this.startedAt = this.clock.now();
+      if (this.pendingClip != null && cue.track.id !== this.armedFrom) {
+        this.armedFrom = cue.track.id;
+        // laisse le titre démarrer, puis joue l'extrait du palier en cours (3 s, 5 s…)
+        setTimeout(() => {
+          const seconds = this.pendingClip;
+          this.pendingClip = null;
+          if (seconds != null) this.playClip(seconds);
+        }, 600);
+      }
       this.lastError = null;
       this.bpm = validBpm(cue.track.bpm) ?? 120;
       void this.fetchOfficialBpm(cue.track.id);
@@ -248,12 +268,67 @@ export class SdkPlayer {
   private applyVolume(): void {
     if (!this.api) return;
     const ducked = performance.now() < this.duckUntil ? DUCK_GAIN : 1;
-    const v = this.muted ? 0 : this.volume * this.fade * ducked;
+    const v = this.muted ? 0 : this.volume * this.fade * ducked * this.clipGate;
     try {
       this.api.setVolume(Math.max(0, Math.min(1, v)));
     } catch {
       /* lecteur pas encore prêt */
     }
+  }
+
+  /**
+   * Intro éclair : rejoue le début du titre pendant ``seconds``, puis coupe le son
+   * (1 s → 3 s → 5 s à chaque palier).
+   */
+  playClip(seconds: number): void {
+    if (!this.api || this.currentId === null) return;
+    if (this.clipTimer) clearTimeout(this.clipTimer);
+    try {
+      this.api.seek(this.cueOffsetS);
+    } catch {
+      /* titre pas encore prêt */
+    }
+    this.clipGate = 1;
+    this.clipTimer = setTimeout(
+      () => {
+        this.clipGate = 0;
+      },
+      Math.max(300, seconds * 1000),
+    );
+  }
+
+  /**
+   * Début d'une manche intro éclair : silence immédiat sur le titre en cours, extrait joué
+   * quand le titre de la manche démarre (il arrive après un fondu d'environ 2 s).
+   */
+  armClip(seconds: number): void {
+    if (this.clipTimer) clearTimeout(this.clipTimer);
+    this.clipGate = 0;
+    this.pendingClip = seconds;
+    this.armedFrom = this.currentId;
+    // filet de sécurité : si le titre de la manche n'arrive pas (réseau), on ne reste pas muet
+    const armed = this.armedFrom;
+    setTimeout(() => {
+      if (this.pendingClip != null && this.currentId === armed) {
+        const s = this.pendingClip;
+        this.pendingClip = null;
+        this.playClip(s);
+      }
+    }, 4000);
+  }
+
+  /** Palier suivant (3 s, 5 s) : si le titre de la manche n'a pas encore démarré, on attend. */
+  setClip(seconds: number): void {
+    if (this.pendingClip != null) this.pendingClip = seconds;
+    else this.playClip(seconds);
+  }
+
+  /** Fin de l'intro éclair (révélation) : la musique revient et continue. */
+  endClip(): void {
+    if (this.clipTimer) clearTimeout(this.clipTimer);
+    this.clipTimer = null;
+    this.pendingClip = null;
+    this.clipGate = 1;
   }
 
   stopAll(): void {

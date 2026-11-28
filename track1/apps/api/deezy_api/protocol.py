@@ -432,7 +432,7 @@ class PlayerControl(Msg):
 
 
 class TtsInstruction(Msg):
-    engine: Literal["browser", "gradium"] = "browser"
+    engine: Literal["browser", "gradium", "elevenlabs"] = "browser"
     lang: str = "fr-FR"
     rate: float = 1.08
     pitch: float = 1.05

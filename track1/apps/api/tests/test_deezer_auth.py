@@ -192,7 +192,10 @@ def test_sessions_survive_restart(tmp_path: Any) -> None:
     fake.challenge = parse_qs(urlsplit(url).query)["code_challenge"][0]
     state = parse_qs(urlsplit(url).query)["state"][0]
     asyncio.run(a.callback(sess, state, "good-code"))
-    assert stat.S_IMODE(store.stat().st_mode) == 0o600
+    import os
+
+    if os.name == "posix":  # Windows n'a pas de droits 0600 (mode lu : 0o666)
+        assert stat.S_IMODE(store.stat().st_mode) == 0o600
     b = da.DeezerAuth("client-test", "1", transport=fake, store=store)  # « redémarrage »
     assert sid in b.sessions and b.sessions[sid].tokens is not None
     assert b.sessions[sid].csrf == sess.csrf

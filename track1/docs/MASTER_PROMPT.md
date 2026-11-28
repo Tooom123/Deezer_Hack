@@ -1,3 +1,5 @@
+> **Document historique** : cahier des charges d'origine de Deezy (avant le hackathon). L'état réel est dans [../CLAUDE.md](../CLAUDE.md) §0 et [INTEGRATIONS.md](INTEGRATIONS.md) ; en cas d'écart, ce sont eux qui font foi (pas de pouls, voix hybride ElevenLabs + Gradium, goûts via Deezer…).
+
 # MASTER PROMPT — Deezy (Hackathon Deezer × Unaite × Gradium)
 
 > Colle ce prompt tel quel dans ton agent de code (Claude Code recommandé), à la racine d'un repo vide.

@@ -19,6 +19,19 @@ from ..party import Client, Party
 from ..settings import get_settings
 from .catalog import catalog
 
+SDK_TRANSITION_S = 2.5
+
+
+def round_offset_ms(rtype: str, track: Track) -> int:
+    """Point de départ de l'extrait : le début pour l'intro éclair, sinon le cœur du titre.
+
+    Avec le lecteur SDK (titres complets), on démarre vers 35 % du titre (refrain probable) ;
+    avec les extraits 30 s, l'extrait est déjà pris au milieu du morceau.
+    """
+    if rtype == "intro_eclair" or get_settings().player != "sdk" or track.duration <= 60:
+        return 0
+    return int(track.duration * 1000 * 0.35)
+
 
 def now_ms() -> int:
     return int(time.time() * 1000)
@@ -55,6 +68,45 @@ ROUND_QUESTIONS: dict[RoundType, str] = {
 }
 
 ARBITRATION_MS = 1200
+
+
+PHONETIC_MIN = 85
+
+
+def _phon(text: str) -> str:
+    """Clé de prononciation française simplifiée (sans espaces, ni h muet, ni doubles lettres)."""
+    s = _norm(text).replace(" ", "")
+    for a, b in (("eau", "o"), ("ph", "f"), ("qu", "k"), ("ou", "u"), ("au", "o"), ("y", "i")):
+        s = s.replace(a, b)
+    s = re.sub(r"c(?=[aou])", "k", s)
+    s = s.replace("h", "")
+    s = re.sub(r"(.)\1+", r"\1", s)
+    return s.rstrip("e") if len(s) > 4 else s
+
+
+def _name_score(guess: str, target: str) -> int:
+    """Score d'un nom (titre ou artiste) : tous ses mots doivent se retrouver dans la réponse.
+
+    ``token_set_ratio`` seul donne 86 à « Mister V » pour « Mister You » (mot commun « mister »).
+    """
+    if not target:
+        return 0
+    score = int(fuzz.token_set_ratio(guess, target))
+    words = [w for w in target.split() if len(w) >= 2]
+    gwords = guess.split()
+    covered = all(any(fuzz.ratio(w, gw) >= 75 for gw in gwords) for w in words)
+    if covered:
+        return score
+    whole = int(fuzz.ratio(guess, target))
+    return whole if whole >= 85 else min(whole, 60)  # un mot manque : il faut être très proche
+
+
+def _phon_score(guess: str, target: str) -> int:
+    pg, pt = _phon(guess), _phon(target)
+    if len(pt) < 4 or not pg:
+        return 0
+    # la réponse peut contenir d'autres mots (« c'est Mysterio ») : comparaison partielle
+    return int(fuzz.ratio(pg, pt) if len(pg) <= len(pt) + 2 else fuzz.partial_ratio(pt, pg))
 
 
 def _norm(text: str) -> str:
@@ -104,11 +156,17 @@ def match_answer(
 
     nt = _norm(title)
     na = _norm(artist)
-    st = fuzz.token_set_ratio(g, nt) if nt else 0
-    sa = fuzz.token_set_ratio(g, na) if na else 0
+    st = _name_score(g, nt)
+    sa = _name_score(g, na)
     best = max(st, sa)
     if best < 74:
-        return False, 0
+        # repli phonétique : la transcription écrit ce qu'elle entend (« Mysterio » pour
+        # « Mister You ») ; on compare la prononciation, avec un seuil strict
+        ps = max(_phon_score(g, nt), _phon_score(g, na))
+        if ps < PHONETIC_MIN:
+            return False, 0
+        st, sa = _phon_score(g, nt), _phon_score(g, na)
+        best = ps
 
     # Vérification leurres : si un autre titre/artiste du catalogue matche nettement mieux, rejeter
     if decoys:
@@ -288,6 +346,35 @@ class BlindtestService:
             self._sync_scores()
             eligible = [s.guest_id for s in self.state.scores[:2]]
 
+        if rtype == "intro_eclair":
+            # annonce la manche avant le titre : la Scène coupe le son, l'intro ne fuit pas
+            # pendant le fondu ; l'extrait de 1 s sera joué dès que le titre démarre
+            self.state = self.state.model_copy(
+                update={
+                    "phase": "intro",
+                    "round": idx,
+                    "total_rounds": total,
+                    "round_type": rtype,
+                    "round_label": ROUND_LABELS[rtype],
+                    "question": ROUND_QUESTIONS[rtype],
+                    "clip_seconds": 1.0,
+                }
+            )
+            await self._broadcast()
+        # Lance le morceau côté lecteur via la commande reconnue par player.py
+        await self.party.bus.publish(
+            "console.command",
+            {
+                "cmd": "track.force",
+                "args": {"trackId": track.id, "offsetMs": round_offset_ms(rtype, track)},
+            },
+        )
+        if get_settings().player == "sdk":
+            # lecteur SDK : le titre arrive après un fondu ; la manche (et son chrono) ne
+            # commence que quand il est audible, sinon le palier « 1 s » serait déjà passé
+            await asyncio.sleep(SDK_TRANSITION_S)
+        self._round_start_ms = now_ms()  # le chrono part quand le titre est audible
+
         duration_s = 14.0 if get_settings().demo_mode else 20.0
         clip_s: float | None = 1.0 if rtype == "intro_eclair" else None
         deadline = now_ms() + int(duration_s * 1000)
@@ -309,11 +396,6 @@ class BlindtestService:
             last_wrong=None,
         )
         await self._broadcast()
-
-        # Lance le morceau côté lecteur via la commande reconnue par player.py
-        await self.party.bus.publish(
-            "console.command", {"cmd": "track.force", "args": {"trackId": track.id}}
-        )
 
         # Planifie des réponses d'invités simulés si présents
         sim_tasks = self._schedule_simulated_answers(eligible)
