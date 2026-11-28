@@ -62,11 +62,35 @@ export class DeezyConnection {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private outbox: string[] = [];
+  private wakeBound = false;
 
   constructor(private opts: ConnectionOptions) {}
 
+  /**
+   * Retour au premier plan ou réseau retrouvé (téléphone déverrouillé, passage Wi-Fi → 4G) :
+   * on reconnecte tout de suite au lieu d'attendre le délai, et on sonde la socket, car
+   * Safari iOS peut la laisser « ouverte » alors qu'elle est morte.
+   */
+  private onWake = (): void => {
+    if (this.closedByUser) return;
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    const state = this.ws?.readyState;
+    if (state === WebSocket.OPEN) {
+      void this.syncClock(2);
+    } else if (state !== WebSocket.CONNECTING) {
+      if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+      this.connect();
+    }
+  };
+
   connect(): void {
     this.closedByUser = false;
+    if (!this.wakeBound && typeof window !== "undefined") {
+      this.wakeBound = true;
+      document.addEventListener("visibilitychange", this.onWake);
+      window.addEventListener("online", this.onWake);
+      window.addEventListener("pageshow", this.onWake);
+    }
     this.setStatus(this.retry === 0 ? "connecting" : "reconnecting");
     const ws = new WebSocket(wsUrl(this.opts.code, this.opts.role, this.opts.guestId));
     this.ws = ws;
@@ -109,6 +133,12 @@ export class DeezyConnection {
 
   close(): void {
     this.closedByUser = true;
+    if (this.wakeBound && typeof window !== "undefined") {
+      this.wakeBound = false;
+      document.removeEventListener("visibilitychange", this.onWake);
+      window.removeEventListener("online", this.onWake);
+      window.removeEventListener("pageshow", this.onWake);
+    }
     if (this.pingTimer) clearInterval(this.pingTimer);
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.ws?.close();
@@ -156,6 +186,7 @@ export class DeezyConnection {
   async syncClock(n: number): Promise<void> {
     const ws = this.ws;
     if (!ws) return;
+    let answered = 0;
     for (let i = 0; i < n; i++) {
       if (ws.readyState !== WebSocket.OPEN) return;
       const sample = await new Promise<{ t0: number; t1: number; t2: number; t3: number } | null>(
@@ -173,8 +204,16 @@ export class DeezyConnection {
           }, 1500);
         },
       );
-      if (sample) this.clock.addSample(sample);
+      if (sample) {
+        answered++;
+        this.clock.addSample(sample);
+      }
       await new Promise((r) => setTimeout(r, 60));
+    }
+    // Aucune réponse alors que la socket se dit ouverte : elle est morte, on force la reconnexion.
+    if (answered === 0 && ws === this.ws && ws.readyState === WebSocket.OPEN) {
+      ws.close();
+      return;
     }
     const est = this.clock.commit();
     if (est) this.rttMs = est.rttMs;

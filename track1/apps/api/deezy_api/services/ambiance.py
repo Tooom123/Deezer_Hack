@@ -29,7 +29,7 @@ class AmbianceEngine:
     def _hold_ms(self, to_piste: bool) -> int:
         if self.party.settings.demo_mode:
             return 4_000 if to_piste else 5_000
-        return 10_000 if to_piste else 15_000
+        return 30_000
 
     async def set_ambiance(self, target: P.Ambiance, reason: str, manual: bool = False) -> None:
         if manual:

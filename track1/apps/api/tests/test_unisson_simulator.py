@@ -66,7 +66,7 @@ async def test_synchronised_room_scores_high() -> None:
     eng = party.services["unisson"]
     assert u > 70, f"indice trop bas pour une salle synchro : {u}"
     assert eng.m is not None and eng.m > 0.7
-    assert eng.h is not None and eng.h > 0.4
+    assert eng.h is None
     per = eng.per_guest
     assert len(per) == 5 and all(g.energy > 0.4 for g in per.values())
 
@@ -106,3 +106,28 @@ def test_scenarios_parse_and_interpolate() -> None:
     assert ines.params_at(40, "Inès", defaults)["energy"] < 0.1
     assert ines.params_at(40, "Lucas", defaults)["energy"] > 0.8
     assert sc.room_at(45)["chorus"] > 0.7
+
+
+@pytest.mark.asyncio
+async def test_flair_insight_and_hr_disabled_by_default() -> None:
+    party = Party("FLR1")
+    assert party.flags["hr"] is False
+    rec = party.services["recommender"]
+    events: list[dict[str, object]] = []
+
+    async def on_flair(evt: dict[str, object]) -> None:
+        events.append(evt)
+
+    party.bus.subscribe("flair.insight", on_flair)
+    picked = await rec.pick()
+    assert picked is not None
+    track, reason = picked
+    assert "Flair" in reason or "apéro" in reason
+    await party.bus.publish("track.ended", {"track_id": track.id, "u_mean": 0.82})
+    assert len(events) == 1
+    assert str(events[0]["text"]).startswith("Le Flair de Deezy :")
+    tick = party.tick_builder(1000)
+    for dec in party._tick_decorators:
+        dec(tick)
+    assert tick.h is None
+    assert tick.flair is not None and tick.flair.startswith("Le Flair de Deezy :")

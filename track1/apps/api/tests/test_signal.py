@@ -137,13 +137,22 @@ def test_hr_is_warming_up_before_25_seconds() -> None:
 
 def test_combine_renormalizes_available_signals() -> None:
     assert S.combine(0.8, None, None) == pytest.approx(0.8)
-    assert S.combine(1.0, 0.0, None) == pytest.approx(0.55 / 0.85)
+    assert S.combine(1.0, 0.0, None) == pytest.approx(1.0)
+    assert S.combine(1.0, None, 0.0) == pytest.approx(0.9)
     assert S.combine(None, None, None) is None
     assert S.combine(0.5, 0.5, 0.5) == pytest.approx(0.5)
 
 
+def test_combine_unisson_weights_06_03_01() -> None:
+    assert S.combine_unisson(1.0, 0.0, 0.0) == pytest.approx(0.6)
+    assert S.combine_unisson(0.0, 1.0, 0.0) == pytest.approx(0.3)
+    assert S.combine_unisson(0.0, 0.0, 1.0) == pytest.approx(0.1)
+    assert S.combine_unisson(1.0, 0.0, None) == pytest.approx(0.6 / 0.9)
+    assert S.combine_unisson(None, None, None) is None
+
+
 def test_motion_score_weights() -> None:
-    assert S.motion_score(1.0, 0.0) == pytest.approx(0.6)
+    assert S.motion_score(1.0, 0.0) == pytest.approx(0.6 / 0.9)
     assert S.motion_score(None, 0.9) == pytest.approx(0.9)
     assert S.motion_score(None, None) is None
 
@@ -350,3 +359,76 @@ def test_local_period_filter_rejects_mid_beat_rebounds_on_large_tempo_jump() -> 
     )
     assert mf is not None and mf.plv is not None
     assert mf.plv > 0.90, f"PLV trop bas avec rebonds sur 90→180 BPM : {mf.plv:.3f}"
+
+
+def test_motion_gate_ramps_between_thresholds() -> None:
+    assert S.motion_gate(0.05) == 0.0
+    assert 0.0 < S.motion_gate(0.3) < 1.0
+    assert S.motion_gate(1.5) == 1.0
+
+
+def test_still_phones_do_not_create_unisson() -> None:
+    """Téléphones posés : le bruit de capteur ne doit produire aucune synchronie."""
+    t = times()
+    envs, gates = {}, {}
+    for i in range(3):
+        rng = np.random.default_rng(100 + i)
+        still = np.column_stack([t, rng.normal(0, 0.03, (t.size, 3))])
+        f = S.motion_features(still, False, t[-1], GRID)
+        assert f is not None
+        envs[str(i)] = f.envelope
+        gates[str(i)] = S.motion_gate(f.energy_raw)
+    sync, per = S.group_sync(envs, gates=gates)
+    assert sync == 0.0
+    assert max(per.values()) == 0.0
+
+
+def test_gate_keeps_real_dancers_and_mutes_pairs_with_a_still_phone() -> None:
+    t = times()
+    envs, gates = {}, {}
+    for i in range(2):
+        f = S.motion_features(bounce(t, seed=i), False, t[-1], GRID)
+        assert f is not None
+        envs[str(i)] = f.envelope
+        gates[str(i)] = S.motion_gate(f.energy_raw)
+    assert min(gates.values()) == 1.0
+    both, _ = S.group_sync(envs, gates=gates)
+    assert both is not None and both > 0.8
+    rng = np.random.default_rng(7)
+    f = S.motion_features(
+        np.column_stack([t, rng.normal(0, 0.03, (t.size, 3))]), False, t[-1], GRID
+    )
+    assert f is not None
+    envs["still"], gates["still"] = f.envelope, S.motion_gate(f.energy_raw)
+    sync, per = S.group_sync(envs, gates=gates)
+    assert sync is not None and sync < both / 2
+    assert per["still"] == 0.0
+
+
+def test_debias_plv_removes_small_sample_bias() -> None:
+    """Des pics au hasard donnent un PLV brut d'environ 1/√n : corrigé, il retombe près de 0."""
+    rng = np.random.default_rng(3)
+    raw, fixed = [], []
+    for _ in range(300):
+        ph = rng.uniform(0, 2 * np.pi, 10)
+        v = float(np.abs(np.mean(np.exp(1j * ph))))
+        raw.append(v)
+        fixed.append(S.debias_plv(v, 10))
+    assert np.mean(raw) > 0.25
+    assert np.mean(fixed) < 0.15
+    assert S.debias_plv(1.0, 10) == 1.0
+    assert S.debias_plv(0.9, 12) > 0.85
+
+
+def test_independent_movers_stay_near_zero() -> None:
+    """Chacun son tempo : la synchronie corrigée du hasard reste basse, loin des danseurs calés."""
+    t = times()
+    envs = {}
+    for i, tempo in enumerate((0.77, 1.13, 1.41)):
+        f = S.motion_features(
+            bounce(t, tempo=tempo, phase_shift=0.2 * i, seed=i), False, t[-1], GRID
+        )
+        assert f is not None
+        envs[str(i)] = f.envelope
+    sync, _ = S.group_sync(envs)
+    assert sync is not None and sync < 0.2

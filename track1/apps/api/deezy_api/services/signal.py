@@ -35,6 +35,14 @@ MAX_LAG_S = 0.25
 HR_WINDOW_S = 25.0
 HR_BASELINE_S = 60.0
 ENERGY_FLOOR = 0.6  # m/s² : ligne de base minimale (invité immobile)
+# Porte de bruit : sous GATE_LOW (téléphone posé ou tenu sans bouger), l'enveloppe n'est que du
+# bruit de capteur et ne doit produire ni synchronie ni calage ; pleine contribution dès GATE_HIGH.
+GATE_LOW = 0.15  # m/s² RMS
+GATE_HIGH = 0.45  # m/s² RMS
+# Plancher de hasard : le maximum de corrélation sur ±250 ms de deux enveloppes indépendantes
+# vaut environ 0,15 (mesuré sur signaux synthétiques) ; on le retranche pour que des invités
+# qui bougent chacun de leur côté restent près de zéro.
+SYNC_CHANCE = 0.15
 
 Arr = NDArray[np.float64]
 
@@ -150,7 +158,19 @@ def plv(
         ph = grid.phase(peak_times_ms) * 2.0 * np.pi
     else:
         return None
-    return float(np.abs(np.mean(np.exp(1j * ph))))
+    return debias_plv(float(np.abs(np.mean(np.exp(1j * ph)))), int(peak_times_ms.size))
+
+
+def debias_plv(value: float, n: int) -> float:
+    """Retire le biais de petit échantillon du PLV (cohérence de phase par paires, Vinck 2010).
+
+    Avec n pics au hasard, le PLV brut vaut en moyenne ~1/√n (0,3 pour 10 pics) au lieu de 0.
+    L'estimateur (n·PLV² − 1)/(n − 1) est sans biais ; on en prend la racine, bornée à [0, 1].
+    """
+    if n < 2:
+        return 0.0
+    ppc = (n * value * value - 1.0) / (n - 1.0)
+    return float(np.sqrt(np.clip(ppc, 0.0, 1.0)))
 
 
 def max_lag_corr(a: Arr, b: Arr, max_lag: int) -> float:
@@ -174,10 +194,22 @@ def max_lag_corr(a: Arr, b: Arr, max_lag: int) -> float:
     return float(np.clip(best, -1.0, 1.0)) if best > -1.0 else 0.0
 
 
+def motion_gate(energy_raw: float) -> float:
+    """Poids 0..1 d'un invité selon son énergie de mouvement (0 = immobile, 1 = bouge vraiment)."""
+    return float(np.clip((energy_raw - GATE_LOW) / (GATE_HIGH - GATE_LOW), 0.0, 1.0))
+
+
 def group_sync(
-    envs: dict[str, Arr], fs: float = FS, max_lag_s: float = MAX_LAG_S
+    envs: dict[str, Arr],
+    fs: float = FS,
+    max_lag_s: float = MAX_LAG_S,
+    gates: dict[str, float] | None = None,
 ) -> tuple[float | None, dict[str, float]]:
-    """Moyenne des corrélations deux à deux (≥ 0) ; contribution de chacun = moyenne de ses paires."""
+    """Moyenne des corrélations deux à deux (≥ 0) ; contribution de chacun = moyenne de ses paires.
+
+    ``gates`` (poids 0..1 par invité, voir ``motion_gate``) : une paire compte au prorata du
+    moins actif des deux, pour que le bruit de téléphones immobiles ne crée pas d'unisson.
+    """
     ids = list(envs)
     if len(ids) < 2:
         return None, {}
@@ -185,7 +217,9 @@ def group_sync(
     per: dict[str, list[float]] = {i: [] for i in ids}
     pairs: list[float] = []
     for a, b in combinations(ids, 2):
-        r = max(0.0, max_lag_corr(envs[a], envs[b], lag))
+        r = max(0.0, (max_lag_corr(envs[a], envs[b], lag) - SYNC_CHANCE) / (1.0 - SYNC_CHANCE))
+        if gates is not None:
+            r *= min(gates.get(a, 1.0), gates.get(b, 1.0))
         pairs.append(r)
         per[a].append(r)
         per[b].append(r)
@@ -264,8 +298,8 @@ def normalized_energy(rms_now: float, baseline: float | None) -> float:
 
 
 def motion_score(sync: float | None, plv_mean: float | None) -> float | None:
-    """M = 0,6 × synchronie de groupe + 0,4 × PLV moyen (renormalisé si l'un manque)."""
-    parts = [(0.6, sync), (0.4, plv_mean)]
+    """Mouvement combiné : 0,6 synchronie de groupe + 0,3 PLV moyen (renormalisé)."""
+    parts = [(0.6, sync), (0.3, plv_mean)]
     avail = [(w, v) for w, v in parts if v is not None]
     if not avail:
         return None
@@ -334,13 +368,26 @@ def hr_sync(series: dict[str, Arr], now_ms: float) -> tuple[float | None, dict[s
 
 
 # ----------------------------------------------------------------------- indice
-WEIGHTS = {"m": 0.55, "h": 0.30, "v": 0.15}
+# Indice sans pouls : 0,6 mouvement de groupe + 0,3 mouvement en rythme (PLV) + 0,1 voix salle
+UNISSON_WEIGHTS = {"group": 0.6, "beat": 0.3, "voice": 0.1}
+WEIGHTS = {"m": 0.90, "h": 0.0, "v": 0.10}
+
+
+def combine_unisson(
+    motion_group: float | None, motion_beat: float | None, voice: float | None
+) -> float | None:
+    """Combinaison pondérée 0,6 / 0,3 / 0,1 renormalisée selon les signaux disponibles (0..1)."""
+    parts = [("group", motion_group), ("beat", motion_beat), ("voice", voice)]
+    avail = [(UNISSON_WEIGHTS[k], x) for k, x in parts if x is not None]
+    if not avail:
+        return None
+    return float(sum(w * x for w, x in avail) / sum(w for w, _ in avail))
 
 
 def combine(m: float | None, h: float | None, v: float | None) -> float | None:
-    """Combinaison pondérée renormalisée selon les signaux disponibles (0..1)."""
+    """Combinaison pondérée renormalisée selon les signaux disponibles (0..1, sans pouls)."""
     parts = [("m", m), ("h", h), ("v", v)]
-    avail = [(WEIGHTS[k], x) for k, x in parts if x is not None]
+    avail = [(WEIGHTS[k], x) for k, x in parts if x is not None and WEIGHTS[k] > 0.0]
     if not avail:
         return None
     return float(sum(w * x for w, x in avail) / sum(w for w, _ in avail))

@@ -53,22 +53,22 @@ Pourquoi ce découpage : chacun a son propre ensemble de fichiers, donc très pe
 ## Tâches de B (Talal) : salle et écran
 
 **Avant 13 h : les vrais téléphones**
-- [ ] `make tunnel` (ou `make certs`) et partage de connexion : les 3 iPhones rejoignent via le QR en HTTPS.
-- [ ] Page invité : permission DeviceMotion sur iPhone (bouton « Je rejoins la soirée »), **Wake Lock** (`navigator.wakeLock.request("screen")`), reconnexion automatique de la WebSocket.
+- [ ] `make tunnel` (ou `make certs`) et partage de connexion : les 3 iPhones rejoignent via le QR en HTTPS. *Tunnel prêt et testé (HTTPS + WebSocket, QR de la Scène) ; sous Windows : `scripts/tunnel.ps1`. Reste : faire rejoindre les 3 iPhones.*
+- [ ] Page invité : permission DeviceMotion sur iPhone (bouton « Je rejoins la soirée »), **Wake Lock** (`navigator.wakeLock.request("screen")`), reconnexion automatique de la WebSocket. *Code prêt (reconnexion immédiate au retour au premier plan, bouton pour réactiver le mouvement après un rechargement). Reste : vérifier sur iPhone.*
 - [ ] Vérifier que le mouvement des 3 iPhones arrive bien dans `sensors.py` et que l'indice bouge sur la Scène.
 
 **13 h – 18 h : l'indice et le Flair**
-- [ ] **Retirer le pouls** : `HR=ble` et `lib/sensors/hr.ts` désactivés, poids de l'indice réglés sur mouvement + voix (`0.6 / 0.3 / 0.1`), plus aucune mention du pouls à l'écran.
-- [ ] Calibrer l'indice sur de vrais mouvements : 3 personnes qui dansent ensemble, puis chacune de son côté. L'écart doit sauter aux yeux.
-- [ ] **Le Flair** : renommer le bandit LinUCB de `recommender.py` en « Flair » dans l'interface, et ajouter l'encart sur la Scène (« Le Flair de Deezy : ce soir, les refrains rapides vous font bouger ensemble »). Publier un événement pour que le DJ le dise.
-- [ ] Bouton « parler au DJ » sur la page invité (appui maintenu), qui envoie l'audio au format fixé avec A.
+- [x] **Retirer le pouls** : `HR=ble` et `lib/sensors/hr.ts` désactivés, poids de l'indice réglés sur mouvement + voix (`0.6 / 0.3 / 0.1`), plus aucune mention du pouls à l'écran.
+- [ ] Calibrer l'indice sur de vrais mouvements : 3 personnes qui dansent ensemble, puis chacune de son côté. L'écart doit sauter aux yeux. *Fait en simulation : porte de bruit (téléphones immobiles = 0), correction du hasard (salle qui discute ≈ 5-15, salle en rythme ≈ 85-90). Reste : confirmer les seuils sur les 3 iPhones.*
+- [x] **Le Flair** : renommer le bandit LinUCB de `recommender.py` en « Flair » dans l'interface, et ajouter l'encart sur la Scène (« Le Flair de Deezy : ce soir, les refrains rapides vous font bouger ensemble »). Publier un événement pour que le DJ le dise. *Phrase stable (hystérésis), masquée pendant le blind test, dite par le DJ quand elle change ; événement `flair.insight` publié.*
+- [x] Bouton « parler au DJ » sur la page invité (appui maintenu), qui envoie l'audio au format fixé avec A. *Reste : tester sur iPhone.*
 
 **18 h – 2 h : la soirée et le replay**
-- [ ] F3 : courbe de soirée et ambiance fusionnées (apéro ou piste, hystérésis d'environ 30 s), puis publier l'énergie cible pour le choix du titre.
-- [ ] F5, qui décroche : avatar qui pâlit, puis événement « dédicace à X ».
-- [ ] F4 : replay, avec la courbe de la soirée, les 5 meilleurs moments et la carte story 1080×1920.
-- [ ] Scène côté blind test : buzz, scores, plateau télé (A fournit les événements de jeu).
-- [ ] Enregistrer une **session de démo rejouable** (`data/sessions/demo_*.jsonl`) avec de vrais mouvements.
+- [x] F3 : courbe de soirée et ambiance fusionnées (apéro ou piste, hystérésis d'environ 30 s), puis publier l'énergie cible pour le choix du titre. *Vérifié au simulateur. Pour la démo de 5 min, mettre `PARTY_CURVE_MINUTES=8` dans `.env`, sinon la courbe reste en échauffement.*
+- [x] F5, qui décroche : avatar qui pâlit, puis événement « dédicace à X ». *Vérifié au simulateur (scénario `ines_decroche`).*
+- [x] F4 : replay, avec la courbe de la soirée, les 5 meilleurs moments et la carte story 1080×1920. *Story vérifiée : PNG de 1080×1920 exactement.*
+- [x] Scène côté blind test : buzz, scores, plateau télé (A fournit les événements de jeu). *Vérifié avec les joueurs simulés (scénario `blindtest_4_joueurs`).*
+- [ ] Enregistrer une **session de démo rejouable** (`data/sessions/demo_*.jsonl`) avec de vrais mouvements. *Filet de sécurité simulé enregistré : `data/sessions/demo_sim_apero_ines.jsonl`. Reste : la vraie session avec les iPhones.*
 
 ## Ensemble
 

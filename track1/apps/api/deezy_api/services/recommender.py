@@ -33,14 +33,27 @@ UCB_EXPLORE = 0.18
 PRIOR_WEIGHTS = np.array([0.38, 0.14, 0.12, 0.12, 0.14, 0.10], dtype=np.float64)
 
 
+FLAIR_FEATURES: dict[int, tuple[str, str]] = {
+    1: ("tempo", "ce soir, les tempos rapides vous font bouger ensemble"),
+    2: ("energy", "ce soir, les morceaux énergiques font monter l'unisson"),
+    3: ("sections", "ce soir, les refrains marqués vous synchronisent"),
+    4: ("repetition", "ce soir, les refrains entêtants vous font bouger ensemble"),
+    5: ("affinity", "ce soir, vos classiques communs réunissent toute la salle"),
+}
+
+
 class LinUCB:
-    """Bandit contextuel linéaire avec a priori informé par la littérature."""
+    """Le Flair : bandit contextuel linéaire avec a priori informé par la littérature."""
 
     def __init__(self, dim: int = DIM, lam: float = 2.0, explore: float = UCB_EXPLORE) -> None:
         self.dim = dim
         self.explore = explore
         self.A = np.eye(dim, dtype=np.float64) * lam
         self.b = PRIOR_WEIGHTS[:dim].copy() * lam
+        self.updates = 0
+
+    def weights(self) -> np.ndarray:
+        return np.asarray(np.linalg.inv(self.A) @ self.b, dtype=np.float64)
 
     def predict(self, x: np.ndarray) -> tuple[float, float]:
         """Retourne ``(mean, ucb)`` bornés dans [0, 1]."""
@@ -54,6 +67,11 @@ class LinUCB:
         r = float(np.clip(reward, 0.0, 1.0))
         self.A = self.A + np.outer(x, x)
         self.b = self.b + r * x
+        self.updates += 1
+
+
+FlairBandit = LinUCB
+FLAIR_SWITCH_MARGIN = 0.02
 
 
 def group_affinity(
@@ -77,6 +95,7 @@ class Recommender:
         self.bandit = LinUCB()
         self._contexts: dict[int, np.ndarray] = {}
         self.dedication_targets: list[dict[str, Any]] = []
+        self._flair_idx: int | None = None
 
     def add_dedication(self, to_name: str, artist_ids: list[int] | None = None) -> None:
         self.dedication_targets.append({"to": to_name, "artist_ids": set(artist_ids or [])})
@@ -203,9 +222,7 @@ class Recommender:
                         "pic": "pic de soirée",
                         "redescente": "redescente",
                     }.get(phase, phase)
-                    best_reason = (
-                        f"{phase_lbl} · {bpm} BPM · unisson prédit {round(pred_mean * 100)}"
-                    )
+                    best_reason = f"{phase_lbl} · {bpm} BPM · Flair {round(pred_mean * 100)}"
 
         if best_track is None:
             return None
@@ -226,12 +243,42 @@ class Recommender:
             self.dedication_targets.pop(0)
         return best_track, best_reason
 
-    def record_reward(self, track_id: int, u_mean: float | None) -> None:
+    def flair_insight(self) -> tuple[str, str]:
+        """Retourne ``(clé_feature, phrase_FR)`` décrivant ce que le Flair a appris ce soir."""
+        if self.bandit.updates == 0:
+            return (
+                "warmup",
+                "Le Flair de Deezy : j'écoute la salle pour apprendre ce qui vous fait bouger ensemble",
+            )
+        theta = self.bandit.weights()
+        deltas = theta[1:] - PRIOR_WEIGHTS[1 : self.bandit.dim]
+        best_rel = (
+            int(np.argmax(deltas)) if float(np.max(deltas)) > 1e-4 else int(np.argmax(theta[1:]))
+        )
+        # Hystérésis : on garde la phrase affichée tant qu'un autre critère ne la dépasse pas
+        # nettement, sinon l'encart change à chaque titre et devient illisible.
+        cur = self._flair_idx
+        if (
+            cur is not None
+            and best_rel != cur
+            and deltas[best_rel] < deltas[cur] + FLAIR_SWITCH_MARGIN
+        ):
+            best_rel = cur
+        self._flair_idx = best_rel
+        key, phrase = FLAIR_FEATURES[best_rel + 1]
+        return key, f"Le Flair de Deezy : {phrase}"
+
+    def flair_summary(self) -> str:
+        return self.flair_insight()[1]
+
+    def record_reward(self, track_id: int, u_mean: float | None) -> bool:
         if u_mean is None:
-            return
+            return False
         ctx = self._contexts.pop(track_id, None)
         if ctx is not None:
             self.bandit.update(ctx, u_mean)
+            return True
+        return False
 
 
 def attach(party: Party) -> None:
@@ -241,10 +288,36 @@ def attach(party: Party) -> None:
     if player is not None:
         player.picker = rec.pick
 
+    def decorate_tick(tick: Any) -> None:
+        tick.flair = rec.flair_summary()
+
+    party.decorate_tick(decorate_tick)
+
+    spoken: dict[str, str | None] = {"feature": None}
+
     async def on_track_ended(evt: dict[str, Any]) -> None:
         tid = evt.get("track_id")
         u_mean = evt.get("u_mean")
-        if isinstance(tid, int):
-            rec.record_reward(tid, float(u_mean) if u_mean is not None else None)
+        if isinstance(tid, int) and rec.record_reward(
+            tid, float(u_mean) if u_mean is not None else None
+        ):
+            feature, text = rec.flair_insight()
+            party.log("flair", text)
+            changed = feature != spoken["feature"]
+            spoken["feature"] = feature
+            await party.bus.publish(
+                "flair.insight",
+                {
+                    "text": text,
+                    "feature": feature,
+                    "updates": rec.bandit.updates,
+                    "changed": changed,
+                },
+            )
+            # Le DJ ne le dit que lorsque le Flair change d'avis (pas à chaque titre).
+            dj = party.services.get("dj_voice")
+            if changed and dj is not None and party.mode == "party" and party.lang == "fr":
+                phrase = text.split(" : ", 1)[-1]
+                await dj.say("generic", text=f"Mon flair me dit que {phrase} !", priority=1)
 
     party.bus.subscribe("track.ended", on_track_ended)

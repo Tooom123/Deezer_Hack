@@ -143,6 +143,11 @@ class Recorder:
             entry = {"t": now_ms() - self.started, "kind": "guest", "guest": self._guest_entry(g)}
             self.file.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
+    def on_left(self, guest_id: str) -> None:
+        if self.file and guest_id:
+            entry = {"t": now_ms() - self.started, "kind": "left", "g": guest_id}
+            self.file.write(json.dumps(entry) + "\n")
+
     # ------------------------------------------------------------------ rejeu
     async def replay(self, file: str, speed: float = 1.0) -> None:
         path = SESSIONS_DIR / Path(file).name
@@ -185,6 +190,12 @@ class Recorder:
                 if entry.get("kind") == "guest":
                     await add(entry["guest"])
                     continue
+                if entry.get("kind") == "left":
+                    # l'invité est parti pendant l'enregistrement : il quitte aussi le rejeu
+                    left = mapping.pop(str(entry.get("g") or ""), None)
+                    if left:
+                        await party.remove_guest(left)
+                    continue
                 due = start + entry["t"] / speed
                 delay = (due - now_ms()) / 1000
                 if delay > 0:
@@ -219,6 +230,9 @@ def attach(party: Party) -> None:
     async def on_joined(evt: dict[str, Any]) -> None:
         rec.on_joined(str(evt.get("guest_id", "")))
 
+    async def on_left(evt: dict[str, Any]) -> None:
+        rec.on_left(str(evt.get("guest_id", "")))
+
     async def on_console(evt: dict[str, Any]) -> None:
         cmd = evt.get("cmd")
         args: dict[str, Any] = dict(evt.get("args") or {})
@@ -246,6 +260,7 @@ def attach(party: Party) -> None:
         s.recording = rec.recording
 
     party.bus.subscribe("guest.joined", on_joined)
+    party.bus.subscribe("guest.left", on_left)
     party.bus.subscribe("console.command", on_console)
     party.bus.subscribe("party.stopping", on_stop)
     party.on_snapshot(snap)

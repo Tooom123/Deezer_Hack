@@ -151,10 +151,10 @@ async def test_party_curve_caps_in_apero() -> None:
     wiring.attach_all(party)
     curve: PartyCurve = party.services["party_curve"]
     party.ambiance = "apero"
-    # Au pic de la courbe (70 % de 30 min)
-    curve.compute(party.created_at + int(0.7 * 30 * 60_000))
+    # Au pic de la courbe (70 % de la durée prévue)
+    curve.compute(party.created_at + int(0.7 * curve.duration_ms()))
     assert curve.phase == "pic"
     assert curve.target_energy <= 0.48
     party.ambiance = "piste"
-    curve.compute(party.created_at + int(0.7 * 30 * 60_000))
+    curve.compute(party.created_at + int(0.7 * curve.duration_ms()))
     assert curve.target_energy > 0.75
