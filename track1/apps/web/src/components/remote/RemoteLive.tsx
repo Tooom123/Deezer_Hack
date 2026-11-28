@@ -526,7 +526,7 @@ function NowPlayingCard({
   }, [startTs, duration, clock]);
 
   return (
-    <div className={`mt-3 rounded-field p-2.5 ${glass}`}>
+    <div className={`rounded-field p-2.5 ${glass}`}>
       <div className="flex items-center gap-3">
         {track?.cover ? (
           <img
@@ -555,14 +555,12 @@ function NowPlayingCard({
             </svg>
           </span>
         )}
-        <p className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-base font-semibold">
+        <div className="min-w-0 flex-1 leading-tight">
+          <h1 className="truncate text-base font-semibold">
             {track ? track.title : "La musique démarre dans un instant…"}
-          </span>
-          {track && (
-            <span className="mt-0.5 block truncate text-sm text-white/60">{track.artist}</span>
-          )}
-        </p>
+          </h1>
+          {track && <p className="mt-0.5 truncate text-sm text-white/60">{track.artist}</p>}
+        </div>
         {track && (
           <span aria-hidden className="mr-1 flex h-4 items-end gap-0.5 text-white/90">
             {[0, 1, 2].map((i) => (

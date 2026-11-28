@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { memoriesApi, type PhotoTarget } from "@/lib/memories";
+import { CameraNotch } from "./CameraNotch";
 import { MomentViewer } from "./MomentViewer";
 import { EmptyState } from "./parts";
 import { Portal } from "./Portal";
@@ -44,6 +45,7 @@ export function SpaceSection({
   onAdded: (card: SpaceCard) => void;
   notify: (message: string) => void;
 }) {
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [viewer, setViewer] = useState<number | null>(null);
   const [stickers, setStickers] = useState(false);
@@ -94,7 +96,18 @@ export function SpaceSection({
 
       {canAdd && target && (
         <Portal>
-          <EditorBar editor={editor} onPhoto={setFile} />
+          <EditorBar editor={editor} onCamera={() => setCameraOpen(true)} onPhoto={setFile} />
+          {cameraOpen && (
+            <CameraNotch
+              onClose={() => setCameraOpen(false)}
+              onSave={async (photo) => {
+                const card = await upload(photo, "");
+                setCameraOpen(false);
+                onAdded(card);
+                notify("Photo ajoutée au Space");
+              }}
+            />
+          )}
         </Portal>
       )}
 

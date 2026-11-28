@@ -8,7 +8,7 @@ import { AppShell, Avatar, Cover, Mosaic, ShakerWord } from "@/components/deezer
 import { fetchNight, nightFromReplay, plural, store, useDemoStore, type NightReplay } from "@/components/deezer/data";
 import { IconCheck, IconChevronLeft, IconPhone, IconShare, IconTv } from "@/components/deezer/icons";
 import { Spinner } from "@/components/ui/primitives";
-import { joinUrl } from "@/lib/joinUrl";
+import { useJoinUrl } from "@/lib/joinUrl";
 import { useConnection } from "@/lib/useConnection";
 import { usePartyStore } from "@/store/party";
 
@@ -52,7 +52,7 @@ export default function PartyHost() {
     return [...count.values()].sort((a, b) => b.fans.length - a.fans.length);
   }, [guests]);
   const withTastes = guests.filter((g) => g.onboarded).length;
-  const { url, reachable } = joinUrl(code, party?.publicUrl);
+  const { url, reachable } = useJoinUrl(code, party?.publicUrl);
   const started = Boolean(track);
 
   const [ending, setEnding] = useState(false);

@@ -35,8 +35,10 @@ export function isServerEnvelope(x: unknown): x is ServerEnvelope {
 export function wsUrl(code: string, role: Role, guestId?: string | null): string {
   const loc = window.location;
   const proto = loc.protocol === "https:" ? "wss:" : "ws:";
-  // En dev sur :3000 (sans proxy unique), on vise directement l'API sur :8000.
-  const host = loc.port === "3000" ? `${loc.hostname}:8000` : loc.host;
+  // En dev sur :3000, ou sur la machine elle-même derrière un proxy qui ne relaie pas /ws
+  // (aperçu du navigateur, proxy local), on vise directement l'API sur :8000.
+  const onMachine = loc.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(loc.hostname);
+  const host = loc.port === "3000" || onMachine ? `${loc.hostname}:8000` : loc.host;
   const q = new URLSearchParams({ role });
   if (guestId) q.set("guestId", guestId);
   return `${proto}//${host}/ws/${encodeURIComponent(code)}?${q.toString()}`;
