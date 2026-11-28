@@ -7,6 +7,13 @@
 | 28/11 14:45 — créneau passé | — | — | — | Re-ranker v1 en entraînement, pas encore comparé sur `dev`. Pas de sonde. |
 | 28/11 ~14:55 — **à déposer** | `2026-11-28_f1_rerank_v1.csv` : run `f1` = re-ranker LightGBM `lambdarank` v1 (`data/models/lgb_lr_v1.txt`, 30 features `dc/feats.py`, top 500 de `knn_ref`, 14 267 requêtes de `rr_train`, 134 itérations) ; « titre seul » = référence (comptage du titre exact). Commit `5d1b14c`. | `dev` : **0,1836** (NDCG 0,2245 / rappel 0,1554) contre 0,1678 ; Δ = +0,0159, IC 90 % [+0,0149 ; +0,0168]. `dev_uniform` : 0,1921 contre 0,1749, Δ +0,0172 [+0,0161 ; +0,0183]. **`holdout`** (1re ouverture) : 0,1879 contre 0,1726, Δ +0,0153 [+0,0142 ; +0,0162], même signe ✔. Par scénario sur `dev` : titre + 1 +0,015 ; 5 sans titre +0,010 ; 10 sans titre +0,013 ; titre + 10 +0,017 ; 25 au hasard +0,039 ; titre seul 0. | | Validé par `validate_submission.py` (7 000 + 128 contrôles). Règles 1 à 3 remplies. Public attendu ≈ 0,172 + 0,015 ≈ 0,187 si l'écart local se transpose. |
 
+## Expériences (sur `dev`, comparées par bootstrap apparié)
+
+| Heure | Expérience | Contre | Δ `dev` [IC 90 %] | Δ `dev_uniform` | Verdict |
+|---|---|---|---|---|---|
+| 14:42 | `lgb_lr_v1` (lambdarank, 30 features, top 500 `knn_ref`) | `ref_v0` | +0,0158 [+0,0148 ; +0,0167] | +0,0170 | gain réel ; « titre seul » −0,001 → on y garde la référence (`f1`) |
+| 15:00 | `lgb_bin_v1` (objectif `binary`, mêmes features) | `lgb_lr_v1` | −0,0014 [−0,0019 ; −0,0008] | −0,0012 | perte réelle : on garde `lambdarank` |
+
 ## Organisation depuis 14 h 40
 
 - Code poussé sur `origin/data-challenge` (accord donné le 28/11 vers 14 h 35). Quatre sessions Devin en mode Ultra codent les chantiers (transitions, titre, FAISS + préfixes, re-ranker v2) sur des **données synthétiques** (`dc/synth.py`) : aucune donnée Deezer ne quitte le portable (choix de l'équipe). Brief commun : `prompts/devin_brief.md`. Chaque session ouvre une PR vers `data-challenge` ; l'orchestrateur relit, fusionne, lance sur les vraies données et renote.

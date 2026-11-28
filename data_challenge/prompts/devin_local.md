@@ -33,6 +33,12 @@ Le portable n'a que **7,6 Go de RAM**, partagés avec l'orchestrateur et les aut
 - Commits sur ta branche `devin/<chantier>`, dans ton arbre de travail. **Pas de `git push`**, pas de commit sur `data-challenge` ni `main`. Ne modifie pas `common.py`, `harness.py`, `split.py`, `gen_knn.py`, `gen_title.py`, `make_run.py`, `feats.py`, `rerank.py` ; si un changement y est indispensable, minimal et rétrocompatible, signale-le.
 - Aucune donnée, aucun CSV, aucun secret dans git ; ne lis pas `.env`. Pas de données externes. Code écrit pendant le hackathon : ne copie pas le code des dépôts de 2018.
 
+## AWS et GPU
+- Tu as accès à AWS par la CLI configurée dans WSL (`~/.local/bin/aws`, profil `default`, région `eu-west-3`, utilisateur IAM `murmell-gpu-compute`), avec l'accord de l'équipe. Ce que ces droits permettent réellement (vérifié le 28/11 à 14 h 50, à blanc) : lire l'état des instances et les quotas. Ils **ne permettent ni** `ec2:RunInstances` **ni** `ec2:StartInstances` (toutes régions et types GPU testés), ni SageMaker, ni Batch, ni SSM.
+- GPU repérés : deux instances arrêtées en `us-east-1`, `i-0d942e1ff0a51b5d8` (g6e.4xlarge, 1 × L40S 48 Go, étiquette `Project=meta-hackathon`, clé `track2-api64`) et `i-0cb0e42119f428010` (g6e.2xlarge, `avp-bench-devstral-gpu`, à ne pas toucher). Quota GPU à la demande en `us-east-1` : 8 vCPU.
+- **Le compte est partagé avec de la production** : ne modifie, n'arrête et ne supprime aucune ressource que tu n'as pas créée ; ne crée rien de payant sans que l'orchestrateur ou l'équipe l'ait confirmé dans la conversation ; n'affiche jamais une clé ; n'écris aucun secret dans un fichier du dépôt.
+- Si un GPU devient accessible (instance démarrée par l'équipe, ou droits élargis), il sert d'abord aux rankers (XGBoost / CatBoost `device=cuda`) et aux balayages de paramètres ; copier des données Deezer vers cette machine demande l'accord explicite de l'équipe. Écris ton code pour qu'il tourne aussi bien sur CPU : le plan n'attend jamais les GPU.
+
 ## Livrable
 Dès qu'une première version marche (objectif : **moins de 60 minutes**), un message court :
 1. la branche et le dernier commit ;
