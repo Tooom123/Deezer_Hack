@@ -58,6 +58,7 @@ export interface PttRecorderHandle {
 
 export interface PttRecorderOptions {
   onChunk: (pcmBase64: string, seq: number, final: boolean) => void;
+  onLevel?: (rms: number) => void;
   onError?: (reason: string) => void;
 }
 
@@ -123,6 +124,11 @@ export async function startPttAudio(opts: PttRecorderOptions): Promise<PttRecord
   processor.onaudioprocess = (ev) => {
     if (stopped) return;
     const ch = ev.inputBuffer.getChannelData(0);
+    if (opts.onLevel) {
+      let sum = 0;
+      for (let i = 0; i < ch.length; i++) sum += (ch[i] ?? 0) ** 2;
+      opts.onLevel(Math.sqrt(sum / Math.max(1, ch.length)));
+    }
     const resampled = resampleTo24k(ch, ctx.sampleRate);
     for (let i = 0; i < resampled.length; i++) {
       pending.push(resampled[i] ?? 0);

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { tween } from "@/design/tokens";
 import { usePartyStore } from "@/store/party";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
@@ -38,10 +39,10 @@ export function NowPlaying() {
       <AnimatePresence mode="popLayout">
         <motion.div
           key={track.id}
-          initial={reduced ? false : { opacity: 0, y: 24, scaleY: 1.08 }}
-          animate={{ opacity: 1, y: 0, scaleY: 1 }}
-          exit={reduced ? undefined : { opacity: 0, y: -16 }}
-          transition={{ type: "spring", stiffness: 420, damping: 28 }}
+          initial={reduced ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? undefined : { opacity: 0, y: -12 }}
+          transition={tween.enter}
           className="flex items-center gap-[1.2vw]"
         >
           <Cover src={track.cover} size="11vh" />

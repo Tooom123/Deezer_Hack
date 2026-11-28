@@ -9,6 +9,8 @@
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
+    scrollbar-color: var(--theme-line) transparent;
+    caret-color: var(--color-accent-text);
   }
   body {
     min-height: 100dvh;
@@ -20,20 +22,18 @@
   h3,
   .font-display {
     font-family: var(--font-display);
-    font-variation-settings: "wdth" 88;
-    letter-spacing: -0.02em;
+    font-variation-settings: "wdth" 78;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
   ::selection {
     background: var(--color-purple);
     color: var(--color-white);
   }
-  /* Focus toujours visible : anneau blanc + halo violet, lisible sur noir comme sur blanc. */
+  /* Focus toujours visible : anneau de la couleur du texte, lisible sur noir comme sur blanc. */
   :focus-visible {
-    outline: 3px solid var(--theme-text);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 7px color-mix(in oklab, var(--color-purple) 55%, transparent);
-    border-radius: 12px;
+    outline: 2px solid var(--theme-text);
+    outline-offset: 2px;
   }
   button,
   [role="button"] {
@@ -50,29 +50,45 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
   }
-  .text-narrow {
-    font-stretch: 78%;
-    font-variation-settings: "wdth" 78;
-  }
   .beat-oval {
     border-radius: 50% / 50%;
   }
-  .warp-in {
-    animation: warp-in var(--duration-enter) var(--ease-warp) both;
+  .rise-in {
+    animation: rise-in var(--duration-enter) var(--ease-out-quart) both;
   }
   .safe-bottom {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 }
 
-@keyframes warp-in {
+@keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(14px) scaleY(1.08);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes beat-pulse {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes ring-out {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
   }
 }
 

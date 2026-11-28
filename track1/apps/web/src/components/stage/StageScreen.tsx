@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ConnectionGate, LiveBadge } from "@/components/ui/ConnectionState";
 import { PartyCurve } from "@/components/ui/PartyCurve";
 import { Signature } from "@/components/ui/primitives";
+import { tween } from "@/design/tokens";
 import { joinUrl } from "@/lib/joinUrl";
 import { useConnection } from "@/lib/useConnection";
 import { usePartyStore } from "@/store/party";
@@ -52,7 +53,10 @@ function DeezerConnect({ deezer }: { deezer: DeezerLoginState }) {
           Connecter Deezer (titres complets)
         </button>
       ) : (
-        <p role="status" className="rounded-full bg-white/10 px-6 py-2 text-sm text-white md:text-[1.8vh]">
+        <p
+          role="status"
+          className="rounded-full bg-white/10 px-6 py-2 text-sm text-white md:text-[1.8vh]"
+        >
           Extraits 30 s : ouvrez la Scène sur http://localhost:3000 pour connecter Deezer
         </p>
       )}
@@ -198,7 +202,10 @@ function Stage({ code }: { code: string }) {
                 role="status"
                 className="mt-[1.4vh] inline-flex max-w-[48vw] items-center gap-2 rounded-full border border-purple/40 bg-black/70 px-4 py-1.5 text-xs font-semibold text-white/95 backdrop-blur-sm md:text-[1.9vh]"
               >
-                <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-full bg-purple" />
+                <span
+                  aria-hidden
+                  className="inline-block h-2 w-2 shrink-0 rounded-full bg-purple"
+                />
                 <span className="truncate">{tick.flair}</span>
               </p>
             )}
@@ -253,7 +260,7 @@ function EmptyStage({ code, url, reachable }: { code: string; url: string; reach
     <main className="theme-night relative grid h-dvh grid-rows-[1fr_auto] overflow-hidden bg-black p-[4vh_4vw]">
       <LiveBadge />
       <div className="grid grid-cols-[1.2fr_auto] items-center gap-[5vw]">
-        <div className="warp-in">
+        <div className="rise-in">
           <p className="font-display text-[2.4vh] font-bold uppercase tracking-[0.14em] text-acid">
             La soirée est ouverte
           </p>
@@ -331,7 +338,8 @@ function JoinCard({
         </p>
         {!reachable && (
           <p className="mt-[0.6vh] max-w-[22vw] text-[1.6vh] font-semibold text-orange">
-            Adresse locale : lancez « make tunnel » (Windows : scripts/tunnel.ps1) pour les téléphones
+            Adresse locale : lancez « make tunnel » (Windows : scripts/tunnel.ps1) pour les
+            téléphones
           </p>
         )}
       </div>
@@ -351,10 +359,10 @@ function DjSubtitles({ reduced }: { reduced: boolean }) {
         {caption && (
           <motion.p
             key={caption.id}
-            initial={reduced ? false : { opacity: 0, y: 14, scaleY: 1.06 }}
-            animate={{ opacity: 1, y: 0, scaleY: 1 }}
+            initial={reduced ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
             exit={reduced ? undefined : { opacity: 0, y: -8 }}
-            transition={{ type: "spring", stiffness: 420, damping: 28 }}
+            transition={tween.enter}
             className="max-w-[78vw] rounded-full border border-teal/40 bg-black/85 px-[2.4vw] py-[1.2vh] text-center font-display text-[3.4vh] font-extrabold leading-tight text-teal"
           >
             {caption.text}

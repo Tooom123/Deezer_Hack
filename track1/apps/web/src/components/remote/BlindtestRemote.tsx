@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePartyStore } from "@/store/party";
 import type { DeezyConnection } from "@/lib/ws";
-import { brand } from "@/design/tokens";
 import { startDictation, dictationAvailable, type DictationHandle } from "@/lib/voice/dictation";
 import { startVad, type VadHandle } from "@/lib/voice/vad";
 
@@ -12,15 +11,19 @@ interface Props {
   guestId: string;
 }
 
+const RING = 2 * Math.PI * 68;
+
 export function BlindtestRemote({ conn, guestId }: Props) {
   const bt = usePartyStore((s) => s.blindtest);
   const [buzzed, setBuzzed] = useState(false);
   const [answer, setAnswer] = useState("");
   const [listening, setListening] = useState(false);
   const [vadActive, setVadActive] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const vadStartRef = useRef<number | null>(null);
   const vadRef = useRef<VadHandle | null>(null);
   const dictRef = useRef<DictationHandle | null>(null);
+  const ringRef = useRef<SVGCircleElement>(null);
 
   const active = Boolean(bt && bt.phase !== "idle");
   const canPlay =
@@ -29,6 +32,7 @@ export function BlindtestRemote({ conn, guestId }: Props) {
     (!bt?.eligible || bt.eligible.includes(guestId));
 
   const playablePhase = bt?.phase === "listening" || bt?.phase === "answering";
+  const deadlineTs = bt?.deadlineTs ?? null;
 
   // Réinitialise uniquement au changement de manche ou en sortie de phase de réponse
   // (ne surtout pas couper la dictée quand la phase passe de "listening" à "answering" au buzz)
@@ -40,6 +44,24 @@ export function BlindtestRemote({ conn, guestId }: Props) {
     dictRef.current?.stop();
     dictRef.current = null;
   }, [bt?.round, playablePhase]);
+
+  useEffect(() => {
+    const ring = ringRef.current;
+    if (!conn || !deadlineTs || !canPlay) {
+      setSecondsLeft(null);
+      if (ring) ring.style.strokeDashoffset = "0";
+      return;
+    }
+    const total = Math.max(1, deadlineTs - conn.clock.now());
+    const tick = () => {
+      const left = Math.max(0, deadlineTs - conn.clock.now());
+      setSecondsLeft(Math.ceil(left / 1000));
+      if (ring) ring.style.strokeDashoffset = `${RING * (1 - left / total)}`;
+    };
+    tick();
+    const id = window.setInterval(tick, 200);
+    return () => window.clearInterval(id);
+  }, [conn, deadlineTs, canPlay]);
 
   // VAD micro optionnel pendant l'écoute
   const toggleVad = useCallback(async () => {
@@ -114,46 +136,68 @@ export function BlindtestRemote({ conn, guestId }: Props) {
   return (
     <section
       aria-label="Buzzer Mode Blindé"
-      className="flex flex-col gap-3 rounded-3xl border border-white/15 bg-black/50 p-4"
+      className="rise-in mt-4 flex flex-col gap-4 rounded-card bg-game-blue p-4 text-white"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <span
-            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-[0.12em] uppercase"
-            style={{ background: brand.purple, color: "#FFFFFF" }}
-          >
-            Blindé · {bt.round}/{bt.totalRounds}
-          </span>
-          <p className="mt-1 text-sm font-bold text-white">{bt.roundLabel}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="tabular text-sm font-semibold text-white/85">
+            Blindé · manche {bt.round}/{bt.totalRounds}
+          </p>
+          <h2 className="mt-1 text-2xl font-extrabold leading-none">{bt.roundLabel}</h2>
         </div>
-        <div className="text-right font-mono">
-          <div className="text-xl font-black text-white tabular-nums">
-            {myScore?.score ?? 0} pts
-          </div>
+        <div className="shrink-0 text-right">
+          <p className="tabular inline-block -rotate-3 rounded-tag border-2 border-black bg-acid px-2 py-1 font-display text-lg font-extrabold leading-none text-black">
+            {myScore?.score ?? 0} PTS
+          </p>
           {myScore && (myScore.streak ?? 0) >= 2 && (
-            <div className="text-[11px] font-bold" style={{ color: brand.teal }}>
-              Série ×{myScore.streak}
-            </div>
+            <p className="tabular mt-2 text-xs font-semibold">Série ×{myScore.streak}</p>
           )}
         </div>
       </div>
 
-      <p className="text-xs text-white/75">{bt.question}</p>
+      <p className="text-sm text-white/85">{bt.question}</p>
 
       {canPlay ? (
         <>
-          <button
-            type="button"
-            onClick={handleBuzz}
-            className="mx-auto flex h-28 w-28 flex-col items-center justify-center rounded-full text-sm font-black tracking-wider uppercase shadow-xl transition active:scale-95"
-            style={{
-              background: buzzed ? brand.acid : brand.purple,
-              color: buzzed ? "#0F0D13" : "#FFFFFF",
-              boxShadow: `0 0 36px ${buzzed ? brand.acid : brand.purple}66`,
-            }}
-          >
-            <span>{listening ? "Parle !" : buzzed ? "Réponds" : "BUZZ"}</span>
-          </button>
+          <div className="relative mx-auto grid h-36 w-36 place-items-center">
+            <svg viewBox="0 0 144 144" className="absolute inset-0 -rotate-90" aria-hidden>
+              <circle
+                cx="72"
+                cy="72"
+                r="68"
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.25"
+                strokeWidth="6"
+              />
+              <circle
+                ref={ringRef}
+                cx="72"
+                cy="72"
+                r="68"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={RING}
+                className="transition-[stroke-dashoffset] duration-base ease-linear"
+              />
+            </svg>
+            <button
+              type="button"
+              onClick={handleBuzz}
+              className={`grid h-28 w-28 place-items-center rounded-full border-2 border-black font-display text-3xl font-extrabold leading-none text-black shadow-[0_6px_0_#000] transition-[background-color,box-shadow,transform] duration-instant ease-out active:translate-y-1 active:shadow-[0_2px_0_#000] ${
+                buzzed ? "bg-acid" : "bg-white"
+              }`}
+            >
+              {listening ? "Parle !" : buzzed ? "Réponds" : "Buzz"}
+            </button>
+          </div>
+          {secondsLeft != null && (
+            <p className="tabular -mt-2 text-center text-sm font-semibold">
+              {secondsLeft} s pour répondre
+            </p>
+          )}
 
           <form
             onSubmit={(e) => {
@@ -168,12 +212,11 @@ export function BlindtestRemote({ conn, guestId }: Props) {
               onChange={(e) => setAnswer(e.target.value)}
               placeholder="Titre, artiste, prénom ou année…"
               aria-label="Ta réponse au blind test"
-              className="flex-1 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#96F9F3] focus:outline-none"
+              className="h-12 min-w-0 flex-1 rounded-field border-2 border-transparent bg-white px-4 text-base font-medium text-black caret-black transition-colors duration-quick placeholder:text-black/55 focus:border-black focus-visible:outline-none"
             />
             <button
               type="submit"
-              className="rounded-full px-4 py-2 text-xs font-bold uppercase"
-              style={{ background: brand.teal, color: "#0F0D13" }}
+              className="h-12 shrink-0 rounded-field bg-black px-5 text-sm font-bold text-white transition-transform duration-instant active:scale-[0.98]"
             >
               Valider
             </button>
@@ -182,21 +225,22 @@ export function BlindtestRemote({ conn, guestId }: Props) {
           <button
             type="button"
             onClick={() => void toggleVad()}
-            className="self-center rounded-full border border-white/15 px-3 py-1 text-[11px] font-medium text-white/75"
+            aria-pressed={vadActive}
+            className="self-center text-sm font-semibold underline underline-offset-4"
           >
-            {vadActive ? "Micro mains-libres (VAD) actif" : "Activer le micro mains-libres (VAD)"}
+            {vadActive ? "Micro mains-libres actif" : "Activer le micro mains-libres"}
           </button>
         </>
       ) : bt.phase === "reveal" && bt.reveal ? (
-        <div className="rounded-2xl bg-white/5 p-3 text-center">
-          <p className="text-xs text-white/60">C&apos;était</p>
-          <p className="text-base font-black text-white">{bt.reveal.title}</p>
-          <p className="text-sm font-semibold" style={{ color: brand.teal }}>
-            {bt.reveal.artist}
+        <div className="rounded-card bg-black/25 p-3 text-center">
+          <p className="text-sm text-white/85">C&apos;était</p>
+          <p className="mt-1 font-display text-2xl font-extrabold leading-none">
+            {bt.reveal.title}
           </p>
+          <p className="mt-1 font-semibold">{bt.reveal.artist}</p>
         </div>
       ) : (
-        <p className="text-center text-xs text-white/60">
+        <p className="text-center text-sm text-white/85">
           {bt.phase === "final" ? "Partie terminée — bravo !" : "En attente de la manche…"}
         </p>
       )}

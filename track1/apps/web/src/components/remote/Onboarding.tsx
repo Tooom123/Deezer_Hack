@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Chip, Spinner } from "@/components/ui/primitives";
+import { Button, Spinner } from "@/components/ui/primitives";
 import { Deezy2D } from "@/components/deezy/Deezy2D";
 import { deezyColors } from "@/design/tokens";
 import { api, type ArtistHit } from "@/lib/api";
@@ -16,7 +16,7 @@ import { guestStorage } from "@/lib/guestStorage";
 import type { ArtistRef, GuestPublic } from "@/protocol/messages";
 import { guestSensors, useSensors } from "@/store/sensors";
 import { usePartyStore } from "@/store/party";
-import { MicButton, RemoteFrame, StepTitle, haptic } from "./ui";
+import { MicButton, RemoteFrame, StepTitle, fieldClass, haptic } from "./ui";
 
 const TOTAL = 4;
 
@@ -62,11 +62,11 @@ export function StepName({
         </Button>
       }
     >
-      <StepTitle kicker="Bienvenue">Comment tu t&apos;appelles ?</StepTitle>
+      <StepTitle>Comment tu t&apos;appelles ?</StepTitle>
       <p className="mt-3 text-muted">Ton prénom s&apos;affichera sous ton Deezy, sur la Scène.</p>
       <form
         id="name-form"
-        className="mt-8 flex items-center gap-3"
+        className="mt-6 flex items-center gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (valid) {
@@ -87,7 +87,7 @@ export function StepName({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Inès"
-          className="h-16 min-w-0 flex-1 rounded-field bg-surface px-5 font-display text-2xl font-bold placeholder:text-muted/60"
+          className={`${fieldClass} text-lg`}
         />
         {dictationAvailable() && (
           <MicButton listening={listening} onClick={listen} label="Dire mon prénom" />
@@ -111,10 +111,12 @@ export function StepTastes({
   code,
   guest,
   onDone,
+  onBack,
 }: {
   code: string;
   guest: GuestPublic | undefined;
   onDone: (liked: ArtistRef[], hated: ArtistRef | null) => void;
+  onBack?: () => void;
 }) {
   const lang = usePartyStore((s) => s.party?.lang ?? "fr");
   const [hated, setHated] = useState<ArtistRef | null>(guest?.hated ?? null);
@@ -175,23 +177,20 @@ export function StepTastes({
       code={code}
       step={2}
       total={TOTAL}
+      onBack={onBack}
       action={
         <Button size="xl" className="w-full" onClick={() => onDone([], hated)}>
           OK
         </Button>
       }
     >
-      <StepTitle kicker="Tes goûts">Un artiste à bannir ce soir ?</StepTitle>
+      <StepTitle>Un artiste à bannir ce soir ?</StepTitle>
       <p className="mt-3 text-muted">
-        Deezy connaît déjà vos goûts grâce à votre compte Deezer. Si un artiste ne doit pas passer,
-        cherche-le : il ne passera jamais ce soir. Sinon, appuie sur OK.
+        Deezy connaît déjà vos goûts grâce à votre compte Deezer. Cherche l&apos;artiste qui ne doit
+        pas passer, ou appuie sur OK.
       </p>
 
-      <div className="mt-5 flex min-h-12 flex-wrap gap-2" aria-live="polite">
-        {hated && <SelectedArtist a={hated} tone="orange" onRemove={() => setHated(null)} />}
-      </div>
-
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-6 flex items-center gap-3">
         <label htmlFor="artist-q" className="sr-only">
           Chercher un artiste à bannir
         </label>
@@ -202,70 +201,89 @@ export function StepTastes({
           onChange={(e) => setQ(e.target.value)}
           placeholder="Chercher un artiste"
           autoComplete="off"
-          className="h-14 min-w-0 flex-1 rounded-field bg-surface px-5 text-lg placeholder:text-muted/70"
+          className={fieldClass}
         />
         {dictationAvailable() && (
           <MicButton listening={listening} onClick={listen} label="Dire l'artiste à voix haute" />
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {state === "loading" && hits === null && <Spinner label="Recherche" />}
+      <div className="mt-2" aria-live="polite">
+        {hated && <BannedArtist a={hated} onRemove={() => setHated(null)} />}
+      </div>
+
+      <div className="mt-2">
+        {state === "loading" && hits === null && (
+          <p className="flex h-14 items-center px-2 text-accent-text">
+            <Spinner label="Recherche" />
+          </p>
+        )}
         {state === "error" && (
-          <p className="text-sm text-orange">Recherche indisponible. Réessaie ou appuie sur OK.</p>
+          <p className="px-2 py-4 text-sm text-orange">
+            Recherche indisponible. Réessaie ou appuie sur OK.
+          </p>
         )}
         {hits && hits.length === 0 && (
-          <p className="text-sm text-muted">Aucun artiste trouvé pour « {q} ».</p>
+          <p className="px-2 py-4 text-sm text-muted">Aucun artiste trouvé pour « {q} ».</p>
         )}
-        {hits?.map((a) => (
-          <Chip
-            key={`${a.id}-${a.name}`}
-            tone="orange"
-            active={hated?.name === a.name}
-            onClick={() => pick(a)}
-          >
-            {a.picture && (
-              <img
-                src={a.picture}
-                alt=""
-                className="beat-oval -ml-2 h-8 w-6 object-cover"
-                loading="lazy"
-              />
-            )}
-            {a.name}
-          </Chip>
-        ))}
+        {hits && hits.length > 0 && (
+          <ul>
+            {hits.map((a) => (
+              <li key={`${a.id}-${a.name}`}>
+                <button
+                  type="button"
+                  onClick={() => pick(a)}
+                  className="flex h-14 w-full items-center gap-3 rounded-card px-2 text-left transition-colors duration-quick hover:bg-raised"
+                >
+                  <ArtistPicture src={a.picture} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
+                  <span className="text-sm font-semibold text-muted">Bannir</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </RemoteFrame>
   );
 }
 
-function SelectedArtist({
-  a,
-  tone,
-  onRemove,
-}: {
-  a: ArtistRef;
-  tone: "purple" | "orange";
-  onRemove: () => void;
-}) {
+function ArtistPicture({ src }: { src?: string | null }) {
+  return src ? (
+    <img src={src} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" loading="lazy" />
+  ) : (
+    <span className="h-10 w-10 shrink-0 rounded-full bg-surface" />
+  );
+}
+
+function BannedArtist({ a, onRemove }: { a: ArtistRef; onRemove: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onRemove}
-      aria-label={`Retirer ${a.name}`}
-      className={`inline-flex h-11 items-center gap-2 rounded-full pl-1.5 pr-4 font-semibold ${
-        tone === "orange" ? "bg-orange text-black" : "bg-purple text-white"
-      }`}
-    >
-      {a.picture ? (
-        <img src={a.picture} alt="" className="beat-oval h-9 w-7 object-cover" />
-      ) : (
-        <span className="beat-oval h-9 w-7 bg-black/25" />
-      )}
-      {tone === "orange" && <span aria-hidden>✕</span>}
-      {a.name}
-    </button>
+    <div className="flex h-14 items-center gap-3 rounded-card bg-raised pl-2">
+      <ArtistPicture src={a.picture} />
+      <p className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate font-medium">{a.name}</span>
+        <span className="block text-sm text-orange">Ne passera pas ce soir</span>
+      </p>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Retirer ${a.name}`}
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-muted transition-colors duration-quick hover:text-text"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          aria-hidden
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
@@ -280,10 +298,12 @@ export function StepDeezy({
   code,
   guest,
   onDone,
+  onBack,
 }: {
   code: string;
   guest: GuestPublic | undefined;
   onDone: (shape: (typeof SHAPES)[number]["id"], primary: string) => void;
+  onBack?: () => void;
 }) {
   const stored = guestStorage.profile();
   const [shape, setShape] = useState<(typeof SHAPES)[number]["id"]>(
@@ -307,18 +327,19 @@ export function StepDeezy({
       code={code}
       step={3}
       total={TOTAL}
+      onBack={onBack}
       action={
         <Button size="xl" className="w-full" onClick={() => onDone(shape, primary)}>
           C&apos;est moi !
         </Button>
       }
     >
-      <StepTitle kicker="Ton Deezy">Voilà ton double sur la piste</StepTitle>
+      <StepTitle>Voilà ton double sur la piste</StepTitle>
       <p className="mt-3 text-muted">
         Ses couleurs et sa façon de danser viennent de tes goûts
         {guest?.deezy?.genres?.length ? ` (${guest.deezy.genres.join(", ")})` : ""}.
       </p>
-      <div className="mx-auto mt-2 h-[min(30vh,250px)] w-full">
+      <div className="mx-auto mt-2 h-[min(26vh,220px)] w-full">
         <Deezy2D
           dna={dna}
           pose={pose}
@@ -328,8 +349,8 @@ export function StepDeezy({
         />
       </div>
       <fieldset className="mt-2">
-        <legend className="font-display font-bold">Silhouette</legend>
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <legend className="font-bold">Silhouette</legend>
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {SHAPES.map((s) => (
             <button
               key={s.id}
@@ -339,8 +360,8 @@ export function StepDeezy({
                 haptic();
                 setShape(s.id);
               }}
-              className={`flex h-24 flex-col items-center justify-center rounded-card ${
-                shape === s.id ? "bg-purple-900 ring-2 ring-inset ring-white" : "bg-surface"
+              className={`flex h-24 flex-col items-center justify-center rounded-card border-2 transition-colors duration-quick ${
+                shape === s.id ? "border-accent-text bg-surface" : "border-transparent bg-raised"
               }`}
             >
               <Deezy2D
@@ -348,14 +369,14 @@ export function StepDeezy({
                 className="h-14 w-14"
                 title={s.label}
               />
-              <span className="text-sm font-semibold">{s.label}</span>
+              <span className="text-sm font-medium">{s.label}</span>
             </button>
           ))}
         </div>
       </fieldset>
-      <fieldset className="mt-4">
-        <legend className="font-display font-bold">Couleur dominante</legend>
-        <div className="mt-2 flex flex-wrap gap-2.5">
+      <fieldset className="mt-6">
+        <legend className="font-bold">Couleur dominante</legend>
+        <div className="mt-3 flex flex-wrap gap-3">
           {deezyColors.map((c) => (
             <button
               key={c}
@@ -366,7 +387,7 @@ export function StepDeezy({
                 haptic();
                 setPrimary(c);
               }}
-              className={`beat-oval h-14 w-10 ${primary === c ? "ring-[3px] ring-white ring-offset-2 ring-offset-black" : ""}`}
+              className={`h-11 w-11 rounded-full transition-shadow duration-quick ${primary === c ? "ring-2 ring-text ring-offset-2 ring-offset-bg" : ""}`}
               style={{ background: c }}
             />
           ))}
@@ -377,35 +398,71 @@ export function StepDeezy({
 }
 
 /* --------------------------------------------------------------- capteurs */
-export function StepSensors({ code, onDone }: { code: string; onDone: () => void }) {
+export function StepSensors({
+  code,
+  onDone,
+  onBack,
+}: {
+  code: string;
+  onDone: () => void;
+  onBack?: () => void;
+}) {
   const s = useSensors();
   const [busy, setBusy] = useState(false);
+  const canEnable = s.motion === "off" || s.motion === "denied";
+
+  const join = () => {
+    void guestSensors.enableWakeLock();
+    onDone();
+  };
 
   return (
     <RemoteFrame
       code={code}
       step={4}
       total={TOTAL}
+      onBack={onBack}
       action={
-        <Button
-          size="xl"
-          className="w-full"
-          onClick={() => {
-            void guestSensors.enableWakeLock();
-            onDone();
-          }}
-        >
-          {s.motion === "on" ? "Je rejoins la soirée" : "Continuer sans capteur"}
-        </Button>
+        s.motion === "on" ? (
+          <Button size="xl" className="w-full" onClick={join}>
+            Je rejoins la soirée
+          </Button>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {canEnable && (
+              <Button
+                size="xl"
+                className="w-full"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  await guestSensors.enableMotion();
+                  setBusy(false);
+                  haptic(20);
+                }}
+              >
+                {busy ? <Spinner /> : "Autoriser le mouvement"}
+              </Button>
+            )}
+            <Button
+              tone={canEnable ? "ghost" : "purple"}
+              size={canEnable ? "lg" : "xl"}
+              className="w-full"
+              onClick={join}
+            >
+              Continuer sans capteur
+            </Button>
+          </div>
+        )
       }
     >
-      <StepTitle kicker="Avant de danser">Deezy sent quand vous bougez ensemble</StepTitle>
+      <StepTitle>Deezy sent quand vous bougez ensemble</StepTitle>
       <p className="mt-3 text-muted">
-        On mesure si les invités bougent <strong className="text-text">au même moment</strong> :
-        pas ta performance, juste l&apos;énergie partagée de la salle.
+        On mesure si les invités bougent <strong className="text-text">au même moment</strong> : pas
+        ta performance, juste l&apos;énergie partagée de la salle.
       </p>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-6">
         <SensorRow
           color="bg-acid"
           title="Mouvement du téléphone"
@@ -422,28 +479,15 @@ export function StepSensors({ code, onDone }: { code: string; onDone: () => void
           }
           on={s.motion === "on"}
           action={
-            s.motion === "on" ? (
+            s.motion === "on" && (
               <Button tone="ghost" onClick={() => guestSensors.disableMotion()}>
                 Couper
-              </Button>
-            ) : (
-              <Button
-                tone="acid"
-                disabled={busy || s.motion === "unsupported"}
-                onClick={async () => {
-                  setBusy(true);
-                  await guestSensors.enableMotion();
-                  setBusy(false);
-                  haptic(20);
-                }}
-              >
-                {busy ? <Spinner /> : "Autoriser"}
               </Button>
             )
           }
         />
       </div>
-      <p className="mt-6 text-sm leading-relaxed text-muted">
+      <p className="mt-4 text-sm text-muted">
         Rien n&apos;est enregistré : le mouvement est calculé en direct, seuls des indices de groupe
         vont dans le replay. Tu peux tout couper à tout moment.
       </p>
@@ -463,18 +507,21 @@ function SensorRow({
   title: string;
   desc: string;
   on: boolean;
-  action: React.ReactNode;
+  action?: React.ReactNode;
   error?: string | null;
 }) {
   return (
     <div className="flex items-center gap-4 rounded-card bg-raised p-4">
-      <span aria-hidden className={`beat-oval h-10 w-6 shrink-0 ${on ? color : "bg-line"}`} />
+      <span
+        aria-hidden
+        className={`beat-oval h-10 w-6 shrink-0 transition-colors duration-base ${on ? color : "bg-line"}`}
+      />
       <div className="min-w-0 flex-1">
-        <p className="font-display font-bold">{title}</p>
+        <p className="font-semibold">{title}</p>
         <p className="text-sm text-muted">{desc}</p>
         {error && <p className="text-sm font-semibold text-orange">{error}</p>}
       </div>
-      <div className="shrink-0">{action}</div>
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
