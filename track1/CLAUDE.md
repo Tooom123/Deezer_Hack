@@ -1,4 +1,4 @@
-# CLAUDE.md — Piste 1 : Unisson (new-gen audio experience)
+# CLAUDE.md — Piste 1 : Deezy (new-gen audio experience)
 
 > Contexte propre à la piste 1. Les règles, le planning et l'organisation communs sont dans [../CLAUDE.md](../CLAUDE.md).
 > Ne jamais inventer d'API : SDK Deezer et protocole Gradium à vérifier dans leur doc.
@@ -94,14 +94,14 @@ Société fondée en septembre 2025 par les chercheurs à l'origine de Kyutai, l
 - **Apple Music** : intégré à ChatGPT, SharePlay. **Shazam** est aussi une app dans ChatGPT.
 - **Tidal** : crédits interactifs, « Live » (sessions de DJ entre amis).
 - **Endel** et **Brain.fm** : musique fonctionnelle et physiologie.
-- Déjà vu en hackathon Deezer : la recommandation à partir d'une journée racontée à la voix (Musicathon 2018). En 2016, Deezer a aussi proposé au Sónar+D le défi « observer une foule pour piloter un flux musical en direct », ce qui montre que l'idée d'Unisson leur parle.
+- Déjà vu en hackathon Deezer : la recommandation à partir d'une journée racontée à la voix (Musicathon 2018). En 2016, Deezer a aussi proposé au Sónar+D le défi « observer une foule pour piloter un flux musical en direct », ce qui montre que l'idée de Deezy leur parle.
 
 **À éviter** : la playlist par prompt, un DJ IA générique, l'exploration de crédits et samples, l'identification par fredonnement seul.
 
 
 ### 2.3 Fil rouge du pitch (piste 1)
 
-**Phrase à retenir** : *« Unisson, c'est le DJ qui regarde la salle : la musique choisie par tout le groupe, pas par celui qui tient le téléphone. »*
+**Phrase à retenir** : *« Deezy, c'est le DJ qui regarde la salle : la musique choisie par tout le groupe, pas par celui qui tient le téléphone. »*
 
 1. **100 % vrais artistes** : aucune génération musicale, uniquement le catalogue Deezer, et des transitions mixées à partir de vrais morceaux (« mixés par une IA, joués par de vrais artistes »).
 2. **Social et contrôle** : la musique choisie par et pour tout le groupe, pas par celui qui tient le téléphone.
@@ -112,7 +112,7 @@ Société fondée en septembre 2025 par les chercheurs à l'origine de Kyutai, l
 
 1. **Pourquoi Deezer le sortirait (business)** : chaque soirée fait découvrir Deezer à 5 à 10 invités qui ne sont pas forcément abonnés (**acquisition**). La playlist « Notre soirée » enregistrée sur Deezer et la carte story partagée les font **revenir** (rétention, viralité).
 2. **Le lien artistes-fans (priorité du CEO)** : en concert ou en session live Deezer, la courbe de synchronie du public montre à l'artiste **les passages qui ont fait vibrer la salle**. Slide « feuille de route », pas de démo.
-3. **Pourquoi ce n'est pas Spotify Jam** : Jam est une file d'attente partagée et **manuelle**. Unisson lit un **signal implicite** (le groupe qui bouge ensemble), choisit avec les goûts de **tous** (moindre misère), et **anime** (DJ vocal, blind test).
+3. **Pourquoi ce n'est pas Spotify Jam** : Jam est une file d'attente partagée et **manuelle**. Deezy lit un **signal implicite** (le groupe qui bouge ensemble), choisit avec les goûts de **tous** (moindre misère), et **anime** (DJ vocal, blind test).
 
 ---
 
@@ -120,8 +120,8 @@ Société fondée en septembre 2025 par les chercheurs à l'origine de Kyutai, l
 
 | Idée | Statut | Raison |
 |---|---|---|
-| Unisson (synchronisation physiologique du groupe) | ✅ **Projet principal** | Effet démo fort, inédit sur un catalogue réel, social |
-| Blindé (blind test vocal multijoueur) | ✅ **Intégré à Unisson** comme mode « Hé Unisson, blind test » | Le jury joue, Gradium au centre |
+| Deezy, ex-« Deezy » (synchronisation du groupe) | ✅ **Projet principal** | Effet démo fort, inédit sur un catalogue réel, social |
+| Blindé (blind test vocal multijoueur) | ✅ **Intégré à Deezy** comme mode « Hé Deezy, blind test » | Le jury joue, Gradium au centre |
 | Lalala (détective vocal pour retrouver une chanson) | 🟡 Recyclé en manche bonus « Fredonne-le » | Peu adapté à une soirée ; SongCatcher fait déjà le fredonnement |
 | La voix de l'artiste (clonage et traduction FR→PT) | ❌ | Trop simple pour 4 personnes et 15 h |
 | Juste Surprise (curseur surprise / incertitude, Cheung 2019) | ❌ | Trop proche d'un papier de recherche |
@@ -132,13 +132,13 @@ Société fondée en septembre 2025 par les chercheurs à l'origine de Kyutai, l
 
 ---
 
-## 4. Unisson, le DJ de soirée qui écoute la salle
+## 4. Deezy, le DJ de soirée qui écoute la salle
 
 ### 4.1 Pitch
 
-Unisson est un DJ de soirée vocal. Il mesure en direct à quel point les invités réagissent **ensemble** (mouvement des téléphones, voix de la salle), puis choisit le morceau suivant pour maximiser ce moment partagé, en respectant les goûts de chacun. On lui parle depuis son téléphone. Il mixe de vraies transitions, anime un blind test construit sur les goûts des invités, repère qui décroche, et produit un replay partageable de la soirée.
+Deezy est un DJ de soirée vocal. Il mesure en direct à quel point les invités réagissent **ensemble** (mouvement des téléphones, voix de la salle), puis choisit le morceau suivant pour maximiser ce moment partagé, en respectant les goûts de chacun. On lui parle depuis son téléphone. Il mixe de vraies transitions, anime un blind test construit sur les goûts des invités, repère qui décroche, et produit un replay partageable de la soirée.
 
-**Problème résolu** : « qu'est-ce qu'on met pour tout le monde ? ». Aujourd'hui, la personne qui tient le téléphone décide. Unisson utilise un signal implicite et partagé.
+**Problème résolu** : « qu'est-ce qu'on met pour tout le monde ? ». Aujourd'hui, la personne qui tient le téléphone décide. Deezy utilise un signal implicite et partagé.
 
 **Base scientifique** (à citer prudemment, la recherche porte sur la physiologie ; nous, on mesure le mouvement) :
 - Lors de concerts (132 spectateurs, 3 concerts), une synchronisation physiologique nette apparaît entre auditeurs : rythme cardiaque, respiration, conductance de la peau.
@@ -163,8 +163,8 @@ Unisson est un DJ de soirée vocal. Il mesure en direct à quel point les invit�
 ```
 [Téléphones invités : page web via QR]          [Laptop "grand écran" + enceinte]
   - DeviceMotion (accéléromètre) + Wake Lock       - Serveur (FastAPI + WebSocket) en local
-  - Bouton « parler au DJ » (push-to-talk)         - Moteur d'indice Unisson
-  - Micro → VAD local (Silero ONNX) → audio        - Choix du titre suivant (règle de score)
+  - Bouton « parler au DJ » (push-to-talk)         - Moteur d'indice d'unisson
+  - Micro → VAD local (Silero ONNX) → audio        - Choix du titre suivant (règle + le Flair)
   - Affichage perso (score, avatar)                - Lecteur Deezer (compte Premium) + mixage
             │  WebSocket (JSON + chunks audio)     - DJ vocal Gradium (TTS) + STT
             └──────────────────────────────────────┘- Front grand écran (courbes, indice, jeux, replay)
@@ -185,7 +185,7 @@ Stack (base existante : **Deezy**, dossier `deezy/` local, à intégrer) :
   `{type:"motion", t, ax, ay, az}` (ou un résumé déjà calculé), `{type:"vad", t, speaking:bool}` et des chunks audio quand c'est nécessaire.
 - **Synchronisation des horloges** au join, façon NTP (aller-retour × N, médiane de l'offset). Indispensable pour le blind test et la synchronie.
 
-#### 4.4.2 Indice Unisson (mouvement + voix)
+#### 4.4.2 Indice d'unisson (mouvement + voix)
 1. **Mouvement** (porte l'indice) :
    - Norme de l'accélération, moins la gravité, filtrée passe-bande de 0,5 à 5 Hz.
    - **Mouvement en rythme** de chaque invité : corrélation entre son enveloppe de mouvement et la grille de temps du morceau (beat tracking librosa).
@@ -210,21 +210,28 @@ Indice à calibrer : `U = 0.6·motion_group + 0.3·motion_beat + 0.1·vocal_bonu
 
 #### 4.4.5 Parler au DJ
 - **Mode principal : bouton « parler au DJ » sur le téléphone** (appui maintenu). Micro proche de la bouche, identité connue, et **pas d'écho de l'enceinte** (le micro du laptop entend sa propre musique, donc le mot d'activation rate en pleine soirée).
-- **Bonus : « Hé Unisson »** sur le micro du laptop, seulement en mode calme (apéro, musique basse) : flux STT continu avec « Unisson » en mot-clé boosté, détection approximative dans la transcription.
+- **Bonus : « Hé Deezy »** sur le micro du laptop, seulement en mode calme (apéro, musique basse) : flux STT continu avec « Deezy » en mot-clé boosté, détection approximative dans la transcription.
 - Ensuite : on capte la commande jusqu'à la fin de tour sémantique de Gradium, puis un **LLM route l'intention** vers `blind_test.start`, `skip`, `dedicace(name)`, `ambiance(calme|danse)`, `replay`, etc. (sortie JSON stricte).
 
 ### 4.5 Features (le produit présenté au jury)
 
 #### F1. DJ synchronie : choisir le titre suivant (cœur)
-Pas d'apprentissage automatique : une **règle de score** lisible, suffisante pour une démo de 5 minutes.
-- Pour chaque titre candidat du pool du groupe :
-  `score = goût_min_du_groupe × proximité(énergie du titre, énergie cible de la courbe) × bonus_si_l'indice_monte`
+Deux étages : une **règle de score** de départ, affinée en direct par **le Flair** (le DJ qui apprend la salle).
+
+**1. Règle de score (a priori, marche dès le premier titre)** : pour chaque titre candidat du pool du groupe,
+  `score = goût_min_du_groupe × proximité(énergie du titre, énergie cible de la courbe) × prédiction_du_Flair`
   - **goût minimum du groupe** : le titre doit plaire à tout le monde (cf. 4.4.3) ;
   - **énergie cible** : donnée par la courbe de soirée (F3) ;
-  - **correction par l'indice** : si le groupe bouge ensemble, on garde ou on monte d'un cran ; si l'indice baisse depuis 2 titres, on change de direction (autre genre ou autre énergie).
+  - **prédiction du Flair** : l'indice d'unisson attendu pour ce titre (voir ci-dessous).
+
+**2. Le Flair : Deezy apprend ce qui fait bouger *cette* salle** (nom technique : bandit contextuel, LinUCB ou Thompson sampling linéaire ; dans le code : `reco/flair.py`)
+  - À chaque titre, il prédit l'indice d'unisson à partir des caractéristiques du titre (tempo, énergie, frontières de sections, répétitions, genre, embedding audio).
+  - Après le titre, il compare avec l'indice **réellement mesuré** (en ignorant les 15 premières secondes) et ajuste ses poids.
+  - Il garde une part d'exploration : de temps en temps, il tente un titre différent pour vérifier une hypothèse.
+  - **A priori de départ** (tirés de la recherche) : tempo plus rapide, plus de frontières de sections et plus de répétitions → synchronie plus forte. En démo, 5 minutes ne suffisent pas pour apprendre de zéro : on part de ces a priori et on montre l'adaptation sur 3 ou 4 titres.
+  - **Le rendre visible** (sinon le jury ne le voit pas) : un encart sur le grand écran, « Le Flair de Deezy : ce soir, les refrains rapides vous font bouger ensemble », et le DJ le dit à voix haute (« j'ai compris, vous aimez quand ça monte : je continue »).
 - Caractéristiques de chaque titre : BPM et gain (API Deezer, à vérifier) ; énergie, onset strength et frontières de sections (librosa) ; embedding audio du dataset si les identifiants correspondent.
 - Le DJ commente (« vous êtes à l'unisson depuis le refrain »).
-- *(Ce qu'on appelait « bandit » dans la v1 : un algorithme qui apprend tout seul, au fil des titres, quelles caractéristiques font monter l'indice. Abandonné : invisible pour le jury, et impossible d'apprendre en 5 minutes de démo. Peut figurer en feuille de route : « plus vous faites la fête avec Unisson, mieux il vous connaît ».)*
 
 #### F2. Blind test (« lance un blind test ! »)
 - **Qui a répondu en premier** :
@@ -283,7 +290,7 @@ Pas d'apprentissage automatique : une **règle de score** lisible, suffisante po
 |---|---|
 | Rapport pour les artistes | En concert ou en session live Deezer, la courbe de synchronie du public montre à l'artiste les passages qui ont fait vibrer la salle |
 | Pouls et capteurs | Montres et ceintures cardio (Web Bluetooth) pour une synchronie physiologique, comme dans les études en concert |
-| Unisson qui apprend | Il apprend au fil des soirées ce qui fait bouger **votre** groupe |
+| Le Flair entre les soirées | Le Flair garde en mémoire ce qui fait bouger **votre** groupe d'une soirée à l'autre |
 | Statues musicales | La musique se coupe au hasard ; l'accéléromètre repère qui bouge encore ; le DJ élimine à voix haute |
 | Dédicaces vocales | « Dédicace à Léa pour son anniv » : annonce façon radio, titre pris dans les goûts de Léa |
 | Veto démocratique | 2 jokers « skip » par invité ; un « next » ne passe qu'à plusieurs voix |
@@ -294,7 +301,7 @@ Pas d'apprentissage automatique : une **règle de score** lisible, suffisante po
 ### 4.7 Scénario de démo (5 min)
 
 1. **Arrivée** : les jurés scannent le QR code, donnent leurs goûts à la voix ; le DJ les accueille par leur prénom.
-2. **Mode piste** : « levez vos téléphones ! » ; les courbes convergent sur un refrain, l'indice Unisson monte, le DJ commente et enchaîne avec une vraie transition.
+2. **Mode piste** : « levez vos téléphones ! » ; les courbes convergent sur un refrain, l'indice d'unisson monte, le DJ commente et enchaîne avec une vraie transition.
 3. **Qui décroche** : un juré arrête de bouger, le DJ lui dédie le titre suivant.
 4. **« Lance un blind test ! »** (bouton parler au DJ) : 2 manches, scores à l'écran, l'animateur chambre.
 5. **Replay** : la carte de la soirée s'affiche et la playlist « Notre soirée » s'enregistre sur Deezer devant le jury.
@@ -315,11 +322,11 @@ Garder une **session enregistrée rejouable** (mode `--replay session.jsonl`) su
 
 ---
 
-## 5. Planning Unisson
+## 5. Planning Deezy
 
 1. **Jusqu'à 13 h** : lecture des kits (SDK, lecture, API), confronter Deezy au scénario de démo, premier téléphone qui envoie son mouvement, première phrase du DJ en Gradium.
 2. **13 h – 18 h** : socle complet (3 iPhones connectés, indice en direct, onboarding vocal, bouton parler au DJ).
-3. **18 h – 20 h** : F1 (choix du titre) et F3 (courbe, ambiance). **Point à 20 h** : niveau de transition atteignable (audio brut ou fondu).
+3. **18 h – 20 h** : F1 (choix du titre et le Flair) et F3 (courbe, ambiance). **Point à 20 h** : niveau de transition atteignable (audio brut ou fondu).
 4. **20 h – 2 h** : F2 (blind test), F5 (qui décroche), F4 (replay), transitions F3.
 5. **2 h – 8 h** : sommeil en relève, corrections, session enregistrée pour le mode replay.
 6. **8 h – 11 h** : au moins 3 répétitions de la démo (dont une avec des gens extérieurs), vidéo de secours, slides (avec les 3 arguments de 2.4 et la feuille de route).
@@ -336,4 +343,4 @@ Garder une **session enregistrée rejouable** (mode `--replay session.jsonl`) su
 - [ ] Création de playlist via l'API ou le SDK (pour le replay) ?
 - [ ] Quotas et clé Gradium : 3 à 6 flux STT simultanés + TTS ?
 - [ ] **Critères du jury de la piste 1** (innovation, usage de Gradium, faisabilité, pitch ?) et durée de la démo : à demander aux organisateurs.
-- [ ] Base de code « Deezy » (dossier `deezy/` local, non versionné) : quels modules reprendre ? Nom final (Deezy ou Unisson) ?
+- [ ] Base de code Deezy (dossier `deezy/` local, non versionné) : quels modules reprendre ? (Nom final tranché : **Deezy**.)
