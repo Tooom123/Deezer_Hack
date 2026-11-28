@@ -113,7 +113,9 @@ class UnissonEngine:
                 if mf is not None:
                     envs[g.id] = mf.envelope
                     gates[g.id] = S.motion_gate(mf.energy_raw)
-                    if mf.plv is not None:
+                    # Rejeu de session : les mouvements étaient calés sur les titres d'origine,
+                    # pas sur celui qui joue maintenant. Sans référence de rythme, on renormalise.
+                    if mf.plv is not None and g.public.kind != "replay":
                         plvs[g.id] = mf.plv * gates[g.id]
                     if mf.energy_raw > 0.05:
                         gs.rms_history.append(mf.energy_raw)
