@@ -1,4 +1,4 @@
-"""Routage des commandes vocales et texte (regex FR/PT + squelette LLM).
+"""Routage des commandes vocales et texte : regex FR/PT d'abord, LLM en repli (``LLM=anthropic``).
 
 Commandes reconnues : ``blindtest``, ``skip``, ``calmer``, ``danser``, ``dedicace{to}``,
 ``statues``, ``langue{lang}``, ``replay``, ``veto``.
@@ -11,7 +11,79 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+import structlog
+
 from .. import protocol as P
+from ..adapters.llm import LLMAdapter, LLMError, RulesLLM, make_llm
+
+log = structlog.get_logger()
+
+INTENT_NAMES = [
+    "blindtest",
+    "skip",
+    "calmer",
+    "danser",
+    "dedicace",
+    "statues",
+    "langue",
+    "replay",
+    "veto",
+    "none",
+]
+
+# Schéma strict : toutes les propriétés requises, pas de champ libre (structured outputs)
+INTENT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "intent": {"type": "string", "enum": INTENT_NAMES},
+        "to": {"type": "string", "description": "prénom du destinataire (dedicace), sinon vide"},
+        "lang": {"type": "string", "enum": ["fr", "pt", ""]},
+    },
+    "required": ["intent", "to", "lang"],
+    "additionalProperties": False,
+}
+
+INTENT_PROMPT = """Tu es le routeur de commandes de Deezy, un DJ de soirée vocal.
+Un invité a dit (transcription automatique, peut contenir des fautes) : « {text} »
+Invités présents : {guests}.
+
+Choisis UNE intention :
+- blindtest : lancer un blind test / quiz musical
+- skip : passer au morceau suivant
+- calmer : ambiance plus calme, baisser l'énergie
+- danser : ambiance piste de danse, monter l'énergie
+- dedicace : dédier le prochain morceau à quelqu'un (remplis "to" avec son prénom)
+- statues : jeu des statues musicales
+- langue : changer la langue du DJ (remplis "lang" : fr ou pt)
+- replay : afficher le bilan / replay de la soirée
+- veto : l'invité n'aime pas le morceau en cours
+- none : rien de tout ça (bavardage, phrase incomprise)
+Laisse "to" et "lang" vides quand ils ne s'appliquent pas."""
+
+
+async def route_with_llm(llm: LLMAdapter, text: str, guest_names: list[str]) -> ParsedIntent | None:
+    """Repli LLM quand les regex échouent ; renvoie None si rien d'exploitable."""
+    if isinstance(llm, RulesLLM):
+        return None
+    prompt = INTENT_PROMPT.format(
+        text=text.replace("»", '"')[:300], guests=", ".join(guest_names) or "aucun"
+    )
+    data = await llm.complete_json(INTENT_SCHEMA, prompt)
+    name = str(data.get("intent", "none"))
+    if name not in INTENT_NAMES or name == "none":
+        return None
+    args: dict[str, Any] = {}
+    if name == "dedicace":
+        to = str(data.get("to", "")).strip()
+        if to:
+            args["to"] = to.split()[0].capitalize()
+    if name == "langue":
+        lang = data.get("lang")
+        if lang not in ("fr", "pt"):
+            return None
+        args["lang"] = lang
+    return ParsedIntent(name, args)
+
 
 if TYPE_CHECKING:
     from ..party import Client, Party
@@ -121,9 +193,22 @@ async def execute_intent(
 
 
 def attach(party: Party) -> None:
+    llm = make_llm(party.settings)
+    party.services["llm"] = llm
+
     async def on_intent_text(client: Client | None, _t: str, data: P.Msg) -> None:
         assert isinstance(data, P.IntentText)
         parsed = parse_intent(data.text)
+        if parsed is None:
+            try:
+                parsed = await route_with_llm(
+                    party.services.get("llm", llm),
+                    data.text,
+                    [g.name for g in party.guests.values()],
+                )
+            except LLMError as exc:
+                log.warning("intents.llm_failed", error=str(exc))
+                party.log("intent", f"LLM indisponible ({exc})", "warn")
         if parsed is None:
             party.log("intent", f"Commande non reconnue : « {data.text} »")
             return

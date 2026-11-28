@@ -15,11 +15,11 @@ from deezy_api.adapters.gradium import (
     turn_has_probably_ended,
     wav_duration_ms,
 )
-from deezy_api.adapters.llm import AnthropicLLM, MistralLLM, OpenAILLM, RulesLLM
+from deezy_api.adapters.llm import AnthropicLLM, LLMError, MistralLLM, OpenAILLM, RulesLLM
 from deezy_api.party import Party
 from deezy_api.services import wiring
 from deezy_api.services.dj_voice import TEMPLATES_FR, DjVoice
-from deezy_api.services.intents import parse_intent
+from deezy_api.services.intents import INTENT_SCHEMA, parse_intent, route_with_llm
 
 
 def test_dj_templates_count_and_length() -> None:
@@ -230,9 +230,91 @@ async def test_llm_adapters() -> None:
     rules = RulesLLM()
     res = await rules.complete_json({"type": "object"}, "test")
     assert res["engine"] == "rules"
-    for cls in (AnthropicLLM, OpenAILLM, MistralLLM):
+    for cls in (OpenAILLM, MistralLLM):
         with pytest.raises(NotImplementedError):
             await cls("k", "m").complete_json({}, "test")
+
+
+class _Block:
+    def __init__(self, text: str) -> None:
+        self.type = "text"
+        self.text = text
+
+
+class _Resp:
+    def __init__(self, text: str, stop_reason: str = "end_turn") -> None:
+        self.content = [_Block(text)]
+        self.stop_reason = stop_reason
+
+
+class _FakeMessages:
+    def __init__(self, resp: _Resp) -> None:
+        self.resp = resp
+        self.kwargs: dict[str, object] = {}
+
+    async def create(self, **kwargs: object) -> _Resp:
+        self.kwargs = kwargs
+        return self.resp
+
+
+class _FakeClient:
+    def __init__(self, resp: _Resp) -> None:
+        self.messages = _FakeMessages(resp)
+
+
+@pytest.mark.asyncio
+async def test_anthropic_llm_structured_output() -> None:
+    fake = _FakeClient(_Resp('{"intent": "dedicace", "to": "léa", "lang": ""}'))
+    llm = AnthropicLLM("k", "claude-haiku-5-5", client=fake)
+    data = await llm.complete_json(INTENT_SCHEMA, "x")
+    assert data["intent"] == "dedicace"
+    kw = fake.messages.kwargs
+    assert kw["model"] == "claude-haiku-5-5"
+    fmt = kw["output_config"]["format"]  # type: ignore[index]
+    assert fmt["type"] == "json_schema" and fmt["schema"] is INTENT_SCHEMA
+
+
+@pytest.mark.asyncio
+async def test_anthropic_llm_refusal_and_bad_json() -> None:
+    with pytest.raises(LLMError):
+        await AnthropicLLM("k", "m", client=_FakeClient(_Resp("", "refusal"))).complete_json(
+            {}, "x"
+        )
+    with pytest.raises(LLMError):
+        await AnthropicLLM("k", "m", client=_FakeClient(_Resp("pas du json"))).complete_json(
+            {}, "x"
+        )
+
+
+@pytest.mark.asyncio
+async def test_route_with_llm() -> None:
+    llm = AnthropicLLM(
+        "k", "m", client=_FakeClient(_Resp('{"intent": "dedicace", "to": "léa", "lang": ""}'))
+    )
+    parsed = await route_with_llm(llm, "mets un son pour léa stp", ["Léa"])
+    assert parsed is not None and parsed.name == "dedicace" and parsed.args == {"to": "Léa"}
+    none_llm = AnthropicLLM(
+        "k", "m", client=_FakeClient(_Resp('{"intent": "none", "to": "", "lang": ""}'))
+    )
+    assert await route_with_llm(none_llm, "il fait chaud", []) is None
+    assert await route_with_llm(RulesLLM(), "il fait chaud", []) is None
+
+
+@pytest.mark.asyncio
+async def test_intent_falls_back_to_llm() -> None:
+    party = Party("LLM1")
+    wiring.attach_all(party)
+    party.services["llm"] = AnthropicLLM(
+        "k", "m", client=_FakeClient(_Resp('{"intent": "replay", "to": "", "lang": ""}'))
+    )
+    published: list[dict[str, object]] = []
+
+    async def on_cmd(evt: dict[str, object]) -> None:
+        published.append(evt)
+
+    party.bus.subscribe("console.command", on_cmd)
+    await party.dispatch(None, "intent.text", P.IntentText(text="montre-nous comment c'était"))
+    assert any(e.get("cmd") == "replay.build" for e in published)
 
 
 @pytest.mark.parametrize(

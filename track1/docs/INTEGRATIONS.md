@@ -38,7 +38,9 @@ class LLMAdapter(Protocol):
 ```
 
 - `RulesLLM` : actif par défaut sans clé.
-- `AnthropicLLM`, `OpenAILLM`, `MistralLLM` : squelettes explicites levant `NotImplementedError` avec le lien vers la documentation officielle respective.
+- **`AnthropicLLM` (réel)** : SDK officiel `anthropic` (`AsyncAnthropic`), API Messages avec **sortie structurée** (`output_config.format = {type: "json_schema", schema}`) : le JSON respecte le schéma. Effort `low` pour la latence, délai 8 s, 1 nouvel essai. Refus, troncature, JSON invalide ou erreur réseau → `LLMError` (jamais de clé dans le message). Activer avec `LLM=anthropic` + `ANTHROPIC_API_KEY` ; modèle : `ANTHROPIC_MODEL` (défaut du projet : `claude-haiku-5-5`, rapide pour le routage).
+- **Routage d'intention** (`services/intents.py`) : les regex FR/PT d'abord (instantané) ; si rien ne correspond, `route_with_llm` envoie la phrase et les prénoms des invités avec un schéma strict (`intent` ∈ blindtest, skip, calmer, danser, dedicace, statues, langue, replay, veto, none ; `to` ; `lang`). LLM indisponible → la commande est simplement journalisée comme non reconnue.
+- `OpenAILLM`, `MistralLLM` : squelettes (`NotImplementedError`).
 
 ## VAD côté téléphone (`@ricky0123/vad-web`)
 
