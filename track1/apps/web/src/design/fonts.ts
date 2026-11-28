@@ -1,4 +1,4 @@
-import { Archivo, Bricolage_Grotesque } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 
 /**
  * Polices de remplacement de Deezer Sans (non distribuée).
@@ -12,9 +12,8 @@ export const displayFace = Bricolage_Grotesque({
   display: "swap",
 });
 
-export const textFace = Archivo({
+export const textFace = Inter({
   subsets: ["latin", "latin-ext"],
   variable: "--font-text-face",
-  axes: ["wdth"],
   display: "swap",
 });

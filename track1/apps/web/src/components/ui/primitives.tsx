@@ -6,18 +6,21 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 type Tone = "purple" | "ghost" | "light" | "acid" | "danger";
 
 const tones: Record<Tone, string> = {
-  purple: "bg-purple text-white hover:bg-purple-700 disabled:bg-purple-900 disabled:text-white/50",
-  ghost: "bg-transparent text-text ring-2 ring-inset ring-line hover:ring-purple-200",
+  purple: "bg-purple text-white hover:bg-accent-hover disabled:bg-surface disabled:text-muted",
+  ghost: "border border-edge bg-transparent text-text hover:bg-surface",
   light: "bg-white text-black hover:bg-purple-100",
   acid: "bg-acid text-black hover:brightness-95",
-  danger: "bg-transparent text-orange ring-2 ring-inset ring-orange/60 hover:bg-orange/10",
+  danger: "border border-orange/60 bg-transparent text-orange hover:bg-orange/10",
 };
 
 const sizes = {
-  md: "h-12 px-6 text-base",
-  lg: "h-16 px-8 text-lg",
-  xl: "h-20 px-10 text-xl",
+  md: "h-11 rounded-button px-5 text-sm",
+  lg: "h-12 rounded-field px-8 text-base",
+  xl: "h-14 rounded-field px-8 text-base",
 } as const;
+
+const control =
+  "inline-flex select-none items-center justify-center gap-2 font-text font-bold transition-[background-color,border-color,color,filter,transform] duration-base ease-out";
 
 export function Button({
   tone = "purple",
@@ -29,7 +32,7 @@ export function Button({
   return (
     <button
       {...rest}
-      className={`inline-flex select-none items-center justify-center gap-2 rounded-full font-display font-bold transition-[background,box-shadow,filter] duration-quick ${tones[tone]} ${sizes[size]} ${className}`}
+      className={`${control} enabled:active:scale-[0.98] ${tones[tone]} ${sizes[size]} ${className}`}
     >
       {children}
     </button>
@@ -52,39 +55,10 @@ export function LinkButton({
   return (
     <Link
       href={href}
-      className={`inline-flex select-none items-center justify-center gap-2 rounded-full font-display font-bold transition-[background,box-shadow] duration-quick ${tones[tone]} ${sizes[size]} ${className}`}
+      className={`${control} active:scale-[0.98] ${tones[tone]} ${sizes[size]} ${className}`}
     >
       {children}
     </Link>
-  );
-}
-
-export function Chip({
-  active,
-  children,
-  onClick,
-  disabled,
-  tone = "purple",
-}: {
-  active?: boolean;
-  children: ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-  tone?: "purple" | "orange";
-}) {
-  const on = tone === "orange" ? "bg-orange text-black" : "bg-purple text-white";
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors duration-quick ${
-        active ? on : "bg-surface text-text hover:bg-line"
-      } disabled:opacity-40`}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -97,20 +71,19 @@ export function Signature({
   light?: boolean;
 }) {
   return (
-    <p
-      className={`font-display text-sm font-semibold tracking-tight ${
-        light ? "text-[#5A5566]" : "text-muted"
-      } ${className}`}
-    >
-      <span className={light ? "text-[#121016]" : "text-text"}>Deezy</span> — imaginé pour Deezer
+    <p className={`text-sm font-medium ${light ? "text-[#656367]" : "text-muted"} ${className}`}>
+      <span
+        className={`font-display text-base font-extrabold ${light ? "text-[#0F0D13]" : "text-text"}`}
+      >
+        Deezy
+      </span>{" "}
+      — imaginé pour Deezer
     </p>
   );
 }
 
 export function Wordmark({ className = "" }: { className?: string }) {
-  return (
-    <span className={`font-display font-extrabold tracking-[-0.04em] ${className}`}>Deezy</span>
-  );
+  return <span className={`font-display font-extrabold ${className}`}>Deezy</span>;
 }
 
 export function Spinner({ label = "Chargement" }: { label?: string }) {
@@ -124,7 +97,7 @@ export function Spinner({ label = "Chargement" }: { label?: string }) {
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className="beat-oval block h-5 w-2.5 bg-purple motion-safe:animate-[warp-in_700ms_ease-in-out_infinite_alternate]"
+          className="beat-oval block h-5 w-2.5 origin-bottom bg-current motion-safe:animate-[beat-pulse_600ms_ease-in-out_infinite_alternate]"
           style={{ animationDelay: `${i * 120}ms` }}
         />
       ))}

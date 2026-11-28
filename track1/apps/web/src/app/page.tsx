@@ -117,14 +117,14 @@ export default function Home() {
     <main className="theme-night relative mx-auto grid min-h-dvh max-w-[1440px] grid-rows-[auto_1fr_auto] px-5 pt-6 sm:px-10 lg:px-16">
       <header className="flex items-center justify-between">
         <Signature />
-        <LinkButton href="/deezy" tone="ghost" className="h-11 px-5 text-sm">
+        <LinkButton href="/deezy" tone="ghost">
           Mon Deezy
         </LinkButton>
       </header>
 
       <div className="grid items-center gap-10 py-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-        <section className="warp-in">
-          <h1 className="text-[clamp(3.4rem,13vw,9.5rem)] font-extrabold leading-[0.86]">
+        <section className="rise-in">
+          <h1 className="text-[clamp(3.6rem,14vw,9.5rem)] font-extrabold leading-[0.9]">
             La soirée
             <br />
             <span className="text-purple">à l&apos;unisson.</span>
@@ -135,27 +135,28 @@ export default function Home() {
           </p>
 
           <form onSubmit={join} className="mt-10 max-w-md" noValidate>
-            <label htmlFor="code" className="font-display text-lg font-bold">
+            <label htmlFor="code" className="text-xl font-bold">
               Rejoindre une soirée
             </label>
-            <p id="code-help" className="text-sm text-muted">
-              Le code à 4 chiffres s&apos;affiche sur l&apos;écran de la Scène. Tu peux aussi le
-              coller.
+            <p id="code-help" className="mt-1 text-sm text-muted">
+              Le code à 4 chiffres s&apos;affiche sur l&apos;écran de la Scène.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <div className="relative flex gap-[clamp(5px,1.6vw,8px)]">
+              <div className="relative flex gap-2">
                 {Array.from({ length: CODE_LENGTH }, (_, i) => (
                   <span
                     key={i}
                     aria-hidden
                     data-testid={`code-box-${i}`}
-                    className={`beat-oval grid h-[clamp(64px,19vw,76px)] w-[clamp(44px,13vw,54px)] place-items-center font-display text-3xl font-extrabold tabular transition-colors ${
-                      code[i] ? "bg-purple text-white" : "bg-surface text-muted"
-                    } ${focused && i === Math.min(code.length, CODE_LENGTH - 1) ? "ring-2 ring-inset ring-purple-200" : ""}`}
+                    className={`grid h-14 w-12 place-items-center rounded-field bg-surface font-display text-3xl font-extrabold tabular transition-shadow duration-quick ${
+                      focused && i === Math.min(code.length, CODE_LENGTH - 1)
+                        ? "ring-2 ring-inset ring-accent-text"
+                        : ""
+                    }`}
                   >
                     {code[i] ??
                       (focused && i === code.length ? (
-                        <span className="code-caret h-8 w-[3px] rounded-full bg-purple-200" />
+                        <span className="code-caret h-7 w-0.5 rounded-full bg-accent-text" />
                       ) : (
                         ""
                       ))}
@@ -176,10 +177,10 @@ export default function Home() {
                   onFocus={() => setFocused(true)}
                   onBlur={() => setFocused(false)}
                   onChange={(e) => onCodeInput(e.target.value)}
-                  className="absolute inset-0 h-full w-full cursor-text rounded-2xl bg-transparent text-[16px] text-transparent caret-transparent"
+                  className="absolute inset-0 h-full w-full cursor-text rounded-field bg-transparent text-[16px] text-transparent caret-transparent focus-visible:outline-none"
                 />
               </div>
-              <Button type="submit" size="lg" disabled={busy !== null}>
+              <Button type="submit" size="xl" disabled={busy !== null}>
                 {busy === "join" ? <Spinner label="Recherche de la soirée" /> : "Entrer"}
               </Button>
             </div>
@@ -205,9 +206,7 @@ export default function Home() {
         <section aria-label="Démonstration de l'indice Unisson" className="relative">
           <div className="rounded-beat bg-raised p-6 sm:p-10">
             <div className="flex items-baseline justify-between">
-              <p className="font-display text-sm font-bold uppercase tracking-[0.12em] text-muted">
-                Indice Unisson
-              </p>
+              <p className="text-sm font-semibold text-muted">Indice Unisson</p>
               <p className="tabular text-sm text-muted">{BPM} BPM</p>
             </div>
             <p className="tabular font-display text-[clamp(5rem,16vw,11rem)] font-extrabold leading-none">
@@ -224,7 +223,7 @@ export default function Home() {
             />
             <div className="mt-4 flex justify-between text-sm text-muted">
               <span>{unison > 0.9 ? "Tout le monde sur le même temps" : "Chacun son rythme…"}</span>
-              <span className="text-narrow">8 invités</span>
+              <span>8 invités</span>
             </div>
           </div>
         </section>

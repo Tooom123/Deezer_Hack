@@ -71,6 +71,7 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest?.id]);
   const current = step ?? initial;
+  const onboarded = Boolean(guest?.onboarded && guest.deezy);
 
   useEffect(() => {
     if (guest?.deezyId) {
@@ -104,6 +105,7 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
         <StepTastes
           code={code}
           guest={guest}
+          onBack={() => setStep("name")}
           onDone={(liked, hated) => {
             conn.send("taste.submit", { liked, hated });
             setStep("deezy");
@@ -115,6 +117,7 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
         <StepDeezy
           code={code}
           guest={guest}
+          onBack={() => setStep(onboarded ? "live" : "tastes")}
           onDone={(shape, primary) => {
             conn.send("deezy.update", { shape, primary });
             setStep("sensors");
@@ -122,7 +125,13 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
         />
       );
     case "sensors":
-      return <StepSensors code={code} onDone={() => setStep("live")} />;
+      return (
+        <StepSensors
+          code={code}
+          onBack={() => setStep(onboarded ? "live" : "deezy")}
+          onDone={() => setStep("live")}
+        />
+      );
     case "live":
       return (
         <RemoteLive

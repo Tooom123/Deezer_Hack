@@ -44,21 +44,32 @@ export const semantic = {
 
 /** Neutres de soirée (thème sombre) et de jour (thème clair). */
 export const night = {
-  bg: "#000000",
-  raised: "#0E0A14",
-  surface: "#171021",
-  line: "#2A2236",
-  muted: "#9C93AB",
-  text: "#FFFFFF",
+  bg: "#0F0D13",
+  raised: "#1B191F",
+  surface: "#29282D",
+  line: "#3A393D",
+  edge: "#555257",
+  muted: "#A9A6AA",
+  text: "#FDFCFE",
 } as const;
 
 export const day = {
   bg: "#FFFFFF",
-  raised: "#F6EDFF",
-  surface: "#EFE6FA",
-  line: "#E1D6EE",
-  muted: "#5E5470",
-  text: "#000000",
+  raised: "#F5F2F8",
+  surface: "#ECE9F0",
+  line: "#E2DFE6",
+  edge: "#C7C5CB",
+  muted: "#656367",
+  text: "#0F0D13",
+} as const;
+
+export const accent = {
+  hover: "#9333E8",
+  text: "#BB73FF",
+} as const;
+
+export const game = {
+  blue: "#3448FC",
 } as const;
 
 /** Genres → palette des Deezy. */
@@ -87,28 +98,36 @@ export const deezyColors = [
 ] as const;
 
 export const radius = {
-  beat: "28px",
-  card: "20px",
-  chip: "999px",
+  beat: "24px",
   field: "16px",
+  button: "12px",
+  card: "8px",
+  cover: "8px",
+  tag: "4px",
+  chip: "999px",
 } as const;
 
 export const duration = {
-  instant: 90,
-  quick: 180,
-  enter: 280,
-  scene: 600,
+  instant: 100,
+  quick: 150,
+  base: 200,
+  enter: 300,
+  scene: 500,
   duck: 150,
 } as const;
 
-export const spring = {
-  enter: { type: "spring", stiffness: 420, damping: 28 },
-  pop: { type: "spring", stiffness: 600, damping: 18 },
-} as const;
+type Bezier = [number, number, number, number];
+
+export const tween: Record<"enter" | "quick", { duration: number; ease: Bezier }> = {
+  enter: { duration: 0.3, ease: [0.165, 0.84, 0.44, 1] },
+  quick: { duration: 0.15, ease: [0, 0, 0.2, 1] },
+};
 
 export const easing = {
-  warp: "cubic-bezier(.2,1.4,.4,1)",
-  out: "cubic-bezier(.16,1,.3,1)",
+  out: "cubic-bezier(0,0,.2,1)",
+  "in-out": "cubic-bezier(.4,0,.2,1)",
+  "out-quart": "cubic-bezier(.165,.84,.44,1)",
+  "in-out-quart": "cubic-bezier(.77,0,.175,1)",
 } as const;
 
 export const tokens = {
@@ -118,11 +137,13 @@ export const tokens = {
   semantic,
   night,
   day,
+  accent,
+  game,
   genrePalette,
   deezyColors,
   radius,
   duration,
-  spring,
+  tween,
   easing,
 };
 export default tokens;
