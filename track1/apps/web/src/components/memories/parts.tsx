@@ -146,7 +146,7 @@ export function MemoryShell({
       >
         <motion.div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[82dvh]"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-[82dvh] ${inApp ? "lg:fixed lg:left-[243px]" : ""}`}
           style={{ background: HALO[tone] }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
