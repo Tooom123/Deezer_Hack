@@ -18,4 +18,9 @@ has s2_g4bA && t y_b2 s2_g4aA:1 s2_g4bA:1 s2_ens_m1n:1
 has s2_g4rA && has s2_g4bA && t y_br s2_g4aA:1 s2_g4bA:1 s2_g4rA:1 s2_ens_m1n:2
 has s2_g4kA && t y_k s2_g4aA:1 s2_g4kA:1 s2_ens_m1n:2
 has m_lgb_v9h4 && t y_t s2_g4aA:2 s2_ens_m1n:4 m_lgb_v9h4:1
+has m_lgb_v9h4 && t y_t2 s2_g4aA:1 s2_ens_m1n:2 m_lgb_v9h4:1
+has m_lgb_v9h4 && has s2_g4bA && t y_bt s2_g4aA:1 s2_g4bA:1 s2_ens_m1n:3 m_lgb_v9h4:1
+t y_all s2_g4aA:1 s2_g4bA:1 s2_g4rA:1 s2_g4kA:1 s2_ens_m1n:4
+t y_all2 s2_g4aA:1 s2_g4bA:1 s2_g4rA:1 s2_g4kA:1 s2_ens_m1n:2
+t y_all3 s2_g4aA:1 s2_g4bA:1 s2_g4rA:1 s2_g4kA:1 s2_ens_m1n:8
 echo "S2EV5 DONE"

@@ -31,6 +31,29 @@ Commande (machine 2, `cd /data/t2/Deezer_Hack/data_challenge; export PYTHONPATH=
 Contre **f22** : **dev +0,0011 [+0,0008 ; +0,0014] (0,2077) ; dev_uniform +0,0017 [+0,0013 ; +0,0020] (0,2174)**. Poids 1:1 : +0,0011 / +0,0016.
 Remarques : g4aA seul +0,0001 (n. s.) / +0,0008 ; le mélange par moyenne de pourcentages de rang classique (`dc.ens`) avec s2_ens reporté (lignes absentes en bas) ne donnait rien (−0,0001 / +0,0001) : les candidats propres à l'arbre à 1 000 étaient pénalisés. `dc/s2_mix.py` corrige cela.
 
+## Génération 4, familles b, r, top 384 (06 h 10, contre f23 ; `scripts/s2_ev5.sh`)
+
+- Contrôle : g4aA ×1 + s2_ens_m1n ×2 = f23 exactement.
+- + g4bA (4 réseaux v9h4, valid 0,2051-0,2053) : dev +0,0002 [+0,0000 ; +0,0003], dev_uniform +0,0000 (n. s.) ; poids m1 ×1 : +0,0001 / −0,0001.
+- + g4bA + g4rA (2 réseaux rétroaction) : +0,0001 / −0,0001 ; + g4kA (top 384, 2 réseaux, valid 0,2052) : +0,0001 / −0,0000.
+- Rien de réel pour l'instant : ces familles sont très corrélées avec g4a. Je re-mesure avec toutes les graines et les arbres m_lgb_v9h4 vers 7 h 15.
+- 06 h 20 (g4bA à 6 réseaux, arbres m_lgb_v9h4 prêts) : g4aA ×2 + m1 ×4 + v9h4 ×1 : −0,0000 / −0,0001 ; g4aA + m1 ×2 + v9h4 : −0,0000 / −0,0003 (perte) ; g4aA + g4bA + m1 ×3 + v9h4 : +0,0000 / −0,0001. **Les arbres de la génération 4 n'ajoutent rien à f23** ; pas de nouvelle ligne « À FINALISER ».
+- (La flotte g3r de la machine 1 relancée par l'orchestrateur à 6 h 16 refait les mêmes noms `s2_g3r_s503..511` que mon job `s2_g3rf` déjà fini ; mêmes graines et recettes, donc sans conséquence.)
+
+- 06 h 30, toutes les familles finies (g4aA 6, g4bA 11, g4rA 6, g4kA 6 réseaux ; valid 0,2040-0,2056) : mélange des 4 familles + m1 ×4 : dev +0,0002 [+0,0000 ; +0,0004], dev_uniform −0,0001 (n. s.) ; m1 ×2 : +0,0002 / −0,0001 ; m1 ×8 : +0,0001 / −0,0001. **Aucun mélange ne bat f23 sur les deux ensembles : f23 (`s2_ens_t2`) reste ma recommandation finale.** Les familles supplémentaires (v9h4, rétroaction, top 384) et les arbres v9h4 sont trop corrélés à g4a + l'ensemble de la machine 1.
+
+## Bilan S2 (06 h 30)
+
+- Meilleure livraison : `s2_ens_t2` (machine 2) = f23 : dev 0,2077, holdout 0,2127 (+0,0014 contre f22). Chaîne : `scripts/s2_g4a.sh` (tenseurs + 6 réseaux) puis `scripts/s2_ens7.sh` (moyenne, report de `preds/s2_ens` de la machine 1 par `dc/s2_map.py --nan`, mélange `dc/s2_mix.py` g4aA ×1 + s2_ens_m1n ×2). `preds/s2_ens` (machine 1) vient de `scripts/s2_ens6.sh` (g3B ×2 + hA + ycA + m_lgb_v9h3, rangs), lui-même de `s2_ens5.sh` (hA, ycA) et des flottes `s2_g3.sh`/`s2_g3b.sh`/`s2_g3s.sh`, `s2_h.sh`/`s2_h2.sh`, `s2_yc.sh`/`s2_ycb.sh`.
+- Ce qui a payé : listes de features riches en entrée (colonnes de contexte de liste, puis scores denses S1 et cknn bruts + z dans la requête), 3 à 12 graines par famille, mélange de familles issues de premières passes différentes, mélange par positions de rang entre arbres de candidats.
+- Ce qui n'a pas payé : identifiants artiste/album hachés (sur-apprentissage), top 500 sur l'arbre à 500, modèles plus larges ou plus profonds, réseau comme feature des arbres (+0,0007 contre +0,0013 en mélange), audio, scv, s1_ens18, ste_row, rétroaction de pertinence (seulement dev_uniform), top 384, familles v9h4 et arbres v9h4 en plus de f23.
+- Non fait (refus du système de permissions, puis décision de l'orchestrateur) : réentraînement sur dev + dev_uniform (`dc/s2_retrain.py`, `scripts/s2_R*.sh` prêts, jamais lancés).
+
+## Flotte g3r complète (machine 1, 06 h 00)
+
+- `s2_g3rA` = 12 réseaux g3 + rétroaction (valid 0,2034-0,2041), contre f22 : seul −0,0004 / +0,0000 ; s2_ens ×3 + g3rA : −0,0000 / +0,0001 ; ×2 : −0,0000 / +0,0002 ; dans la recette g3B ×2 + g3rA ×2 + hA + ycA + v9h3 : −0,0001 / +0,0002. **Rien sur dev : g3r n'entre pas dans le mélange.**
+- Machine 2 en cours (06 h 00) : g4b (`s2_g4k256_*`, v9h4) 1re graine valid 0,2051 ; g4a384 (top 384) 1re graine 0,2052 ; g4r en préparation. Évaluation contre f23 prête : `scripts/s2_ev5.sh`.
+
 ## Réentraînement sur dev + dev_uniform (demande de 4 h 20) : NON LANCÉ (04 h 30)
 
 - Le code est prêt : `dc/s2_train.py --extra-train dev dev_uniform` (ajoute les requêtes étiquetées de ces ensembles à l'entraînement, arrêt toujours sur les 3 000 dernières de rr_train), `dc/s2_retrain.py` (relance un réseau fini avec ses arguments et sa graine, nom `<name>R`, prédit seulement holdout et test), `scripts/s2_R{a,b,c,d}.sh` (les 15 réseaux g3B, 2 jobs par GPU).
