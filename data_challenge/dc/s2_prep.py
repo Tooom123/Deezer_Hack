@@ -1,11 +1,11 @@
-"""S2 (listwise neural re-ranker), step 1: per-query tensors of the top-K candidates of the first pass.
+﻿"""S2 (listwise neural re-ranker), step 1: per-query tensors of the top-K candidates of the first pass.
 
 For every set, the K best v8 rows of each query by the first-pass score (data/p1/lr/<set>.npy: lambdarank v9p, out of
 fold on rr_train, full model elsewhere) with their v9p features turned into [-1, 1] by a quantile transform fitted on
 the top-K rows of rr_train (missing values -> 0 plus a missing flag), the first-pass score as a z-score inside the
 query and the rank, the candidate tids, labels, the last visible tracks (<= 25) and the scenario.
 
-  python -m dc.s2_prep [sets...]      env: S2_K (256), S2_DEV (cuda:1); rr_train first (fits the transform)
+  python -m dc.s2_prep [sets...]      env: S2_K (256), S2_DEV (cuda:1), S2_VER (v9p); rr_train first (fits the transform)
 Writes data/s2/k<K>/<set>.{X,rows,tid,label}.npy (X float16 [nq, K, F]), <set>.{seeds,scen}.npy, knots.npz
 """
 import os
@@ -18,10 +18,10 @@ from dc.common import DATA, FEATS, Queries, log
 
 K = int(os.environ.get("S2_K", "256"))
 DEV = os.environ.get("S2_DEV", "cuda:1")
-VER = "v9p"
+VER = os.environ.get("S2_VER", "v9p")                       # feature matrix (v9w = v9p + st prf tk)
 NSEED = 25
 NKNOT = 1001
-OUT = DATA / "s2" / f"k{K}"
+OUT = DATA / "s2" / (f"k{K}" if VER == "v9p" else f"k{K}_{VER}")
 
 
 def topk_rows(ptr, p1):
@@ -36,7 +36,7 @@ def topk_rows(ptr, p1):
     cnt = np.maximum(np.diff(ptr), 1)
     mean = np.bincount(r, weights=v, minlength=nq) / cnt
     sd = np.sqrt(np.bincount(r, weights=(v - mean[r]) ** 2, minlength=nq) / cnt) + 1e-9
-    z = ((v - mean[r]) / sd).astype(np.float32)
+    z = ((v - mean[r]) / sd[r]).astype(np.float32)
     return rows, z
 
 
@@ -87,7 +87,8 @@ def build(s):
     X = np.load(FEATS / VER / f"{s}.X.npy", mmap_mode="r")
     k = np.load(FEATS / VER / f"{s}.keys.npz")
     ptr, tid = k["ptr"], k["tid"]
-    label = k["label"] if "label" in k.files else np.zeros(len(tid), np.int8)
+    # holdout / lock / test labels are never read (holdout is opened only by the orchestrator)
+    label = k["label"] if ("label" in k.files and s in ("rr_train", "dev", "dev_uniform")) else np.zeros(len(tid), np.int8)
     q = Queries(s)
     assert len(ptr) - 1 == q.n and (k["qid"] == q.qid).all()
     p1 = np.load(DATA / "p1" / "lr" / f"{s}.npy").astype(np.float64)

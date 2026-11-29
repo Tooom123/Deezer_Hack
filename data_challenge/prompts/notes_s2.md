@@ -1,0 +1,59 @@
+# Notes S2 — re-ranker neuronal par liste (GPU, machine 1)
+
+## État
+
+- 00 h 30 : code écrit. `dc/s2_prep.py` (top 256 de la première passe `p1/lr` par requête, features v9p passées par une transformation en quantiles ajustée sur le top 256 de rr_train, drapeaux de valeurs manquantes, z-score et rang de la première passe, 25 derniers morceaux visibles, scénario ; `data/s2/k256/`), `dc/s2_train.py` (transformer : auto-attention entre candidats, option `--emb` (embedding cf du candidat + cosinus max/moyen/dernier avec les visibles), option `--cross` (attention croisée vers les visibles et un jeton de scénario) ; perte softmax par liste sur les positifs ; arrêt précoce sur les 3 000 dernières requêtes de rr_train ; au-delà du top 256, ordre de la première passe). Scripts `scripts/s2_v0.sh`, `scripts/s2_eval.sh` (mesures a, b, c).
+- 00 h 23 : `s2_v1a` (97 000 requêtes, `--emb --cross`, cuda:0) et `s2_v1b` (idem + `--ids` artiste/album hachés, cuda:1) lancés.
+- (heure machine locale ; ancien) job `s2_v0` lancé (attend la fin de `oof`, prépare les tenseurs sur cuda:1, entraîne un petit modèle features seules, 20 000 requêtes, sur cuda:0).
+
+## Mesures
+
+| Heure | Modèle | (a) seul vs m9p | (b) mélange avec m_lgb_v9p vs m9p | (c) mélange avec 2e passe | Note |
+|---|---|---|---|---|---|
+| 00 h 21 | `s2_v0` : features seules, auto-attention, 2 couches d=128, 20 000 requêtes (8 s d'entraînement !) ; valid rr_train 0,1958 contre 0,1965 pour la 1re passe | dev −0,0006 [−0,0009 ; −0,0003] ; dev_uniform −0,0002 [−0,0005 ; +0,0001] | dev +0,0000 [−0,0002 ; +0,0002] ; dev_uniform −0,0000 [−0,0002 ; +0,0002] | — | le petit modèle recopie la 1re passe ; préparation des tenseurs : 70 s pour tous les ensembles |
+| 00 h 25 | `s2_v1a` : 97 000 requêtes, `--emb --cross`, 3 couches d=192, 10 époques (2 min) ; valid 0,1980 contre 0,1965 | **dev +0,0008 [+0,0005 ; +0,0012] ; dev_uniform +0,0019 [+0,0015 ; +0,0024]** | **dev +0,0010 [+0,0008 ; +0,0012] ; dev_uniform +0,0014 [+0,0011 ; +0,0017]** | pas encore de 2e passe | premier gain réel ; courbe de valid encore montante à la fin |
+| 00 h 25 | `s2_v1b` = v1a + artiste/album hachés (`--ids`) | dev −0,0002 [−0,0005 ; −0,0000] | dev +0,0001 [−0,0002 ; +0,0004] | — | sur-apprentissage des tables d'identifiants : abandonné |
+| 00 h 30 | `s2_v2b` = v1a entraîné 25 époques (3 min) ; valid 0,1990 | **dev +0,0012 [+0,0007 ; +0,0016] ; dev_uniform +0,0022 [+0,0016 ; +0,0028]** | **dev +0,0013 [+0,0010 ; +0,0016] ; dev_uniform +0,0021 [+0,0017 ; +0,0024]** | — | meilleur à 00 h 30 |
+| 00 h 30 | `s2_v2a` : plus gros (d=256, 4 couches), 25 époques ; valid 0,1981 | dev +0,0008 [+0,0004 ; +0,0012] ; dev_uniform +0,0018 | dev +0,0009 [+0,0007 ; +0,0012] ; dev_uniform +0,0016 | — | plus gros n'aide pas à ce réglage |
+| 00 h 30 | `s2_v1a` ×2 + m_lgb_v9p ×1 | | dev +0,0010 ; dev_uniform +0,0016 | — | poids 1:1 au moins aussi bon |
+| 00 h 50 | `s2_v4` = v2b + embeddings d'items figés de `nnp4` (= recette nnp1 ; `nn_nnp1.pt` absent de la machine 1) ; valid 0,1986 | dev +0,0009 [+0,0004 ; +0,0013] ; dev_uniform +0,0019 [+0,0014 ; +0,0025] | dev +0,0013 [+0,0010 ; +0,0016] ; dev_uniform +0,0021 [+0,0017 ; +0,0025] | **(c) + m_lgb_v9s contre m_lgb_v9s seul : dev +0,0007 [+0,0004 ; +0,0010] ; dev_uniform +0,0016 [+0,0012 ; +0,0020]**. Contre m9p : dev +0,0016 [+0,0013 ; +0,0020], dev_uniform +0,0028 | nnp4 n'ajoute rien de net à lui seul |
+| 00 h 50 | **moyenne de rangs de 4 graines de v2b** (`s2_v2b`, `_s1`, `_s2`, `_s3` ; valid 0,1990/0,1989/0,1989/0,1983) | **dev +0,0018 [+0,0014 ; +0,0022] ; dev_uniform +0,0031 [+0,0025 ; +0,0036]** | 4 graines ×1 + lgb ×4 : dev +0,0016 ; ×2,5 : dev +0,0017 [+0,0014 ; +0,0020], dev_uniform +0,0028 | — | **les graines comptent beaucoup** ; le réseau moyenné bat déjà LightGBM seul : il faut lui donner plus de poids dans le mélange |
+
+| 01 h 00 | `s2_v3a` (dropout 0,2, 40 ép.), `s2_v3b` (lr 1e-3), `s2_v3c` (batch 64, lr 3e-4) ; valid 0,1991 / 0,1991 / 0,1986 | — | dev +0,0014 / +0,0015 / +0,0014 ; dev_uniform +0,0020 / +0,0021 / +0,0020 | — | variantes équivalentes à v2b (dans le bruit des graines) |
+| 01 h 00 | **`s2_ens8`** = moyenne des scores bruts de 8 réseaux (v2b ×4 graines, v3a, v3b, v3c, v4) | **dev +0,0019 [+0,0015 ; +0,0024] ; dev_uniform +0,0031 [+0,0026 ; +0,0037]** | ens8 ×2 + m_lgb_v9p : dev +0,0019 ; dev_uniform +0,0030 | **ens8 ×2 + m_lgb_v9s : contre m9p dev +0,0023 [+0,0019 ; +0,0026], dev_uniform +0,0032 [+0,0028 ; +0,0037] ; contre m_lgb_v9s seul dev +0,0013 [+0,0010 ; +0,0017], dev_uniform +0,0021 [+0,0016 ; +0,0025]** ; ×3 : +0,0022 / +0,0034 ; ens8 ×3 + v9s + v9p : +0,0020 / +0,0031 | 4 → 8 réseaux : presque rien de plus sur dev (+0,0018 → +0,0019) ; meilleur mélange = ens ×2 + m_lgb_v9s |
+
+## Mesures après 01 h 10
+
+| Heure | Modèle | (a) seul vs m9p | (b) + m_lgb_v9p vs m9p | (d) réseau ×2 + m_lgb_v9s (titre seul `tb_v0`) vs **f15w2** | Note |
+|---|---|---|---|---|---|
+| 01 h 15 | **`s2_w2`** = 2 graines (v2b) sur les features **v9w** (v9p + st + prf + tk, 227 colonnes après drapeaux) ; valid 0,2000 / 0,1992 | **dev +0,0029 [+0,0025 ; +0,0033] ; dev_uniform +0,0036 [+0,0031 ; +0,0042]** | dev +0,0022 ; dev_uniform +0,0026 | dev +0,0007 [+0,0004 ; +0,0010] ; dev_uniform +0,0000 [−0,0003 ; +0,0004] | les colonnes de contexte de liste en entrée aident nettement le réseau seul (2 graines v9w > 8 graines v9p) |
+
+| 01 h 17 | mélanges contre f15w2 (`scripts/s2_bl2.sh`) ; `s2_p19` = moyenne brute des 19 réseaux v9p (v2b ×4, v3a, v3b, v3c, v4, v3a_s11..14, v4_s21..23, v3b_s31..34) | p19 seul : +0,0001 / +0,0001 (n. s.) ; w2 seul : +0,0008 [+0,0004 ; +0,0011] / +0,0003 (n. s.) | | p19 ×2 + v9s : +0,0002 / +0,0001 ; w2 ×2 + v9s : +0,0007 / +0,0000 ; w2 ×2 + m_lgb_v9w : +0,0008 / +0,0004 ; w2 ×2 + p19 + v9s : +0,0008 / +0,0005 ; **w2 ×1 + p19 ×1 (sans arbres) : +0,0010 [+0,0007 ; +0,0012] / +0,0008 [+0,0004 ; +0,0011]** | les arbres n'apportent plus rien au mélange de réseaux |
+| 01 h 18 | **livré : `preds/s2_ens/` = moyenne des rangs dans la requête de s2_w2 ×1 et s2_p19 ×1** (`python -m dc.s2_avg s2_ens --rank s2_w2:1 s2_p19:1`) ; composé avec `tb_v0` | | | **contre f15w2 : dev 0,2006, +0,0009 [+0,0007 ; +0,0012] ; dev_uniform +0,0007 [+0,0004 ; +0,0011]** | **recette recommandée : s2_ens seul (poids m_lgb_v9s = 0)**, titre seul = tb_v0 |
+
+En cours (01 h 16) : 12 graines de plus sur v9w (`s2_wb`, `s2_wc`, cuda:1), top 500 (`s2_k500`, cuda:0), réseaux par plis + LightGBM avec le score du réseau en feature (`s2_oof`), mélanges contre f15w2 (`s2_bl2`).
+
+## Incident (01 h 04)
+
+- Un job `s2_w` a démarré avec l'ancien code (synchronisation pas encore faite) et a réécrit `data/s2/k256/` (contenu identique : mêmes features v9p, mêmes nœuds de quantiles) entre 00 h 03 et 00 h 05 UTC. Les réseaux qui ont lu ces fichiers pendant la réécriture (`s2_oof_f0`, `_f1`, `s2_v3a_s11..13`, `s2_v4_s21..22`, `s2_v3b_s31`) sont re-prédits depuis leurs poids (`dc/s2_repred.py`, job `s2_rp1`). Les valid rr_train sont normales. Tous les réseaux seront re-prédits avant la moyenne finale par précaution.
+
+## Message de l'orchestrateur (1 h 02) pris en compte
+
+- Référence à battre : `f15w2` (4 graines s2_v2b ×1 + m_lgb_v9s ×2, titre seul = `tb_v0`, dev 0,1996). `scripts/s2_eval.sh` mesure désormais (d) réseau ×2 + m_lgb_v9s, composé avec `tb_v0`, contre `f15w2`.
+- Moyenne livrée sous `preds/s2_ens/` à chaque amélioration.
+- (c) colonnes st en entrée : job `s2_w2` = réseau sur la matrice v9w (= v9p + st + prf + tk), tenseurs `data/s2/k256_v9w/`.
+
+## Suite prévue (01 h 00)
+
+- `s2_oof` : 5 réseaux par plis (pli = indice de requête mod 5, comme p1/lr) → `nn/s2nn/` (logit standardisé dans la requête, hors échantillon sur rr_train, NaN au-delà du top 256), puis LightGBM v9s + s2nn (22 threads) contre m_lgb_v9s. Si ça gagne plus que le mélange par rangs, c'est la voie à recommander à l'orchestrateur.
+
+## Suite prévue (00 h 52)
+
+- En cours : `s2_ba` (4 graines dropout 0,2 / 40 époques, cuda:0), `s2_bb` (3 graines de v4 avec nnp4, cuda:1), `s2_v3` (variantes lr, batch).
+- Ensuite : moyenne de toutes les graines (`dc/s2_avg.py` → `preds/s2_ens/`), mélange avec m_lgb_v9s / m_lgb_v9p en donnant plus de poids au réseau.
+
+## Suite prévue initiale
+
+1. v0 → chiffres a/b.
+2. v1 : + embeddings cf et attention croisée, 97 000 requêtes.
+3. Passage à l'échelle (d, couches, graines) sur les deux GPU si le mélange gagne.

@@ -25,6 +25,8 @@ Seul canal : une commande SSM interactive. Les outils l'enveloppent :
 - Un job détaché doit se terminer par une ligne repère (`echo "XXX DONE"`). Ne lance jamais deux jobs du même nom.
 - Sorties tronquées : les journaux passent par `grep` ; ajoute `--line-buffered` si tu filtres la sortie d'un entraînement.
 
+**Si un `rsync` vers `relay:` répond « Connection refused »** : Modal a redémarré le conteneur du relais sur une autre adresse. Lance `bash /home/wass/track2/tools/relay_refresh.sh` depuis le portable (il remet la bonne adresse sur les deux machines), puis recommence.
+
 Transferts (aucune copie directe depuis le portable) : le volume Modal sert de pivot, à travers un relais rsync. Depuis une machine : `rsync -a <src> relay:/vol/out/aws/<dossier>/` (vers le pivot) et `rsync -a relay:/vol/out/aws/<dossier>/<x> <dst>` (depuis le pivot ; l'autre machine le voit aussitôt). Du pivot vers le portable : `scripts/pull_aws_runs.sh <run> ...` pour des runs. **Aucun job Modal** (budget plafonné à 30 €).
 
 ## Données (dans `/data/Deezer_Hack/data` sur les machines ; `dc/common.py` donne les chemins et les chargeurs)

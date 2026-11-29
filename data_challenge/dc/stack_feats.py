@@ -103,7 +103,7 @@ def build(set_name):
     cnt = np.maximum(np.bincount(qi, minlength=nq), 1)
     mean = np.bincount(qi, weights=v, minlength=nq) / cnt
     sd = np.sqrt(np.bincount(qi, weights=(v - mean[qi]) ** 2, minlength=nq) / cnt) + 1e-9
-    z = (v - mean[qi]) / sd
+    z = (v - mean[qi]) / sd[qi]
     out_dir = DATA / "extra" / NAME
     out_dir.mkdir(parents=True, exist_ok=True)
     if set_name == "rr_train":                                  # rank -> precision curve, from out-of-fold scores only
