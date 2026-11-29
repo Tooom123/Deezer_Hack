@@ -16,6 +16,8 @@ for name in sys.argv[2:]:
     for k in ("k", "layers", "d", "heads", "drop", "lr", "wd", "bs", "epochs", "evals_per_epoch", "patience", "seed",
               "n_train", "n_valid"):
         cmd += ["--" + k.replace("_", "-"), str(a[k])]
+    if a.get("cdrop"):                                             # networks trained with candidate dropout keep it
+        cmd += ["--cdrop", str(a["cdrop"])]
     for f in ("emb", "cross", "ids"):
         if a.get(f):
             cmd.append(f"--{f}")

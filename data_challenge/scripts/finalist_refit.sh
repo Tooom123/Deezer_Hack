@@ -4,7 +4,7 @@
 # Only after the user's agreement to the refit (see « Décisions en attente » in submissions/LOG.md).
 #   bash scripts/finalist_refit.sh [run, default f23R] [reference, default f23]
 set -e
-RUN=${1:-f23R}; REF=${2:-f23}
+RUN=${1:-f24R}; REF=${2:-f24}
 D=/home/wass/track2/Deezer_Hack; cd $D
 R="bash $D/data_challenge/run.sh"
 read -r HOST PORT < <(head -1 ~/.dc_relay)

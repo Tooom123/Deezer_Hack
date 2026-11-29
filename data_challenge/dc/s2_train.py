@@ -223,6 +223,9 @@ def batches(D, idx, bs):
         yield {k: v[i] for k, v in D.items()}
 
 
+TTA = [0, 0.5]                                                     # passes and hiding probability at prediction (--tta, --tta-p)
+
+
 @torch.no_grad()
 def predict(net, D, cf, bs=256):
     net.eval()
@@ -231,7 +234,22 @@ def predict(net, D, cf, bs=256):
     idx = torch.arange(n, device=D["scen"].device)
     for b in batches(D, idx, bs):
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            out.append(net(b, cf).float())
+            full = net(b, cf).float()
+        if TTA[0] > 0:
+            # test-time augmentation matching --cdrop: average, over TTA[0] passes with random candidates hidden, the
+            # scores centred on the visible candidates of the pass; the full pass counts once
+            real = b["tid"] >= 0
+            ctr = lambda s, m: s - (s.masked_fill(~m, 0).sum(1, keepdim=True) / m.sum(1, keepdim=True).clamp_min(1))
+            acc, cnt = ctr(full, real).masked_fill(~real, 0), real.float()
+            for _ in range(TTA[0]):
+                dm = (torch.rand(b["tid"].shape, device=b["tid"].device) < TTA[1]) & real
+                b2 = dict(b); b2["tid"] = b["tid"].masked_fill(dm, -1)
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    s = net(b2, cf).float()
+                keep = real & ~dm
+                acc += ctr(s, keep).masked_fill(~keep, 0); cnt += keep.float()
+            full = (acc / cnt.clamp_min(1)).masked_fill(~real, -1e4)
+        out.append(full)
     net.train()
     return torch.cat(out)
 
@@ -280,6 +298,10 @@ def main():
     ap.add_argument("--data", default="", help="tensor folder under data/s2 (default k<K>; k256_v9w = v9w features)")
     ap.add_argument("--cdrop", type=float, default=0.0, help="training only: hide each candidate of a list with this probability "
                     "(padded out of the attention and of the loss), a list-level augmentation; 0 = off")
+    ap.add_argument("--tta", type=int, default=0, help="with --predict-only: number of extra prediction passes with candidates hidden (0 = off)")
+    ap.add_argument("--tta-p", type=float, default=0.5, help="hiding probability of the --tta passes")
+    ap.add_argument("--pred-name", default="", help="with --predict-only: folder under data/preds (default: the model name)")
+    ap.add_argument("--fdrop", type=float, default=0.0, help="training only: zero each feature value of a candidate with this probability; 0 = off")
     ap.add_argument("--sdrop", type=float, default=0.0, help="training only: hide each visible track (except the last) with this "
                     "probability in the embedding and cross-attention inputs; 0 = off")
     a = ap.parse_args()
@@ -346,6 +368,8 @@ def main():
                     dm = (torch.rand(b["tid"].shape, device=b["tid"].device) < a.cdrop) & (b["tid"] >= 0)
                     b["tid"] = b["tid"].masked_fill(dm, -1)
                     b["lab"] = b["lab"].masked_fill(dm, 0)
+                if a.fdrop > 0:                                    # zero random feature values of the candidates
+                    b["X"] = b["X"] * (torch.rand(b["X"].shape, device=b["X"].device) >= a.fdrop)
                 if a.sdrop > 0:                                    # hide visible tracks of the cross-attention memory
                     sm = (torch.rand(b["seeds"].shape, device=b["seeds"].device) < a.sdrop) & (b["seeds"] >= 0)
                     sm[:, -1] = False                              # the last visible track always stays
@@ -378,6 +402,8 @@ def main():
         torch.cuda.empty_cache()
 
     net.load_state_dict(torch.load(path, map_location=dev))
+    if a.predict_only and a.tta > 0:
+        TTA[0], TTA[1] = a.tta, a.tta_p
     from dc.common import FEATS
     for s in (["rr_train"] + a.predict if a.fold >= 0 else a.predict):
         D = load_set(s, K, dev)
@@ -406,7 +432,7 @@ def main():
         pred[rows[ok]] = sc[ok] + 100.0
         if oof:
             pred[np.arange(nq)[r] % a.nfold != a.fold] = np.nan
-        pdir = DATA / "preds" / a.name
+        pdir = DATA / "preds" / (a.pred_name or a.name)
         pdir.mkdir(parents=True, exist_ok=True)
         np.save(pdir / f"{s}.npy", pred)
         log(f"[{a.name}] {s}: predictions written ({len(pred):,} rows)")
