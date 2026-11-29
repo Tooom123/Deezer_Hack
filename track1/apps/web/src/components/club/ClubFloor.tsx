@@ -44,8 +44,10 @@ export function tileLit(c: number, r: number, cols: number, rows: number, beat: 
 export interface ClubLive {
   /** temps musicaux écoulés */
   beats: number;
-  /** 0..1 : la salle danse ensemble (tout s'allume davantage) */
+  /** 0..1 : la salle danse ensemble (tout s'allume davantage) ; règle aussi l'humeur */
   heat: number;
+  /** 0..1 : niveau sonore de la musique (égaliseur du fond), si connu */
+  level?: number;
 }
 
 /* ------------------------------------------------------------------ dalles */
@@ -79,7 +81,7 @@ export function LedFloor({
     [n],
   );
   const geo = useMemo(() => {
-    const g = new THREE.BoxGeometry(size * 0.9, 0.06, size * 0.9);
+    const g = new THREE.BoxGeometry(size * 0.965, 0.06, size * 0.965);
     g.translate(0, -0.03, 0); // dessus des dalles à y = 0
     return g;
   }, [size]);
@@ -121,9 +123,11 @@ export function LedFloor({
   }, [cols, rows, size, z0, n]);
 
   const tmp = useMemo(() => new THREE.Color(), []);
+  const mood = useMemo(() => new THREE.Color(), []);
   useFrame((_, dt) => {
     const m = ref.current;
     if (!m) return;
+    moodColor(live.heat, "b", mood);
     const beat = Math.floor(live.beats);
     const ph = live.beats - beat;
     const pulse = Math.exp(-ph * 3.5);
@@ -134,7 +138,8 @@ export function LedFloor({
       const on = tileLit(i % cols, Math.floor(i / cols), cols, rows, beat);
       g[i] = on ? 1 : g[i]! * decay;
       const k = (0.03 + 0.97 * g[i]! * (0.7 + 0.3 * pulse)) * bright;
-      m.setColorAt(i, tmp.copy(base[i]!).multiplyScalar(k));
+      // les dalles prennent un peu la couleur de l'humeur de la salle
+      m.setColorAt(i, tmp.copy(base[i]!).lerp(mood, 0.3).multiplyScalar(k));
     }
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
@@ -530,5 +535,237 @@ export function ClubLights({ live }: { live: ClubLive }) {
         target={tB}
       />
     </>
+  );
+}
+
+/* ------------------------------------------------------------ humeur */
+/** Humeur de la salle selon l'ambiance (0..1) : calme (bleu nuit), chaud (violet, rose), feu. */
+const MOODS = [
+  { at: 0, a: "#1B2A8F", b: "#3A1C8C", c: "#0B5FA8" },
+  { at: 0.45, a: "#7A1FD6", b: "#E0389C", c: "#2A7BFF" },
+  { at: 0.75, a: "#E02E5A", b: "#FF8A00", c: "#C04DFF" },
+  { at: 1, a: "#FF3D3D", b: "#FFC21F", c: "#FF4FB8" },
+];
+const tmpA = new THREE.Color();
+const tmpB = new THREE.Color();
+export function moodColor(heat: number, key: "a" | "b" | "c", out: THREE.Color): THREE.Color {
+  const h = Math.max(0, Math.min(1, heat));
+  let i = 0;
+  while (i < MOODS.length - 2 && h > MOODS[i + 1]!.at) i++;
+  const m0 = MOODS[i]!;
+  const m1 = MOODS[i + 1]!;
+  const t = (h - m0.at) / Math.max(1e-6, m1.at - m0.at);
+  tmpA.set(m0[key]);
+  tmpB.set(m1[key]);
+  return out.copy(tmpA).lerp(tmpB, Math.max(0, Math.min(1, t)));
+}
+
+const skyVert = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+const skyFrag = /* glsl */ `
+  uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform float uT; uniform float uPulse; uniform float uHeat;
+  varying vec2 vUv;
+  float n2(vec2 p) { return sin(p.x) * sin(p.y); }
+  void main() {
+    vec2 p = vUv * vec2(3.0, 1.0);
+    // nappes de couleur qui ondulent (aurore), plus vives et plus rapides quand ça chauffe
+    float w = n2(p * 2.2 + vec2(uT * 0.12, uT * 0.05)) + 0.5 * n2(p * 4.1 - vec2(uT * 0.2, 0.0));
+    vec3 col = mix(uA, uB, smoothstep(-0.8, 0.9, w + (vUv.x - 0.5)));
+    col = mix(col, uC, smoothstep(0.4, 1.2, n2(p * 1.3 + uT * 0.07)) * 0.6);
+    // halo de l'horizon, juste derrière la piste
+    float horizon = exp(-pow((vUv.y - 0.06) * 7.0, 2.0));
+    float fade = smoothstep(1.0, 0.05, vUv.y); // noir en haut
+    vec3 c = col * (0.18 + 0.35 * uHeat) * fade + col * horizon * (0.5 + 0.6 * uPulse);
+    gl_FragColor = vec4(c, 1.0);
+  }
+`;
+
+/**
+ * Le fond derrière la piste : un ciel en nappes de couleur, un mur d'égaliseur LED qui bat sur
+ * la musique et l'horizon qui s'embrase sur le temps. Les couleurs suivent l'humeur de la salle
+ * (`live.heat`) : bleu nuit au calme, violet et rose quand ça chauffe, rouge-orange au feu.
+ */
+export function ClubBackdrop({
+  live,
+  z = -11,
+  width = 40,
+}: {
+  live: ClubLive;
+  z?: number;
+  width?: number;
+}) {
+  const sky = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: skyVert,
+        fragmentShader: skyFrag,
+        uniforms: {
+          uA: { value: new THREE.Color() },
+          uB: { value: new THREE.Color() },
+          uC: { value: new THREE.Color() },
+          uT: { value: 0 },
+          uPulse: { value: 0 },
+          uHeat: { value: 0 },
+        },
+        depthWrite: false,
+        fog: false,
+      }),
+    [],
+  );
+  const bars = useRef<THREE.InstancedMesh>(null);
+  const N = 56;
+  const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 0.1), []);
+  const mat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ toneMapped: false, fog: false });
+    return m;
+  }, []);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const col = useMemo(() => new THREE.Color(), []);
+  const heat = useRef(0);
+  useFrame(({ clock }, dt) => {
+    const t = clock.elapsedTime;
+    heat.current += (live.heat - heat.current) * Math.min(1, dt * 0.8); // l'humeur change en douceur
+    const h = heat.current;
+    const ph = live.beats % 1;
+    const pulse = Math.exp(-ph * 4);
+    const u = sky.uniforms;
+    moodColor(h, "a", u.uA!.value);
+    moodColor(h, "b", u.uB!.value);
+    moodColor(h, "c", u.uC!.value);
+    u.uT!.value = t * (0.6 + 1.4 * h);
+    u.uPulse!.value = pulse * (0.4 + 0.6 * h);
+    u.uHeat!.value = h;
+    const m = bars.current;
+    if (!m) return;
+    const lvl = live.level ?? 0.5;
+    const step = width / N;
+    for (let i = 0; i < N; i++) {
+      const x = -width / 2 + (i + 0.5) * step;
+      const centre = 1 - Math.abs(x) / (width / 2);
+      const wob = 0.5 + 0.5 * Math.sin(i * 0.9 + t * (2 + 3 * h)) * Math.sin(i * 0.37 - t * 1.3);
+      const hgt =
+        0.3 + (0.6 + 2.6 * h) * (0.35 + 0.65 * lvl) * wob * (0.5 + centre) * (0.6 + 0.6 * pulse);
+      dummy.position.set(x, hgt / 2 - 0.2, z + 0.5);
+      dummy.scale.set(step * 0.62, hgt, 1);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+      moodColor(Math.min(1, h + 0.25 * (1 - centre)), i % 3 === 0 ? "c" : i % 2 ? "a" : "b", col);
+      m.setColorAt(i, col.multiplyScalar(0.35 + 0.65 * (0.4 + 0.6 * pulse) * (0.5 + h)));
+    }
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  });
+  return (
+    <group>
+      <mesh position={[0, 7, z]} material={sky} renderOrder={-10}>
+        <planeGeometry args={[width * 1.6, 18]} />
+      </mesh>
+      <instancedMesh ref={bars} args={[geo, mat, N]} frustumCulled={false} />
+    </group>
+  );
+}
+
+/* --------------------------------------------- aura d'un perso très en forme */
+/**
+ * Autour d'un perso dont l'énergie perso est haute : un anneau qui s'ouvre au sol sur chaque
+ * temps, des étincelles qui tournent et montent en spirale, une colonne de lumière à sa couleur.
+ * `getLevel()` 0..1 (0 = rien) ; tout apparaît et disparaît en fondu.
+ */
+export function EnergyAura({
+  color,
+  getLevel,
+  getBeats,
+}: {
+  color: string;
+  getLevel: () => number;
+  getBeats: () => number;
+}) {
+  const ring = useRef<THREE.Mesh>(null);
+  const ring2 = useRef<THREE.Mesh>(null);
+  const pillar = useRef<THREE.Mesh>(null);
+  const sparks = useRef<THREE.InstancedMesh>(null);
+  const S = 18;
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const c = useMemo(() => new THREE.Color(color).lerp(new THREE.Color("#ffffff"), 0.25), [color]);
+  const lvl = useRef(0);
+  const pillarMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+        fragmentShader: `uniform vec3 uC; uniform float uA; varying vec2 vUv;
+          void main(){ float a = (1.0 - vUv.y) * (1.0 - vUv.y) * uA; gl_FragColor = vec4(uC * 1.6, a); }`,
+        uniforms: { uC: { value: c }, uA: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      }),
+    [c],
+  );
+  useFrame((_, dt) => {
+    lvl.current += (getLevel() - lvl.current) * Math.min(1, dt * 2.5);
+    const L = lvl.current;
+    const b = getBeats();
+    const ph = ((b % 1) + 1) % 1;
+    const visible = L > 0.02;
+    [ring, ring2].forEach((r, k) => {
+      const m = r.current;
+      if (!m) return;
+      m.visible = visible;
+      const p = (ph + k * 0.5) % 1;
+      m.scale.setScalar(0.5 + p * 1.6);
+      (m.material as THREE.MeshBasicMaterial).opacity = L * (1 - p) * 0.9;
+    });
+    if (pillar.current) {
+      pillar.current.visible = visible;
+      pillarMat.uniforms.uA!.value = L * (0.35 + 0.35 * Math.exp(-ph * 4));
+    }
+    const m = sparks.current;
+    if (!m) return;
+    m.visible = visible;
+    for (let i = 0; i < S; i++) {
+      const prog = (b * 0.25 + i / S) % 1;
+      const a = i * 2.4 + b * 1.2;
+      const r = 0.55 + 0.15 * Math.sin(i + b);
+      dummy.position.set(Math.cos(a) * r, 0.1 + prog * 2.2, Math.sin(a) * r);
+      const sc = 0.035 * L * Math.sin(Math.PI * prog) * (1 + Math.exp(-ph * 5));
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <group>
+      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+        <ringGeometry args={[0.55, 0.62, 48]} />
+        <meshBasicMaterial
+          color={c}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh ref={ring2} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+        <ringGeometry args={[0.55, 0.6, 48]} />
+        <meshBasicMaterial
+          color={c}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh ref={pillar} position={[0, 1.4, 0]} material={pillarMat}>
+        <cylinderGeometry args={[0.45, 0.7, 2.8, 32, 1, true]} />
+      </mesh>
+      <instancedMesh ref={sparks} args={[undefined, undefined, S]} frustumCulled={false}>
+        <sphereGeometry args={[1, 8, 6]} />
+        <meshBasicMaterial color={c} toneMapped={false} />
+      </instancedMesh>
+    </group>
   );
 }

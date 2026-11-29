@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 
 VOLUME_APERO = 0.62
 VOLUME_PISTE = 1.0
+# le volume monte aussi avec l'ambiance (indice 0..100), en même temps que le décor de la Scène
+VOLUME_RANGE: dict[str, tuple[float, float]] = {"apero": (0.6, 0.78), "piste": (0.8, 1.0)}
 
 
 class AmbianceEngine:
@@ -50,7 +52,10 @@ class AmbianceEngine:
         )
 
     async def on_tick(self, ts: int) -> None:
-        target_vol = VOLUME_PISTE if self.party.ambiance == "piste" else VOLUME_APERO
+        lo, hi = VOLUME_RANGE["piste" if self.party.ambiance == "piste" else "apero"]
+        unisson_now = self.party.services.get("unisson")
+        u = unisson_now.u100() / 100.0 if unisson_now is not None else 0.0
+        target_vol = lo + (hi - lo) * max(0.0, min(1.0, u))
         self.volume += (target_vol - self.volume) * 0.15
 
         if not self.party.flags.get("ambiance_auto", True):

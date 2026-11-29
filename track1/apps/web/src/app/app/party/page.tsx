@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppShell, Mosaic, PageTitle, ShakerWord } from "@/components/deezer/AppShell";
 import { store, useDemoStore } from "@/components/deezer/data";
-import { IconChevronRight, IconPhone, IconSearch, IconTv, IconWave } from "@/components/deezer/icons";
+import {
+  IconChevronRight,
+  IconPhone,
+  IconSearch,
+  IconTv,
+  IconWave,
+} from "@/components/deezer/icons";
 import { Spinner } from "@/components/ui/primitives";
 import type { NightBrief, ProfileFeed } from "@/components/memories/types";
 import { api } from "@/lib/api";
@@ -42,7 +48,10 @@ export default function PartyTab() {
     setBusy("create");
     setError(null);
     try {
-      const { code: c } = await api.createParty(account?.name ?? "Léa");
+      const { code: c } = await api.createParty(
+        account?.name ?? "Léa",
+        title.trim() || "Ma soirée",
+      );
       store.setLive({ code: c, title: title.trim() || "Ma soirée" });
       router.push(`/app/party/${c}`);
     } catch {
@@ -76,11 +85,17 @@ export default function PartyTab() {
       </p>
 
       {live ? (
-        <Link href={`/app/party/${live.code}`} className="mx-4 mt-5 block rounded-beat bg-purple p-5 text-white">
+        <Link
+          href={`/app/party/${live.code}`}
+          className="mx-4 mt-5 block rounded-beat bg-purple p-5 text-white"
+        >
           <span className="flex items-center gap-2 text-sm font-bold text-white/85">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-acid" /> En cours · code {live.code}
+            <span className="h-2 w-2 animate-pulse rounded-full bg-acid" /> En cours · code{" "}
+            {live.code}
           </span>
-          <p className="mt-2 font-display text-[1.9rem] font-extrabold leading-tight">{live.title}</p>
+          <p className="mt-2 font-display text-[1.9rem] font-extrabold leading-tight">
+            {live.title}
+          </p>
           <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold">
             Piloter la soirée <IconChevronRight size={16} />
           </span>
@@ -89,8 +104,8 @@ export default function PartyTab() {
         <section className="mx-4 mt-5 overflow-hidden rounded-beat bg-gradient-to-br from-purple-700 via-purple-900 to-black p-5">
           <p className="font-display text-[2rem] font-extrabold leading-[1.02]">Lance ta soirée</p>
           <p className="mt-2 text-sm text-white/80">
-            Tes invités scannent, ajoutent leurs goûts (même depuis Spotify ou Apple Music), et le DJ
-            mélange tout le monde.
+            Tes invités scannent, ajoutent leurs goûts (même depuis Spotify ou Apple Music), et le
+            DJ mélange tout le monde.
           </p>
           <label htmlFor="ptitle" className="mt-4 block text-xs font-semibold text-white/70">
             Nom de la soirée
@@ -148,7 +163,10 @@ export default function PartyTab() {
           <ul className="mt-3 space-y-2 px-4">
             {nights.map((n) => (
               <li key={n.id}>
-                <Link href={`/night/${n.id}`} className="flex items-center gap-3 rounded-beat bg-raised p-3">
+                <Link
+                  href={`/night/${n.id}`}
+                  className="flex items-center gap-3 rounded-beat bg-raised p-3"
+                >
                   <Mosaic covers={n.covers.length ? n.covers : [n.cover]} className="h-14 w-14" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{n.title}</p>
@@ -170,7 +188,9 @@ export default function PartyTab() {
                   <Mosaic covers={n.covers} className="h-14 w-14" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{n.title}</p>
-                    <p className="truncate text-sm text-muted">avec {n.host} · {n.trackCount} titres</p>
+                    <p className="truncate text-sm text-muted">
+                      avec {n.host} · {n.trackCount} titres
+                    </p>
                   </div>
                   <IconChevronRight size={20} className="text-muted" />
                 </Link>
@@ -184,10 +204,26 @@ export default function PartyTab() {
         <h2 className="text-xl font-extrabold">Comment ça marche</h2>
         <ol className="mt-3 space-y-2">
           {[
-            [IconPhone, "Tes invités scannent le QR", "Un prénom, c'est tout : pas d'app ni de compte."],
-            [IconSearch, "Chacun ajoute ses goûts", "En cherchant des artistes, ou en important depuis Spotify ou Apple Music."],
-            [IconTv, "La Scène sur la TV", "Le DJ vocal enchaîne des titres complets du catalogue Deezer."],
-            [IconWave, "La salle choisit", "Les téléphones sentent qui danse ensemble ; le DJ suit."],
+            [
+              IconPhone,
+              "Tes invités scannent le QR",
+              "Un prénom, c'est tout : pas d'app ni de compte.",
+            ],
+            [
+              IconSearch,
+              "Chacun ajoute ses goûts",
+              "En cherchant des artistes, ou en important depuis Spotify ou Apple Music.",
+            ],
+            [
+              IconTv,
+              "La Scène sur la TV",
+              "Le DJ vocal enchaîne des titres complets du catalogue Deezer.",
+            ],
+            [
+              IconWave,
+              "La salle choisit",
+              "Les téléphones sentent qui danse ensemble ; le DJ suit.",
+            ],
           ].map(([Icon, t, d], i) => {
             const I = Icon as typeof IconTv;
             return (

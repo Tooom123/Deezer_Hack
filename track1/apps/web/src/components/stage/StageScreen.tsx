@@ -260,6 +260,8 @@ function EmptyStage({ code, url, reachable }: { code: string; url: string; reach
   const reduced = useReducedMotion();
   const nuit = CHARACTERS.find((c) => c.id === "nuit") ?? CHARACTERS[0]!;
   const [gl, setGl] = useState(false);
+  // la soirée doit avoir un nom avant d'ouvrir ses portes : le QR reste verrouillé jusque-là
+  const named = Boolean(usePartyStore((s) => s.party?.title));
   useEffect(() => {
     void import("./Stage3D").then((m) => setGl(m.webglAvailable()));
   }, []);
@@ -270,27 +272,55 @@ function EmptyStage({ code, url, reachable }: { code: string; url: string; reach
         <p className="beat-text-glow rise-in font-display text-[15vh] font-extrabold leading-[0.8]">
           Deezy
         </p>
-        <PartyTitle code={code} />
+        <PartyTitle code={code} autoFocus={!named} />
         <div className="flex items-center gap-[2.4vw]">
           <div
-            className="beat-glow shrink-0 rounded-[3vh] bg-white p-[1.8vh]"
+            className={`relative shrink-0 overflow-hidden rounded-[3vh] p-[1.8vh] transition-[background-color,box-shadow] duration-scene ${named ? "beat-glow bg-white" : "bg-white/10 ring-2 ring-inset ring-white/20"}`}
             style={{ width: "min(36vh, 30vw)", height: "min(36vh, 30vw)" }}
           >
-            <QRCodeSVG
-              value={url}
-              size={720}
-              style={{ width: "100%", height: "100%" }}
-              title={`Rejoindre ${url}`}
-            />
+            {named ? (
+              <QRCodeSVG
+                value={url}
+                size={720}
+                style={{ width: "100%", height: "100%" }}
+                title={`Rejoindre ${url}`}
+              />
+            ) : (
+              <div className="grid h-full w-full place-items-center text-white/70">
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden
+                  className="h-[9vh] w-[9vh]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="4" y="10.5" width="16" height="10" rx="2.5" />
+                  <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+                </svg>
+              </div>
+            )}
           </div>
           <div className="min-w-0">
             <p className="font-display text-[5.4vh] font-extrabold leading-[0.95]">
-              Scannez
-              <br />
-              pour entrer
+              {named ? (
+                <>
+                  Scannez
+                  <br />
+                  pour entrer
+                </>
+              ) : (
+                <>
+                  Nommez
+                  <br />
+                  la soirée
+                </>
+              )}
             </p>
             <p className="mt-[1.4vh] text-[2.2vh] font-medium text-white/60">
-              Un prénom, et vous dansez.
+              {named ? "Un prénom, et vous dansez." : "Le QR s'affiche dès qu'elle a un nom."}
             </p>
             {!reachable && (
               <p className="mt-[1.4vh] max-w-[22vw] text-[1.7vh] font-semibold text-orange">
@@ -315,7 +345,7 @@ function EmptyStage({ code, url, reachable }: { code: string; url: string; reach
 }
 
 /** Le nom de la soirée, saisi sur la TV : il s'affiche en tête de chaque téléphone. */
-function PartyTitle({ code }: { code: string }) {
+function PartyTitle({ code, autoFocus = false }: { code: string; autoFocus?: boolean }) {
   const saved = usePartyStore((s) => s.party?.title ?? "");
   const [value, setValue] = useState(saved);
   const [editing, setEditing] = useState(false);
@@ -343,6 +373,7 @@ function PartyTitle({ code }: { code: string }) {
       <div className="flex items-center gap-[1vw] rounded-[2vh] border-2 border-white/30 bg-white/[0.12] px-[1.4vw] py-[1.2vh] backdrop-blur-md transition-colors focus-within:border-purple focus-within:bg-black/50 hover:border-white/50">
         <input
           id="party-title"
+          autoFocus={autoFocus}
           value={value}
           maxLength={40}
           onFocus={() => setEditing(true)}
@@ -352,18 +383,28 @@ function PartyTitle({ code }: { code: string }) {
           placeholder="Ex. : Anniv de Léa"
           className="min-w-0 flex-1 bg-transparent font-display text-[4.4vh] font-extrabold leading-tight text-white placeholder:text-white/40 focus-visible:outline-none"
         />
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden
-          className="h-[3.4vh] w-[3.4vh] shrink-0 text-white/70"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
+        {editing && value.trim() ? (
+          <button
+            type="submit"
+            onPointerDown={(e) => e.stopPropagation()}
+            className="shrink-0 rounded-full bg-purple px-[1.4vw] py-[0.8vh] font-display text-[2.2vh] font-extrabold text-white"
+          >
+            Valider
+          </button>
+        ) : (
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden
+            className="h-[3.4vh] w-[3.4vh] shrink-0 text-white/70"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+        )}
       </div>
     </form>
   );

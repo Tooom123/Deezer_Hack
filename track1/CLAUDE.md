@@ -96,6 +96,12 @@ Limites assumées : import Spotify / Apple Music simulé (artistes tirés du cat
 - **DJ** : il présente le titre suivant ~7 s avant la transition, sur la fin du titre en cours (`player.next` → `track_next`), plus au début du suivant (seul le premier titre est annoncé à son départ).
 - **Téléphone** : trois volets sans changer de page (`remote/PhoneTabs.tsx` : Soirée · direct avec le BPM · Profil, glissé du doigt, volets préchargés) ; après la connexion, ajout d'artistes par recherche ; nom de la soirée partout (souvenirs, replay, radio, hôte).
 
+**Retours de Tom (29/11, 11 h 30)**
+- **Humeur de la salle** (`club/ClubFloor.tsx` : `moodColor`, `ClubBackdrop`) : fond 3D derrière la piste (ciel en nappes, égaliseur LED, horizon qui s'embrase) qui passe du bleu nuit (calme) au violet-rose puis au rouge-orange (feu) avec l'ambiance ; les dalles prennent la teinte. Le **volume** suit aussi l'ambiance (`services/ambiance.py`, `VOLUME_RANGE`).
+- **Aura** (`EnergyAura`) autour d'un perso dont l'énergie perso dépasse 0,55 : anneaux au sol sur le temps, colonne de lumière, étincelles en spirale.
+- **Nom obligatoire** : le QR de la Scène reste verrouillé tant que la soirée n'a pas de nom ; un téléphone qui arrive avant attend (`WaitingForName`). L'app hôte envoie le nom à la création (`POST /api/parties` `title`).
+- Forçages de démo sur `/stage/[code]` : `?ambiance=0..100` (humeur), `?aura=1`.
+
 **Personnages GLB (5)** : Brume (pas balancé), Rouge (running man), Jaune (twist disco), Vert (charleston), Nuit (moonwalk, recul du fichier neutralisé par `lockRoot`). **Chaque téléphone qui scanne reçoit un perso dès son arrivée** : le moins porté de la soirée (`services/deezy.py`, `ensure_character`), modifiable à l'étape « Choisis ton perso ». Les clones passent par `SkeletonUtils.clone`, car le pantalon de Nuit est un maillage à squelette.
 - **Registre** : `components/characters/registry.ts`, avec `Character` côté `protocol.py`. `DeezyDNA.character` est choisi à l'onboarding et dans le profil.
 - **Scène 3D** : `CharacterDancer`, avec le rebond calé sur chaque temps.

@@ -17,7 +17,15 @@ import { CHARACTERS, type CharacterId } from "@/components/characters/registry";
 import { danceLife, STILL } from "@/lib/danceLife";
 import { danceOffset } from "@/lib/danceMoves";
 import { beatNow } from "@/lib/usePhase";
-import { Beams, ClubLights, Haze, LedFloor, MirrorBall, type ClubLive } from "./ClubFloor";
+import {
+  Beams,
+  ClubBackdrop,
+  ClubLights,
+  Haze,
+  LedFloor,
+  MirrorBall,
+  type ClubLive,
+} from "./ClubFloor";
 
 /** Placements en quinconce : (x, z), de gauche à droite. */
 function troupeLayout(n: number, narrow: boolean): [number, number][] {
@@ -177,6 +185,8 @@ function Scene({
   const size = useThree((s) => s.size);
   useFrame(() => {
     live.beats = reduced ? 0.5 : beatNow().beats;
+    // accueil : l'humeur passe lentement du calme au feu et revient, pour montrer la palette
+    live.heat = 0.5 + 0.35 * Math.sin(performance.now() / 9000);
   });
   const layout = troupeLayout(ids.length, size.width / Math.max(1, size.height) < 0.8);
   return (
@@ -185,6 +195,11 @@ function Scene({
       <ClubLights live={live} />
       <pointLight position={[-3, 2.5, 3]} intensity={3} color="#C04DFF" distance={10} />
       <pointLight position={[3, 2.5, 3]} intensity={3} color="#22C3FF" distance={10} />
+      <ClubBackdrop
+        live={live}
+        z={framing === "solo" ? -8 : -11}
+        width={framing === "solo" ? 24 : 40}
+      />
       <LedFloor live={live} z0={framing === "solo" ? -6 : -7.5} />
       <Beams
         live={live}

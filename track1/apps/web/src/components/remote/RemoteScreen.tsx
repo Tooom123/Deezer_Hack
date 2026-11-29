@@ -9,6 +9,7 @@ import { usePartyStore } from "@/store/party";
 import { StepDeezy, StepName, StepSensors } from "./Onboarding";
 import { RemoteLive } from "./RemoteLive";
 import { StepTastes } from "./StepTastes";
+import { RemoteFrame, StepTitle } from "./ui";
 import { PartyOverSheet } from "@/components/deezer/PartyOverSheet";
 
 type Step = "name" | "tastes" | "deezy" | "sensors" | "live";
@@ -99,7 +100,12 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
     guest?.deezy?.character,
   ]);
 
+  const party = usePartyStore((s) => s.party);
   if (!conn) return null;
+
+  // la soirée s'ouvre quand elle a un nom (saisi sur la TV) : en attendant, on patiente
+  if (party && !party.title && current === "name" && !onboarded)
+    return <WaitingForName code={code} />;
 
   switch (current) {
     case "name":
@@ -159,4 +165,19 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
         />
       );
   }
+}
+
+/** La TV n'a pas encore nommé la soirée : l'invité attend, l'écran change tout seul. */
+function WaitingForName({ code }: { code: string }) {
+  return (
+    <RemoteFrame code={code}>
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <span aria-hidden className="beat-oval mb-6 inline-block h-16 w-9 bg-purple" />
+        <StepTitle>La soirée ouvre dans un instant</StepTitle>
+        <p className="mt-3 max-w-xs text-muted">
+          L&apos;hôte lui donne un nom sur la TV. Cet écran s&apos;ouvre tout seul.
+        </p>
+      </div>
+    </RemoteFrame>
+  );
 }

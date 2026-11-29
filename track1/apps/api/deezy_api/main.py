@@ -45,6 +45,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 # --------------------------------------------------------------------- REST
 class CreatePartyIn(BaseModel):
     host_name: str | None = None
+    title: str | None = None
 
 
 @app.get("/api/health")
@@ -65,6 +66,8 @@ async def config() -> dict[str, Any]:
 @app.post("/api/parties")
 async def create_party(body: CreatePartyIn | None = None) -> dict[str, Any]:
     party = await registry.create(host_name=body.host_name if body else None)
+    if body and body.title:
+        party.title = " ".join(body.title.split())[:40] or None
     return {"code": party.code}
 
 
