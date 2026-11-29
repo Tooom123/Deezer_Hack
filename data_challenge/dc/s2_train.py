@@ -276,6 +276,7 @@ def main():
     ap.add_argument("--predict-only", action="store_true")
     ap.add_argument("--fold", type=int, default=-1, help="train without this fold (query index mod --nfold) and score only its rr_train rows")
     ap.add_argument("--nfold", type=int, default=5)
+    ap.add_argument("--extra-train", nargs="*", default=[], help="also train on these labelled sets (dev, dev_uniform): final refit only")
     ap.add_argument("--data", default="", help="tensor folder under data/s2 (default k<K>; k256_v9w = v9w features)")
     a = ap.parse_args()
     S2DATA["name"] = a.data
@@ -316,6 +317,12 @@ def main():
             nh_v = np.diff(hptr)[va_i]
             del Dall
             a.n_valid = len(va_i)
+        for s in a.extra_train:                                    # final refit: more labelled queries (never holdout)
+            assert s in ("dev", "dev_uniform"), s
+            De = load_set(s, K, dev)
+            Dt = {k: torch.cat([Dt[k], De[k]]) for k in Dt}
+            log(f"[{a.name}] + {len(De['scen']):,} training queries from {s}")
+            del De
         keep = torch.nonzero(Dt["lab"].sum(1) > 0).squeeze(1)
         log(f"[{a.name}] train {n_tr:,} queries ({len(keep):,} with a positive in the top {K}), valid {a.n_valid:,}")
         base = metric_topk(-torch.arange(K, device=dev, dtype=torch.float32)[None].expand(a.n_valid, K), Dv["lab"], nh_v)

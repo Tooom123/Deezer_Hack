@@ -22,12 +22,40 @@
 | 01 h 00 | `s2_v3a` (dropout 0,2, 40 ép.), `s2_v3b` (lr 1e-3), `s2_v3c` (batch 64, lr 3e-4) ; valid 0,1991 / 0,1991 / 0,1986 | — | dev +0,0014 / +0,0015 / +0,0014 ; dev_uniform +0,0020 / +0,0021 / +0,0020 | — | variantes équivalentes à v2b (dans le bruit des graines) |
 | 01 h 00 | **`s2_ens8`** = moyenne des scores bruts de 8 réseaux (v2b ×4 graines, v3a, v3b, v3c, v4) | **dev +0,0019 [+0,0015 ; +0,0024] ; dev_uniform +0,0031 [+0,0026 ; +0,0037]** | ens8 ×2 + m_lgb_v9p : dev +0,0019 ; dev_uniform +0,0030 | **ens8 ×2 + m_lgb_v9s : contre m9p dev +0,0023 [+0,0019 ; +0,0026], dev_uniform +0,0032 [+0,0028 ; +0,0037] ; contre m_lgb_v9s seul dev +0,0013 [+0,0010 ; +0,0017], dev_uniform +0,0021 [+0,0016 ; +0,0025]** ; ×3 : +0,0022 / +0,0034 ; ens8 ×3 + v9s + v9p : +0,0020 / +0,0031 | 4 → 8 réseaux : presque rien de plus sur dev (+0,0018 → +0,0019) ; meilleur mélange = ens ×2 + m_lgb_v9s |
 
-## À FINALISER (03 h 27) — remplace celle de 03 h 12 (même recette, plus de graines)
+## Réentraînement sur dev + dev_uniform (demande de 4 h 20) : NON LANCÉ (04 h 30)
+
+- Le code est prêt : `dc/s2_train.py --extra-train dev dev_uniform` (ajoute les requêtes étiquetées de ces ensembles à l'entraînement, arrêt toujours sur les 3 000 dernières de rr_train), `dc/s2_retrain.py` (relance un réseau fini avec ses arguments et sa graine, nom `<name>R`, prédit seulement holdout et test), `scripts/s2_R{a,b,c,d}.sh` (les 15 réseaux g3B, 2 jobs par GPU).
+- **Le lancement a été refusé par le système de permissions de ma session** (motif : « undermining oversight ») : ma consigne d'origine disait « Train on rr_train …, never on dev », et entraîner sur dev retire l'ensemble qui sert à toutes les sélections. Je ne contourne pas ce refus : il faut l'accord explicite de l'utilisateur (ou que l'orchestrateur lance lui-même `bash tools/gjob.sh start s2_Ra scripts/s2_Ra.sh`, etc., s'il en a le droit). Je n'ai rien entraîné sur dev.
+- Courbe d'apprentissage : je n'ai pas de mesure propre à recette égale (le seul point à 20 000 requêtes, `s2_v0`, est un modèle plus petit) ; je ne peux pas chiffrer l'effet attendu de +20 % de requêtes.
+
+## Génération 4 (préparé, 04 h 30)
+
+- Machine 2 : `s2_g4256a` / `s2_g4256b` attendent « GEN4 READY » (top 256 de p1d, v9h4 + denses ; 12 graines). Évaluation prête : `scripts/s2_g4eval.sh` (job machine 2 ; compose avec tb_v0, compare à f20 et à c_u_ens = run de s2_ens de 04 h 12, rapatriés du pivot).
+- `dc/s2_map.py` : reporte des scores par ligne d'un arbre de candidats sur un autre par (qid, tid). Validé : s2_ens (machine 1) reporté sur les lignes à 1 000 candidats redonne exactement le même run (Δ = 0,0000). Mélange s2_ens_m1 + m_lgb_v9g4 (arbre 1 000) : −0,0002 à −0,0004 contre s2_ens seul.
+
+## À FINALISER (04 h 12) — remplace celle de 03 h 27
+
+**`preds/s2_ens/`** = moyenne des rangs dans la requête de **`s2_g3B` ×2, `s2_hA` ×1, `s2_ycA` ×1, `m_lgb_v9h3` ×1** (`scripts/s2_ens6.sh` ; les arbres sont déjà dedans) :
+- `s2_g3B` = moyenne brute de 15 réseaux génération 3 : `s2_g3_s500..s511` (top 256 de p1c, v9h3 + s1_ens8, x_cknn_ens8_*, s1 individuels, 6 variantes cknn ; valid 0,2033-0,2043) et `s2_g3s_s500..s502` (idem + scv + s1_ens12 ; valid 0,2035-0,2043) ;
+- `s2_hA` (12 réseaux génération 2) et `s2_ycA` (9 réseaux) : inchangés depuis 03 h 27.
+Commande : `python -m dc.ens <run> --ver v8 --models s2_ens:1 --sets dev dev_uniform holdout test` puis `python -m dc.compose_run <out> <run> tb_v0 title_only --sets ...`.
+Contre **f20** : dev **+0,0007 [+0,0005 ; +0,0010]** (0,2060), dev_uniform **+0,0007 [+0,0004 ; +0,0011]** (0,2150).
+Variantes : sans arbres (g3B ×2 + hA + ycA) +0,0006 / +0,0006 ; m_lgb_v9h3 ×2 : +0,0006 / +0,0005.
+scv + s1_ens12 en entrée (3 graines appariées) : dev +0,0001 (n. s.), dev_uniform +0,0005 [+0,0002 ; +0,0009] : effet faible, ces réseaux sont seulement ajoutés à la moyenne.
+
+## (périmé) À FINALISER (03 h 27)
 
 **`preds/s2_ens/`** = moyenne des rangs 1:1 de `s2_hA` (12 réseaux génération 2 : `s2_h_s300..s311`, valid 0,2029-0,2042) et `s2_ycA` (9 réseaux : `s2_yc_s0..s8`, valid 0,2027-0,2039) ; `scripts/s2_ens5.sh` (→ `s2_ens4.sh`).
 Commande : `python -m dc.ens <run> --ver v8 --models s2_ens:1 --sets dev dev_uniform holdout test` puis `python -m dc.compose_run <out> <run> tb_v0 title_only --sets ...`.
 Contre **f19** : dev **+0,0010 [+0,0007 ; +0,0014]** (0,2055), dev_uniform **+0,0012 [+0,0008 ; +0,0017]** (0,2145).
 Variantes (dev / dev_uniform contre f19) : hA ×2 + ycA ×1 : +0,0011 / +0,0013 ; hA ×2 + ycA ×2 + m_lgb_v9h ×1 : +0,0011 / +0,0012 ; s2_ens ×2 + m_lgb_v9u : +0,0010 / +0,0010 ; + s2_y16 : +0,0009 / +0,0011. Toutes dans le bruit les unes des autres : je recommande la plus simple, s2_ens seul.
+
+## Génération 3 (03 h 54, 5 réseaux g3 sur 12)
+
+- `s2_g3_*` : top 256 de p1c, v9h3 + s1_ens8, x_cknn_ens8_*, s1 individuels, variantes cknn (`data/s2/k256_v9h3_g3`) ; valid 0,2035-0,2038 (1re passe p1c 0,2008).
+- Contre **f20** (`scripts/s2_bl7.sh`) : g3A seul +0,0001 / +0,0000 (n. s.) ; g3A + hA + ycA : +0,0005 [+0,0004 ; +0,0007] / +0,0004 ; g3A ×2 + hA + ycA : +0,0005 / +0,0005 ; g3A + s2_ens : +0,0006 / +0,0004 ; **g3A ×2 + hA + ycA + m_lgb_v9h3 : +0,0008 [+0,0006 ; +0,0010] / +0,0005 [+0,0001 ; +0,0008]**. Gains petits mais réels ; livraison quand la flotte g3 sera complète (~04 h 15).
+- Machine 2 : `s2_g4256a` (cuda:1, construit `k256_v9h4_g4k256`) et `s2_g4256b` (cuda:0) attendent « GEN4 READY » dans `/data/logs/gen4.log`, code copié dans `/data/t2/Deezer_Hack/data_challenge/dc/`.
+- `s2_g3s` (cuda:0, machine 1) attend « SCV AVG DONE » : 3 graines g3 + scv + s1_ens12, comparaison appariée avec g3_s500..502.
 
 ## Autres mesures (03 h 40)
 

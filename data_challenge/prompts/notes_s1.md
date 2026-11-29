@@ -1,10 +1,12 @@
 # Notes S1 — scoreur neuronal à l'échelle (machine 2)
 
-## Ce qui tourne (00:45)
+## Bilan (04:05) — piste terminée
 
-- `s1_score_hybt` (CPU) : banc re-ranker de `s1_hybt` (`scripts/s1_bench_hybt.sh` : remplacement de nnp1, puis ajout à nnp1, contre m9p).
-- `s1_r1` (GPU 1) : `s1_hybt` régularisé (dropout 0,2 ; fenêtre décalée au hasard une fois sur deux ; L2 1e-3 sur les vecteurs de morceaux), 20 min ; son banc suit (`s1_bench_r1`).
-- `s1_r2` (GPU 0) : régularisation plus forte (dropout 0,3 ; décalage 70 % ; L2 3e-3), 30 min.
+- Livrable final : `nn/s1_ens18/<set>.npy` (arbre 1, machine 2, et pivot) et `/data/t2/Deezer_Hack/data/nn/s1_ens18/<set>.npy` (arbre à 1 000 candidats). Moyenne des z-scores par requête de 18 transformers (`dc/s1_prefix.py`, `dc/s1_avg.py`). Score seul `dev` 0,1836 contre 0,135 pour nnp1.
+- Re-ranker (ajout à nnp1, contre m9p, `dev`) : 4 modèles +0,0029 [+0,0024 ; +0,0034] ; 6 modèles +0,0034 [+0,0029 ; +0,0039] ; 8 modèles +0,0035 [+0,0030 ; +0,0040] (8 contre 6 : n. s.). Le canal « colonne dans les arbres » sature vers +0,0035.
+- Ce qui a payé : vecteur d'item hybride (id + artiste + album + cf), régularisation (dropout 0,2, fenêtre décalée, L2), plus de négatifs (65 536-131 072), cible « 10 morceaux suivants », moyenne de graines. Ce qui n'a pas payé : taille (d 384, 6 couches) à recette égale, régularisation plus forte (r2), négatifs durs « même artiste » (r6), projection audio (score seul identique).
+- Recette du meilleur membre seul (0,1701) : `NN_TITLE=1 NN_HYB=1 NN_DROP=0.2 NN_SHIFT=0.5 NN_L2=1e-3 NN_NNEG=131072 NN_NEXT=10 NN_D=384 NN_LAYERS=6 NN_MINUTES=18 python -m dc.s1_prefix`.
+- `s1_g1_8` (audio, 0,1664) a fini à 04:03, poussé seul, hors de `s1_ens18`. Plus aucun job S1 ne tourne, les deux GPU de la machine 2 sont libres (04:06).
 
 ## Runs
 
@@ -50,6 +52,16 @@
 | 02:58 | `s1_g1_4` : + projection audio (ACP 64) | 0,1666 (même recette sans audio : 0,1664) | | | l'audio n'aide pas le score seul ; gardé pour la diversité |
 | 03:01 | `s1_f0_4` : « 10 suivants » + d 384 + 131 072 nég., 18 min | **0,1688** (meilleur modèle seul) | | | |
 | 03:02 | **palier 12** → `nn/s1_ens12` (poussé) : r1 r3 r5 r6 f0_1..4 g1_1..4 | **0,1824** | | | 8 → 0,1797 ; 12 → 0,1824 : l'ajout des membres « 10 suivants » relance la courbe |
+| 03:13-03:42 | membres `s1_g1_5` (10 suivants) / `s1_f0_5` / `s1_g1_6` (audio) / `s1_f0_6` (10 suivants, d 384, 131 072) | 0,1681 / 0,1674 / 0,1660 / **0,1701** | | | « 10 suivants » + d 384 + 131 072 négatifs = meilleure recette seule |
+| 03:48 | **palier 16** → `nn/s1_ens16` (poussé, cinq ensembles) | **0,1832** | | | 12 → 0,1824 ; 16 → 0,1832 : la courbe s'aplatit |
+| 03:55 | `s1_f0_7` / `s1_g1_7` (10 suivants) | 0,1671 / 0,1691 | | | |
+| 04:02 | **palier 18 = ensemble FINAL** → `nn/s1_ens18` (poussé, cinq ensembles) | **0,1836** | | | 16 → 0,1832 ; 18 → 0,1836 : plateau |
+
+**T2 PRÊT (FINAL, 04:02)** : `/data/t2/Deezer_Hack/data/nn/s1_ens18/<set>.npy` (cinq ensembles, mêmes 18 membres que `nn/s1_ens18` de l'arbre 1 ; score seul sur les 1 000 lignes de `dev` 0,1824).
+
+Membres de `s1_ens18` : s1_r1 s1_r3 s1_r5 s1_r6 s1_f0_1..7 s1_g1_1..7. `s1_g1_8` (audio) finit vers 04:08 et sera poussé seul ; il n'entre pas dans le final (gain attendu ~0,0002, pas le risque de rater 04:15). Flotte arrêtée ensuite.
+
+**T2 PRÊT (palier 16, 03:48)** : `/data/t2/Deezer_Hack/data/nn/s1_ens16/<set>.npy` (mêmes 16 membres ; score seul sur les 1 000 lignes de `dev` 0,1821).
 
 **T2 PRÊT (palier intermédiaire, 03:07)** : `/data/t2/Deezer_Hack/data/nn/s1_ens12/<set>.npy` (cinq ensembles, mêmes 12 membres que `nn/s1_ens12` de l'arbre 1 ; score seul sur les 1 000 lignes de `dev` 0,1811). Les membres rescorés sont dans `/data/t2/Deezer_Hack/data/nn/s1_*`. Le palier final suivra sous le même schéma (`scripts/s1_t2fin.sh`).
 
