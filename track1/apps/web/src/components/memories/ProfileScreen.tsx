@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { memoriesApi, shareLink, type PhotoTarget } from "@/lib/memories";
 import { namesLabel, timeAgo } from "@/lib/timeAgo";
 import { DeezySettings } from "./DeezySettings";
@@ -57,7 +57,19 @@ export function NightThumbFallback() {
  * Profil d'un invité : son Deezy et ses stickers, ce qu'il écoute, ses soirées récentes
  * (RÉCENT) et ses photos, titres et mots (SPACE). Sans `deezyId`, c'est mon profil.
  */
-export function ProfileScreen({ deezyId }: { deezyId?: string }) {
+export function ProfileScreen({
+  deezyId,
+  title,
+  subtitle,
+  recentExtra,
+}: {
+  deezyId?: string;
+  /** dans l'app Deezer : le nom et la formule du compte remplacent ceux du Space */
+  title?: string;
+  subtitle?: string;
+  /** suite de l'onglet Récent (soirées organisées, playlists du compte Deezer) */
+  recentExtra?: ReactNode;
+}) {
   const me = useMe();
   const profileId = deezyId ?? me.id;
   const own = !deezyId || deezyId === me.id;
@@ -171,8 +183,8 @@ export function ProfileScreen({ deezyId }: { deezyId?: string }) {
           stickers={profile.stickers}
           editing={false}
           onSticker={own && editor.editing ? setStickerSlot : undefined}
-          title={profile.name}
-          subtitle={`@${profile.handle}`}
+          title={title ?? profile.name}
+          subtitle={subtitle ?? `@${profile.handle}`}
         />
 
         <NowPlayingPill
@@ -205,15 +217,19 @@ export function ProfileScreen({ deezyId }: { deezyId?: string }) {
         <TabPanel key={tab}>
           {tab === "recent" ? (
             nights.length === 0 ? (
-              <EmptyState
-                title={own ? "Ta première soirée apparaîtra ici" : "Pas encore de soirée"}
-                body={
-                  own
-                    ? "Rejoins une soirée avec le code affiché sur la Scène : elle s'ajoute toute seule."
-                    : `${profile.name} n'a pas encore fait de soirée Deezy.`
-                }
-                action={own ? <PillLink href="/">Rejoindre une soirée</PillLink> : undefined}
-              />
+              (recentExtra ?? (
+                <EmptyState
+                  title={own ? "Ta première soirée apparaîtra ici" : "Pas encore de soirée"}
+                  body={
+                    own
+                      ? "Rejoins une soirée avec le code affiché sur la Scène : elle s'ajoute toute seule."
+                      : `${profile.name} n'a pas encore fait de soirée Deezy.`
+                  }
+                  action={
+                    own ? <PillLink href="/app/party">Rejoindre une soirée</PillLink> : undefined
+                  }
+                />
+              ))
             ) : (
               <>
                 <SectionHead
@@ -257,6 +273,7 @@ export function ProfileScreen({ deezyId }: { deezyId?: string }) {
                     title: `${t.title}, ${t.artist}`,
                   }))}
                 />
+                {recentExtra}
               </>
             )
           ) : (

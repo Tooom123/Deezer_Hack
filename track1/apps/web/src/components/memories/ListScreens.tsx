@@ -53,7 +53,7 @@ export function FriendsScreen() {
         <EmptyState
           title="Tes amis de soirée arrivent ici"
           body="Dès que tu partages une soirée avec quelqu'un, son Deezy s'ajoute à cette liste."
-          action={<PillLink href="/">Rejoindre une soirée</PillLink>}
+          action={<PillLink href="/app/party">Rejoindre une soirée</PillLink>}
         />
       ) : (
         <>
@@ -111,7 +111,7 @@ export function NightsScreen() {
         <EmptyState
           title="Ta première soirée apparaîtra ici"
           body="Rejoins une soirée avec le code affiché sur la Scène : elle s'ajoute toute seule."
-          action={<PillLink href="/">Rejoindre une soirée</PillLink>}
+          action={<PillLink href="/app/party">Rejoindre une soirée</PillLink>}
         />
       ) : (
         <>

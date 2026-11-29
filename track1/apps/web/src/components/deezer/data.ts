@@ -114,6 +114,7 @@ const ACCOUNT_KEY = "deezer-demo:account";
 const NIGHTS_KEY = "deezer-demo:nights";
 const LIVE_KEY = "deezer-demo:live";
 const PLAYING_KEY = "deezer-demo:playing";
+const IN_APP_KEY = "deezer-demo:in-app";
 
 /** Compte par défaut : Léa, abonnée Premium, qui organise la soirée. */
 export const HOST_ACCOUNT: Account = { name: "Léa", plan: "premium", createdAt: 0 };
@@ -156,8 +157,14 @@ export const store = {
 /** Ce téléphone utilise-t-il déjà l'app Deezer (hôte, ou invité inscrit) ? Sinon : invité à convertir. */
 export function hasDeezerAccount(): boolean {
   if (typeof window === "undefined") return true;
-  return [ACCOUNT_KEY, LIVE_KEY, NIGHTS_KEY].some((k) => window.localStorage.getItem(k) !== null);
+  return (
+    window.sessionStorage.getItem(IN_APP_KEY) !== null ||
+    [ACCOUNT_KEY, LIVE_KEY, NIGHTS_KEY].some((k) => window.localStorage.getItem(k) !== null)
+  );
 }
+
+/** L'app Deezer vient d'être ouverte sur cet appareil : le Space et les récaps s'y affichent ensuite. */
+export const markInDeezerApp = () => window.sessionStorage.setItem(IN_APP_KEY, "1");
 
 /** Lien vers la page « Garder ma soirée sur Deezer » (conversion de l'invité). */
 export function welcomeHref(code: string, nightId: string | null, name = "", host = ""): string {

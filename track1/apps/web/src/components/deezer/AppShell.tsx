@@ -3,12 +3,17 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useResource } from "@/components/memories/hooks";
+import { DeezyTile } from "@/components/memories/parts";
+import type { ProfileFeed } from "@/components/memories/types";
 import { PRESS } from "@/components/ui/motion";
 import { brand } from "@/design/tokens";
+import { memoriesApi, storedDeezyId } from "@/lib/memories";
 import {
   MY_PLAYLISTS,
   dedupeByArtist,
+  markInDeezerApp,
   mixCovers,
   mixHref,
   store,
@@ -47,6 +52,9 @@ export function AppShell({
   tabs?: boolean;
   player?: boolean;
 }) {
+  useEffect(() => {
+    if (tabs) markInDeezerApp();
+  }, [tabs]);
   return (
     <div className="theme-night min-h-dvh bg-black">
       {tabs && <SideNav />}
@@ -98,7 +106,7 @@ function TabBar() {
   const current =
     TABS.slice()
       .reverse()
-      .find((t) => (t.href === "/app" ? path === "/app" : path.startsWith(t.href)))?.href ?? "/app";
+      .find((t) => (t.href === "/app" ? path === "/app" : path.startsWith(t.href)))?.href ?? null;
   return (
     <motion.nav
       layoutRoot
@@ -140,7 +148,10 @@ function TabBar() {
   );
 }
 
-/** Écran large : la navigation de deezer.com, avec le profil toujours à portée. */
+const navItem = (on: boolean) =>
+  `flex items-center gap-2 rounded-card px-2 py-[9px] text-[15px] font-semibold transition-colors duration-base ${on ? "text-accent-text" : "text-text hover:text-accent-text"}`;
+
+/** Écran large : la navigation de deezer.com ; le profil (et son Space) s'ouvre par l'avatar, en haut. */
 function SideNav() {
   const path = usePathname();
   const account = useDemoStore(store.account);
@@ -177,7 +188,7 @@ function SideNav() {
               key={t.href}
               href={t.href}
               aria-current={on ? "page" : undefined}
-              className={`flex items-center gap-2 rounded-card px-2 py-[9px] text-[15px] font-semibold transition-colors duration-base ${on ? "text-accent-text" : "text-text hover:text-accent-text"}`}
+              className={navItem(on)}
             >
               <Icon size={24} className={on ? undefined : "text-muted"} />
               {t.label}
@@ -213,7 +224,6 @@ function SideNav() {
 
 /** Écran large : la recherche à gauche, les notifications et le profil à droite. */
 function TopBar() {
-  const account = useDemoStore(store.account);
   return (
     <div className="sticky top-0 z-20 hidden h-20 shrink-0 items-center justify-between gap-6 bg-black px-4 lg:flex">
       <Link
@@ -226,10 +236,28 @@ function TopBar() {
       <div className="flex items-center gap-5">
         <IconBell size={22} />
         <Link href="/app/profile" aria-label="Profil">
-          <Avatar member={{ name: account?.name ?? "L", color: brand.purple }} size={36} />
+          <AccountAvatar />
         </Link>
       </div>
     </div>
+  );
+}
+
+/** L'avatar du compte : le perso de soirée du Space dès qu'il existe, sinon l'initiale. */
+export function AccountAvatar({ size = 36 }: { size?: number }) {
+  const account = useDemoStore(store.account);
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => setId(storedDeezyId()), []);
+  const feed = useResource<ProfileFeed>(id ? `feed:${id}` : null, () =>
+    memoriesApi.feed(id ?? "", id),
+  );
+  const profile = feed.data?.profile;
+  return profile ? (
+    <span className="block overflow-hidden rounded-full" style={{ width: size, height: size }}>
+      <DeezyTile person={profile} className="h-full w-full" />
+    </span>
+  ) : (
+    <Avatar member={{ name: account?.name ?? "L", color: brand.purple }} size={size} />
   );
 }
 

@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { AppShell, Avatar, Cover, Mosaic, NewBadge, Section, ShakerWord } from "@/components/deezer/AppShell";
+import { AccountAvatar, AppShell, Cover, Mosaic, NewBadge, Section, ShakerWord } from "@/components/deezer/AppShell";
 import { MY_PLAYLISTS, dedupeByArtist, mixCovers, mixHref, plural, rotate, store, useCatalogTracks, useDemoStore } from "@/components/deezer/data";
 import { IconChevronRight, IconHeartFilled, IconMore, IconPlay, IconPlus, IconShuffle } from "@/components/deezer/icons";
-import { brand } from "@/design/tokens";
 
 export default function DeezerFavourites() {
   const tracks = useCatalogTracks();
@@ -19,7 +18,7 @@ export default function DeezerFavourites() {
       <header className="flex items-center justify-between px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4">
         <div className="flex items-center gap-3">
           <Link href="/app/profile" aria-label="Profil">
-            <Avatar member={{ name: account?.name ?? "L", color: brand.purple }} size={36} />
+            <AccountAvatar />
           </Link>
           <h1 className="text-[2rem] font-extrabold leading-none [font-variation-settings:'wdth'_70]">
             Favoris

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { AppShell, Avatar, Mosaic, Section, ShakerWord } from "@/components/deezer/AppShell";
+import { useEffect, useState } from "react";
+import { AppShell, Mosaic, Section } from "@/components/deezer/AppShell";
 import {
   MY_PLAYLISTS,
   dedupeByArtist,
@@ -14,7 +15,10 @@ import {
 } from "@/components/deezer/data";
 import { IconChevronRight } from "@/components/deezer/icons";
 import { useMyNights } from "@/components/deezer/MyNights";
-import { brand } from "@/design/tokens";
+import { InDeezerApp } from "@/components/memories/parts";
+import { ProfileScreen } from "@/components/memories/ProfileScreen";
+import { guestStorage } from "@/lib/guestStorage";
+import { storedDeezyId } from "@/lib/memories";
 
 interface Card {
   key: string;
@@ -24,32 +28,35 @@ interface Card {
   meta: string;
 }
 
-/** Profil : le compte, ses soirées Shaker Live et ses playlists au même endroit. */
+/**
+ * Profil : le compte Deezer et le Space ne font qu'un. En tête, le perso de soirée et ses stickers
+ * sous le nom du compte ; « Récent » réunit les soirées et les playlists, « Space » les souvenirs.
+ */
 export default function DeezerProfile() {
   const artists = dedupeByArtist(useCatalogTracks());
   const account = useDemoStore(store.account);
   const saved = useDemoStore(store.nights) ?? [];
   const live = useDemoStore(store.live);
-  const { nights, localOnly } = useMyNights();
+  const { localOnly } = useMyNights();
   const isGuest = account?.plan === "free";
-  const name = account?.name ?? "Léa";
+  const name = account?.name;
 
-  const nightCards: Card[] = [
-    ...nights.map((n) => ({
-      key: n.id,
-      href: `/night/${n.id}`,
-      covers: n.covers.length ? n.covers : [n.cover],
-      title: n.title,
-      meta: `${plural(n.guestCount, "invité")} · ${plural(n.trackCount, "titre")}${n.live ? " · en direct" : ""}`,
-    })),
-    ...localOnly.map((n) => ({
-      key: n.code,
-      href: n.nightId ? `/night/${n.nightId}` : `/app/playlist/${n.code}`,
-      covers: n.covers,
-      title: n.title,
-      meta: `avec ${n.host} · ${plural(n.trackCount, "titre")}`,
-    })),
-  ];
+  // Une seule identité : un Space créé depuis l'app Deezer porte le nom du compte
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!name) return;
+    const prev = guestStorage.profile();
+    if (!storedDeezyId() && !prev?.name) guestStorage.setProfile({ ...prev, deezyId: null, name });
+    setReady(true);
+  }, [name]);
+
+  const hostedCards: Card[] = localOnly.map((n) => ({
+    key: n.code,
+    href: n.nightId ? `/night/${n.nightId}` : `/app/playlist/${n.code}`,
+    covers: n.covers,
+    title: n.title,
+    meta: `avec ${n.host} · ${plural(n.trackCount, "titre")}`,
+  }));
   const playlistCards: Card[] = [
     ...saved.map((n) => ({
       key: n.code,
@@ -66,48 +73,14 @@ export default function DeezerProfile() {
       meta: `par ${name}`,
     })),
   ];
-  const bestPeak = Math.max(
-    0,
-    ...saved.map((n) => n.peak),
-    ...nights.map((n) => Math.round(n.peakUnisson ?? 0)),
-  );
 
-  return (
-    <AppShell>
-      <header className="flex items-center gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))]">
-        <Avatar member={{ name, color: brand.purple }} size={72} />
-        <div className="min-w-0">
-          <h1 className="truncate text-[2.2rem] font-extrabold leading-none [font-variation-settings:'wdth'_70]">
-            {name}
-          </h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-            <span
-              className={`rounded-tag px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${isGuest ? "bg-surface text-text" : "bg-purple text-white"}`}
-            >
-              {isGuest ? "Free" : "Premium"}
-            </span>
-            {isGuest ? `Compte créé grâce à ${account?.via ?? "une soirée"}` : "Compte Deezer Premium"}
-          </p>
-        </div>
-      </header>
-
-      <dl className="mx-4 mt-5 grid grid-cols-3 gap-2 text-center">
-        {[
-          { value: nightCards.length, label: nightCards.length > 1 ? "soirées" : "soirée" },
-          { value: playlistCards.length, label: playlistCards.length > 1 ? "playlists" : "playlist" },
-          { value: bestPeak ? `${bestPeak} %` : "–", label: "meilleure ambiance" },
-        ].map(({ value, label }) => (
-          <div key={label} className="rounded-beat bg-raised px-2 py-3">
-            <dd className="font-display text-2xl font-extrabold tabular">{value}</dd>
-            <dt className="mt-0.5 text-xs text-muted">{label}</dt>
-          </div>
-        ))}
-      </dl>
-
+  // La suite de l'onglet Récent : ce que le compte Deezer ajoute aux soirées vécues
+  const deezerSide = (
+    <div className="-mx-4">
       {live && (
         <Link
           href={`/app/party/${live.code}`}
-          className="mx-4 mt-3 flex items-center gap-3 rounded-beat bg-purple p-4 text-white"
+          className="mx-4 mt-5 flex items-center gap-3 rounded-beat bg-purple p-4 text-white"
         >
           <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-acid" />
           <span className="min-w-0 flex-1">
@@ -118,22 +91,15 @@ export default function DeezerProfile() {
         </Link>
       )}
 
-      <Section title="Mes soirées" subtitle="Tes soirées Shaker Live, avec leur récap" href="/app/party">
-        {nightCards.length ? (
-          <CardGrid cards={nightCards} />
-        ) : (
-          <Link href="/app/party" className="mx-4 flex items-center gap-4 rounded-beat bg-raised p-4">
-            <span className="min-w-0 flex-1">
-              <ShakerWord live className="text-lg" />
-              <span className="mt-1 block text-sm text-muted">
-                Pas encore de soirée. Lance la première : elle apparaîtra ici avec sa playlist et son
-                wrap-up.
-              </span>
-            </span>
-            <IconChevronRight size={22} className="text-muted" />
-          </Link>
-        )}
-      </Section>
+      {hostedCards.length > 0 && (
+        <Section
+          title="Soirées organisées"
+          subtitle="Les soirées Shaker Live lancées depuis ce compte"
+          href="/app/party"
+        >
+          <CardGrid cards={hostedCards} />
+        </Section>
+      )}
 
       <Section title="Mes playlists" href="/app/favourites">
         {playlistCards.length ? (
@@ -150,20 +116,37 @@ export default function DeezerProfile() {
           { href: "/app?reset=1", label: "Réinitialiser la démo" },
         ].map(({ href, label }) => (
           <li key={href}>
-            <Link href={href} className="flex items-center justify-between px-4 py-3.5 font-semibold">
+            <Link
+              href={href}
+              className="flex items-center justify-between px-4 py-3.5 font-semibold"
+            >
               {label}
               <IconChevronRight size={18} className="text-muted" />
             </Link>
           </li>
         ))}
       </ul>
+    </div>
+  );
+
+  return (
+    <AppShell>
+      <InDeezerApp.Provider value>
+        {ready && (
+          <ProfileScreen
+            title={name}
+            subtitle={isGuest ? "Deezer Free" : "Deezer Premium"}
+            recentExtra={deezerSide}
+          />
+        )}
+      </InDeezerApp.Provider>
     </AppShell>
   );
 }
 
 function CardGrid({ cards }: { cards: Card[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 lg:grid-cols-4">
       {cards.map((c) => (
         <Link key={c.key} href={c.href} className="min-w-0">
           <Mosaic covers={c.covers} className="aspect-square w-full" />

@@ -70,7 +70,7 @@ export function FeedScreen() {
           <EmptyState
             title="Rien de neuf pour l'instant"
             body="Les photos et les mots de tes soirées arrivent ici, dès la première."
-            action={<PillLink href="/">Rejoindre une soirée</PillLink>}
+            action={<PillLink href="/app/party">Rejoindre une soirée</PillLink>}
           />
         ) : (
           <MomentViewer

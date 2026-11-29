@@ -118,6 +118,12 @@ export function TabBar({ active }: { active: TabId }) {
  */
 export const EmbeddedShell = createContext(false);
 
+/**
+ * Écran Souvenirs affiché dans l'app Deezer : la navigation de l'app remplace la barre d'onglets
+ * et la pastille « Deezy », et la page s'élargit sur ordinateur.
+ */
+export const InDeezerApp = createContext(false);
+
 /** Gabarit commun aux écrans Souvenirs : halo, pastille Deezy, barre d'onglets. */
 export function MemoryShell({
   tone = "profile",
@@ -131,10 +137,12 @@ export function MemoryShell({
   children: ReactNode;
 }) {
   const embedded = useContext(EmbeddedShell);
+  const inApp = useContext(InDeezerApp);
+  const framed = embedded || inApp;
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className={`theme-night relative mx-auto w-full max-w-md overflow-x-clip bg-bg text-text ${embedded ? "min-h-full" : "min-h-dvh"}`}
+        className={`theme-night relative mx-auto w-full max-w-md overflow-x-clip bg-bg text-text ${framed ? "min-h-full" : "min-h-dvh"} ${inApp ? "lg:max-w-[720px] lg:bg-transparent" : ""}`}
       >
         <motion.div
           aria-hidden
@@ -161,19 +169,21 @@ export function MemoryShell({
           )}
         </AnimatePresence>
         <main
-          className={`relative flex flex-col px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] ${embedded ? "min-h-full" : "min-h-dvh"}`}
+          className={`relative flex flex-col px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] ${framed ? "min-h-full" : "min-h-dvh"}`}
         >
-          <motion.p
-            className="mx-auto rounded-full bg-white/10 px-3 py-1 font-display text-xs font-extrabold tracking-wide text-white/85"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: EASE_OUT }}
-          >
-            Deezy
-          </motion.p>
+          {!inApp && (
+            <motion.p
+              className="mx-auto rounded-full bg-white/10 px-3 py-1 font-display text-xs font-extrabold tracking-wide text-white/85"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, ease: EASE_OUT }}
+            >
+              Deezy
+            </motion.p>
+          )}
           {children}
         </main>
-        {!embedded && <TabBar active={tab} />}
+        {!framed && <TabBar active={tab} />}
       </div>
     </MotionConfig>
   );

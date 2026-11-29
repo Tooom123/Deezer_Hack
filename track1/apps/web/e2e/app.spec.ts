@@ -22,8 +22,13 @@ test.describe("App Deezer", () => {
     await expect(page.getByRole("link", { name: "Rap FR du moment" })).toBeVisible();
     await page.getByRole("link", { name: "Profil" }).click();
     await expect(page).toHaveURL(/\/app\/profile$/);
-    await expect(page.getByRole("heading", { name: "Mes soirées" })).toBeVisible();
+    // le profil du compte est aussi le Space : même identité, soirées et playlists, souvenirs
+    await expect(page.getByText("Deezer Premium")).toBeVisible();
+    await expect(page.getByText("Space", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Mes playlists" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ma soirée" })).toHaveCount(0);
+    await page.goto("/deezy");
+    await expect(page).toHaveURL(/\/app\/profile$/);
   });
 
   test("un mix s'ouvre comme une playlist et son titre passe dans le mini-lecteur", async ({
