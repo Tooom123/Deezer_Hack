@@ -1,16 +1,16 @@
 # Journal des soumissions
 
-## À ton réveil (mis à jour le 29/11 à 10 h 00)
+## À ton réveil (mis à jour le 29/11 à 11 h 15)
 
-1. **En ligne** : `f24`, déposé vers 9 h 13, **public 0,212** (NDCG 0,258 / rappel 0,181), 1er seul devant 12 et Double track (0,210). `dev` 0,2082, `holdout` 0,2133. Rien de mieux validé pour l'instant : ne dépose rien d'autre.
-2. **Créneaux de 10 h et de 11 h : aucun gain validé.** Les 12 réseaux de plus, la grille et l'optimiseur de poids, la quatrième famille et la sélection d'ensemble donnent tous entre −0,0001 et +0,0001 contre `f24`. À ta demande (tenter ta chance), deux variantes de qualité égale sont prêtes et validées : `2026-11-29_f25_mixw.csv` (`holdout` 0,2133, −0,0001 n. s.) puis `2026-11-29_f26_seedvar.csv` (`holdout` 0,2133, −0,0001 n. s.), 98,6 % des mêmes morceaux que `f24`. Un run de l'antagoniste sera rescoré s'il arrive avant 10 h 45. Dernière soumission possible avec marge : 11 h 30.
-3. **À épingler pour le classement final** : `f24` (meilleur `holdout` : 0,2133, public 0,212) ; `f25` et `f26` lui sont égaux sur `holdout`, n'épingle l'un d'eux que s'il affiche mieux en public.
+1. **À déposer tout de suite, dernier créneau** : `\\wsl.localhost\Ubuntu\home\wass\track2\Deezer_Hack\data_challenge\submissions\2026-11-29_f24Rx_refit.csv` — run `f24Rx`, `holdout` 0,2138 contre 0,2133 pour `f24` (+0,0004 [+0,0003 ; +0,0006], gain réel ; +0,0037 contre `f20`). Réseaux réentraînés sur `rr_train` + `dev` + `dev_uniform` (accord de 10 h 40), « titre seul » `tb_v3x`. CSV validé. Public attendu ≈ 0,213.
+2. **En ligne** : `f24`, public 0,212 (NDCG 0,258 / rappel 0,181), 1er seul devant 12 (0,211). Fermeture à 12 h 00 : il ne reste qu'un dépôt.
+3. **À épingler pour le classement final** : `f24Rx` une fois déposé (meilleur `holdout` : 0,2138), s'il s'affiche à 0,212 ou plus ; sinon `f24` (`holdout` 0,2133, public 0,212).
 
 ## Meilleur CSV à déposer
 
-**`\\wsl.localhost\Ubuntu\home\wass\track2\Deezer_Hack\data_challenge\submissions\2026-11-29_f24_aug.csv`** — run `f24`, **déjà en ligne depuis 9 h 13 (public 0,212)**. `dev` 0,2082 et `holdout` 0,2133 (arbre à 100 000 requêtes) : +0,0005 et +0,0007 contre `f23`, +0,0029 et +0,0032 contre `f20`, soit environ +0,0134 sur `dev` contre `f11` (public 0,200).
+**`\\wsl.localhost\Ubuntu\home\wass\track2\Deezer_Hack\data_challenge\submissions\2026-11-29_f24Rx_refit.csv`** — run `f24Rx`, prêt depuis le 29/11 à 11 h 10. `holdout` 0,2138 : +0,0004 contre `f24`, +0,0037 contre `f20`. `dev` ne peut plus le juger (les réseaux l'ont vu à l'entraînement) ; `f24`, son équivalent non réentraîné, faisait 0,2082 sur `dev`.
 
-Précédents, dans l'ordre : `2026-11-29_f23_gen4a.csv` (`dev` 0,2077, `holdout` 0,2127, non déposé), `2026-11-29_f22_tbv2.csv` (0,2067 / 0,2113, non déposé), `2026-11-29_f21_s2gen3.csv` (0,2063 / 0,2109, non déposé), `2026-11-29_f20_s2gen2.csv` (0,2053 / 0,2101, public 0,210), `2026-11-29_f19_s1s2.csv` (0,2044 / 0,2092, public 0,209), `2026-11-29_f17w3_cknn.csv` (0,2010 / 0,2065), `2026-11-29_f15w2_s2blend.csv` (0,1996 / 0,2052), `2026-11-29_f14c_stack.csv` (0,1984 / 0,2034), `2026-11-28_f13a_px.csv` (0,1973 / 0,2023).
+Précédents, dans l'ordre : `2026-11-29_f24_aug.csv` (`dev` 0,2082, `holdout` 0,2133, **en ligne depuis 9 h 00 : public 0,212**), `2026-11-29_f26_seedvar.csv` et `2026-11-29_f25_mixw.csv` (variantes de qualité égale à `f24`, `holdout` 0,2133, non déposées), `2026-11-29_f23_gen4a.csv` (0,2077 / 0,2127), `2026-11-29_f22_tbv2.csv` (0,2067 / 0,2113), `2026-11-29_f21_s2gen3.csv` (0,2063 / 0,2109), `2026-11-29_f20_s2gen2.csv` (0,2053 / 0,2101, public 0,210), `2026-11-29_f19_s1s2.csv` (0,2044 / 0,2092, public 0,209), `2026-11-29_f17w3_cknn.csv` (0,2010 / 0,2065), `2026-11-29_f15w2_s2blend.csv` (0,1996 / 0,2052), `2026-11-29_f14c_stack.csv` (0,1984 / 0,2034), `2026-11-28_f13a_px.csv` (0,1973 / 0,2023).
 
-Distance à l'objectif de la directive de 0 h : 0,30 visé en public, **0,212 atteint**, 1er seul au classement de 9 h 15 (12 et Double track 0,210, theodoraTEAM 0,209).
+Distance aux objectifs : 0,216 visé depuis 9 h 45 (0,30 dans la directive de 0 h), **0,212 atteint en public**, 1er seul au classement de 11 h 03 (12 à 0,211, Double track et theodoraTEAM à 0,210).
 

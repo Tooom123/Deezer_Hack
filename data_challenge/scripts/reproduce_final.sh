@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Reproduce the retained CSV (run f24 -> submissions/2026-11-29_f24_aug.csv).
+# Reproduce the retained CSV (run f24Rx -> submissions/2026-11-29_f24Rx_refit.csv).
+# f24Rx = run f24 (stages 0 to 9 below) with 24 of its networks refitted on rr_train + dev + dev_uniform and the
+# title-only run tb_v3x (stage 10). To rebuild f24 itself: RUN=f24 MODELS="mx_c_b2:1" CSV=submissions/2026-11-29_f24_aug.csv.
 #
 #   bash scripts/reproduce_final.sh            print the ordered list of steps (what ran, where, how long)
 #   bash scripts/reproduce_final.sh final      machine 2: rebuild run f23 from the stored per-row predictions of the
@@ -11,7 +13,7 @@
 # Sets: rr_train (100,000 re-ranker queries), dev, dev_uniform, holdout (10,000 each), test (7,128).
 # Tree 1 = top 500 candidates per query (machine 1); tree 2 = top 1,000 candidates (machine 2, /data/t2).
 set -e
-RUN=${RUN:-f24}; MODELS=${MODELS:-"mx_c_b2:1"}; TB=${TB:-tb_v2}; CSV=${CSV:-submissions/2026-11-29_f24_aug.csv}
+RUN=${RUN:-f24Rx}; MODELS=${MODELS:-"mx_c_b2R:1"}; TB=${TB:-tb_v3x}; CSV=${CSV:-submissions/2026-11-29_f24Rx_refit.csv}
 
 plan() { cat <<'EOF'
  0  data          scripts/modal_stage0.sh, modal_stage1.sh   raw data -> integer cache, split (base val 865k playlists,
@@ -44,7 +46,14 @@ plan() { cat <<'EOF'
                   scripts/aws2_mixC.sh (SRC=ens_m1C TAG=c)   rank-position mix g4dA12 x1 + g4bC x1 + s2_ensC x2 -> preds/mx_c_b2
  8  title only    scripts/aws_ste.sh                         title -> e5 sentence embedding -> vote       -> nn_title/ste
                   dc/s5_title3.py feats ..., scripts/s5_v3c.sh    learned re-ranker on title candidates   -> runs/tb_v2
- 9  final         bash scripts/reproduce_final.sh final      (machine 2)  -> runs/f24, sent to the hub
+ 9  f24           RUN=f24 MODELS="mx_c_b2:1" TB=tb_v2 bash scripts/reproduce_final.sh final   (machine 2)  -> runs/f24
+10  final refit   tools/refit_launch.sh yes-the-user-agreed  (scripts/refit_m1.sh, refit_m2.sh: networks refitted on
+                  rr_train + dev + dev_uniform with dc/s2_retrain.py; two GPUs hold two trainings each at most)
+                  scripts/refit_m1_ens2.sh                   machine 1: s2_ensCR = g3BCR x2 + hAC + ycAC + m_lgb_v9h3 -> hub
+                  scripts/refit_m2b.sh                       machine 2: mx_c_b2R = s2_g4dA12R x1 + s2_g4bC x1 + s2_m1n_cR x2
+                  dc/s5_xfeat.py, scripts/s5_x.sh            title-only re-ranker with the learned scores -> runs/tb_v3x
+                  scripts/refit_m2c.sh                       run f24Rx (holdout and test only), sent to the hub
+                  bash scripts/finalist_refit.sh f24Rx f24   (laptop)  one holdout opening against f24, CSV, validation
                   bash scripts/reproduce_final.sh csv        (laptop)     -> the CSV, validated
 EOF
 }
@@ -55,7 +64,11 @@ case "${1:-plan}" in
     FIN_RUN=$RUN FIN_REF=${REF:-f23} FIN_MODELS="$MODELS" FIN_TB=$TB bash "$(dirname "$0")/aws2_fin.sh" ;;
   csv)
     cd "$(dirname "$0")/../.."
-    bash data_challenge/scripts/pull_aws_runs.sh $RUN | tail -n 2
+    if [ ! -f data/runs/$RUN/test.parquet ]; then                # runs of the final refit hold holdout and test only
+      read -r HOST PORT < <(head -1 ~/.dc_relay)
+      mkdir -p data/runs/$RUN
+      rsync -a -e "ssh -p $PORT -i $HOME/.ssh/dc_hack -o UserKnownHostsFile=$HOME/.ssh/known_hosts_relay -o ConnectTimeout=20" root@$HOST:/vol/out/aws/runs/$RUN/ data/runs/$RUN/
+    fi
     R="bash data_challenge/run.sh"
     $R uv run python -m dc.make_csv $RUN data_challenge/$CSV
     $R uv run --with pyarrow python data_challenge/validate_submission.py data_challenge/$CSV ;;
