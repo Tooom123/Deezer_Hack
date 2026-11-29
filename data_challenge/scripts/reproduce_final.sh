@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduce the retained CSV (run f23 -> submissions/2026-11-29_f23_gen4a.csv).
+# Reproduce the retained CSV (run f24 -> submissions/2026-11-29_f24_aug.csv).
 #
 #   bash scripts/reproduce_final.sh            print the ordered list of steps (what ran, where, how long)
 #   bash scripts/reproduce_final.sh final      machine 2: rebuild run f23 from the stored per-row predictions of the
@@ -11,7 +11,7 @@
 # Sets: rr_train (100,000 re-ranker queries), dev, dev_uniform, holdout (10,000 each), test (7,128).
 # Tree 1 = top 500 candidates per query (machine 1); tree 2 = top 1,000 candidates (machine 2, /data/t2).
 set -e
-RUN=${RUN:-f23}; MODELS=${MODELS:-"s2_ens_t2:1"}; TB=${TB:-tb_v2}; CSV=${CSV:-submissions/2026-11-29_f23_gen4a.csv}
+RUN=${RUN:-f24}; MODELS=${MODELS:-"mx_c_b2:1"}; TB=${TB:-tb_v2}; CSV=${CSV:-submissions/2026-11-29_f24_aug.csv}
 
 plan() { cat <<'EOF'
  0  data          scripts/modal_stage0.sh, modal_stage1.sh   raw data -> integer cache, split (base val 865k playlists,
@@ -37,9 +37,14 @@ plan() { cat <<'EOF'
                   scripts/s2_g4a.sh                          S2 networks on the top 256 of p1d            -> s2_g4aA
                   scripts/s2_ens7.sh                         s2_ens of tree 1 reported on tree-2 rows (dc/s2_map.py),
                                                              rank-position mix g4aA x1 + s2_ens x2 (dc/s2_mix.py) -> preds/s2_ens_t2
- 7  title only    scripts/aws_ste.sh                         title -> e5 sentence embedding -> vote       -> nn_title/ste
+                  scripts/s2_g4.sh                           S2 networks on the matrix v9h4 (blocks std / prfd) -> s2_g4k256_s600..
+ 7  augmentation  tools/reaug_launch.sh (scripts/aws_reaug.sh, aws_reaug_ens.sh)   machine 1: the 36 tree-1 networks retrained
+                  with candidate dropout 0.5 (dc/s2_reaug.py), ensemble s2_ensC = g3BC x2 + hAC + ycAC + m_lgb_v9h3, to the hub
+                  scripts/aws2_cdrop.sh (P=0.5 TAG=d), aws2_g4aug.sh, aws2_g4aug2.sh, aws2_g4bC.sh   machine 2: 12 + 6 networks
+                  scripts/aws2_mixC.sh (SRC=ens_m1C TAG=c)   rank-position mix g4dA12 x1 + g4bC x1 + s2_ensC x2 -> preds/mx_c_b2
+ 8  title only    scripts/aws_ste.sh                         title -> e5 sentence embedding -> vote       -> nn_title/ste
                   dc/s5_title3.py feats ..., scripts/s5_v3c.sh    learned re-ranker on title candidates   -> runs/tb_v2
- 8  final         bash scripts/reproduce_final.sh final      (machine 2)  -> runs/f23, sent to the hub
+ 9  final         bash scripts/reproduce_final.sh final      (machine 2)  -> runs/f24, sent to the hub
                   bash scripts/reproduce_final.sh csv        (laptop)     -> the CSV, validated
 EOF
 }
@@ -47,7 +52,7 @@ EOF
 case "${1:-plan}" in
   plan) plan ;;
   final)
-    FIN_RUN=$RUN FIN_REF=${REF:-f22} FIN_MODELS="$MODELS" FIN_TB=$TB bash "$(dirname "$0")/aws2_fin.sh" ;;
+    FIN_RUN=$RUN FIN_REF=${REF:-f23} FIN_MODELS="$MODELS" FIN_TB=$TB bash "$(dirname "$0")/aws2_fin.sh" ;;
   csv)
     cd "$(dirname "$0")/../.."
     bash data_challenge/scripts/pull_aws_runs.sh $RUN | tail -n 2

@@ -280,6 +280,8 @@ def main():
     ap.add_argument("--data", default="", help="tensor folder under data/s2 (default k<K>; k256_v9w = v9w features)")
     ap.add_argument("--cdrop", type=float, default=0.0, help="training only: hide each candidate of a list with this probability "
                     "(padded out of the attention and of the loss), a list-level augmentation; 0 = off")
+    ap.add_argument("--sdrop", type=float, default=0.0, help="training only: hide each visible track (except the last) with this "
+                    "probability in the embedding and cross-attention inputs; 0 = off")
     a = ap.parse_args()
     S2DATA["name"] = a.data
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -344,6 +346,10 @@ def main():
                     dm = (torch.rand(b["tid"].shape, device=b["tid"].device) < a.cdrop) & (b["tid"] >= 0)
                     b["tid"] = b["tid"].masked_fill(dm, -1)
                     b["lab"] = b["lab"].masked_fill(dm, 0)
+                if a.sdrop > 0:                                    # hide visible tracks of the cross-attention memory
+                    sm = (torch.rand(b["seeds"].shape, device=b["seeds"].device) < a.sdrop) & (b["seeds"] >= 0)
+                    sm[:, -1] = False                              # the last visible track always stays
+                    b["seeds"] = b["seeds"].masked_fill(sm, -1)
                 with torch.autocast("cuda", dtype=torch.bfloat16):
                     s = net(b, cf)
                 loss = listwise_loss(s, b["lab"])
