@@ -7,6 +7,7 @@
  * son buste accompagne le balancement. Tout est recalculé depuis l'horloge de tempo (aucune
  * accumulation, donc aucune dérive), avec le même canon que `danceOffset`.
  */
+import { hitEnvelope } from "./beatShape";
 import { danceOffset } from "./danceMoves";
 
 export interface DanceLife {
@@ -57,9 +58,9 @@ export function danceLife(
   const frac = mod(b, 1);
   const beatInBar = Math.floor(mod(b, 4));
   // le premier temps de la mesure pèse plus lourd que les autres
-  const impact = beatInBar === 0 ? 1 : 0.6;
+  const impact = beatInBar === 0 ? 1 : 0.6; // l'enveloppe part de 0 à chaque temps : pas de saut
 
-  const land = Math.exp(-frac * 9) * (0.05 + 0.07 * amp) * impact;
+  const land = hitEnvelope(frac, 9) * (0.05 + 0.07 * amp) * impact;
   const air = Math.sin(Math.PI * frac) * (0.025 + 0.03 * amp);
   const sy = 1 - land + air;
   const sx = 1 + land * 0.6 - air * 0.5;
@@ -74,7 +75,7 @@ export function danceLife(
   const leanZ = clamp((-(o1.x - o0.x) / d) * 0.2, -0.13, 0.13);
   const leanX = clamp(((o1.z - o0.z) / d) * 0.2, -0.13, 0.13);
 
-  const headNod = 0.12 * impact * Math.exp(-frac * 5) * (0.45 + 0.55 * amp);
+  const headNod = 0.12 * impact * hitEnvelope(frac, 5) * (0.45 + 0.55 * amp);
   const headTilt = 0.1 * Math.sin((Math.PI * (b - 0.35)) / 2) * (0.5 + 0.5 * amp);
   // seul, il regarde autour de lui ; ensemble, tous regardent devant
   const headYaw = together ? 0 : 0.38 * Math.sin(2 * Math.PI * (beats / 16 + salt * 0.37));

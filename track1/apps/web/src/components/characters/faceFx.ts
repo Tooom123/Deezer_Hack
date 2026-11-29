@@ -28,6 +28,7 @@ uniform float uSquint;
 uniform vec2 uSkinUv;
 uniform vec4 uFeatC[${MAX_FEATURES}];
 uniform vec4 uFeatK[${MAX_FEATURES}];
+uniform vec4 uFlat;
 `;
 
 // remplace <map_fragment> : même lecture de la texture, avec les UV du visage animé
@@ -66,7 +67,15 @@ const MAP_FRAGMENT = /* glsl */ `
       }
     }
   }
-  vec4 sampledDiffuseColor = texture2D(map, fSkin > 0.5 ? uSkinUv : fSrc);
+  // dérivées des UV d'origine : sinon le saut d'UV au bord des zones animées fait choisir un
+  // mauvais niveau de mipmap et dessine un liseré pointillé autour des yeux et de la bouche
+  vec4 sampledDiffuseColor = textureGrad(map, fSkin > 0.5 ? uSkinUv : fSrc, dFdx(vMapUv), dFdy(vMapUv));
+  if (uFlat.a > 0.5) {
+    // peau unie : seuls les traits clairs (yeux, bouche) gardent la texture
+    float lum = dot(sampledDiffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+    float ink = fSkin > 0.5 ? 0.0 : smoothstep(0.5, 0.72, lum);
+    sampledDiffuseColor.rgb = mix(uFlat.rgb, sampledDiffuseColor.rgb, ink);
+  }
   if (fLash > 0.5) sampledDiffuseColor.rgb *= 0.3;
   diffuseColor *= sampledDiffuseColor;
 }
@@ -93,6 +102,14 @@ export function applyFaceFx(
     uSkinUv: { value: new THREE.Vector2(face.skin[0], face.skin[1]) },
     uFeatC: { value: featC },
     uFeatK: { value: featK },
+    uFlat: {
+      value: face.flat
+        ? (() => {
+            const c = new THREE.Color(face.flat);
+            return new THREE.Vector4(c.r, c.g, c.b, 1);
+          })()
+        : new THREE.Vector4(0, 0, 0, 0),
+    },
   };
   const made: THREE.Material[] = [];
   model.traverse((o) => {

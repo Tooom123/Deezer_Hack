@@ -5,7 +5,7 @@ import { AppleMusicLogo, SpotifyLogo } from "@/components/deezer/brands";
 import { Button, Spinner } from "@/components/ui/primitives";
 import { api, type ArtistHit } from "@/lib/api";
 import { loadDeezerSession, startDeezerLogin } from "@/lib/audio/deezerSession";
-import { RemoteFrame, StepTitle, haptic } from "./ui";
+import { RemoteFrame, StepTitle, fieldClass, haptic } from "./ui";
 
 /**
  * Étape « Tes goûts » : Deezer au centre. « Se connecter avec Deezer » ouvre la connexion
@@ -100,6 +100,8 @@ export function StepTastes({
         <ImportedSummary
           picked={picked}
           source={source}
+          onAdd={(a) => setPicked((l) => (l.some((x) => x.id === a.id) ? l : [...l, a]))}
+          onRemove={(id) => setPicked((l) => l.filter((x) => x.id !== id))}
           onReset={() => {
             setPicked([]);
             setSource(null);
@@ -156,37 +158,108 @@ export function StepTastes({
 function ImportedSummary({
   picked,
   source,
+  onAdd,
+  onRemove,
   onReset,
 }: {
   picked: ArtistHit[];
   source: string | null;
+  onAdd: (a: ArtistHit) => void;
+  onRemove: (id: number) => void;
   onReset: () => void;
 }) {
   return (
-    <div className="mt-6 flex flex-1 flex-col items-center justify-center text-center">
+    <div className="mt-5 flex min-h-0 flex-1 flex-col">
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent-text">
         {source ?? "Tes goûts"}
       </p>
-      <p className="mt-2 font-display text-4xl font-extrabold">{picked.length} artistes</p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        {picked.slice(0, 8).map((a) => (
-          <span
+      <p className="mt-1 font-display text-3xl font-extrabold">
+        {picked.length} artiste{picked.length > 1 ? "s" : ""}
+      </p>
+      <div className="mt-3 flex min-h-0 flex-wrap content-start gap-2 overflow-y-auto">
+        {picked.map((a) => (
+          <button
             key={`${a.id}-${a.name}`}
-            className="flex items-center gap-2 rounded-chip bg-white/[0.08] py-1 pl-1 pr-3 text-sm font-semibold"
+            type="button"
+            onClick={() => onRemove(a.id)}
+            aria-label={`Retirer ${a.name}`}
+            className="flex items-center gap-2 rounded-chip bg-white/[0.08] py-1 pl-1 pr-2.5 text-sm font-semibold transition-colors hover:bg-white/[0.14]"
           >
             <ArtistPic a={a} size={26} />
             {a.name}
-          </span>
+            <span aria-hidden className="text-muted">
+              ×
+            </span>
+          </button>
         ))}
-        {picked.length > 8 && (
-          <span className="rounded-chip bg-white/[0.08] px-3 py-1 text-sm text-muted">
-            +{picked.length - 8}
-          </span>
-        )}
       </div>
-      <button type="button" onClick={onReset} className="mt-5 text-sm font-semibold text-muted">
-        Changer
+      <AddArtist onAdd={onAdd} exclude={picked} />
+      <button
+        type="button"
+        onClick={onReset}
+        className="mt-3 self-center text-sm font-semibold text-muted"
+      >
+        Recommencer
       </button>
+    </div>
+  );
+}
+
+/** « Ajoute un artiste » : recherche dans le catalogue Deezer, un appui l'ajoute. */
+function AddArtist({ onAdd, exclude }: { onAdd: (a: ArtistHit) => void; exclude: ArtistHit[] }) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<ArtistHit[]>([]);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) {
+      setHits([]);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      api
+        .searchArtists(term)
+        .then((r) => setHits(r.filter((a) => !exclude.some((x) => x.id === a.id)).slice(0, 4)))
+        .catch(() => setHits([]));
+    }, 220);
+    return () => window.clearTimeout(id);
+  }, [q, exclude]);
+  return (
+    <div className="mt-4">
+      <label htmlFor="add-artist" className="text-sm font-semibold">
+        Il en manque ? Ajoute un artiste
+      </label>
+      <input
+        id="add-artist"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Aya Nakamura, Daft Punk…"
+        autoComplete="off"
+        className={`${fieldClass} mt-2 w-full`}
+      />
+      {hits.length > 0 && (
+        <ul className="mt-2 overflow-hidden rounded-field bg-raised">
+          {hits.map((a) => (
+            <li key={a.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  haptic();
+                  onAdd(a);
+                  setQ("");
+                  setHits([]);
+                }}
+                className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-semibold transition-colors hover:bg-white/[0.06]"
+              >
+                <ArtistPic a={a} size={32} />
+                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                <span aria-hidden className="text-lg text-purple-200">
+                  +
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

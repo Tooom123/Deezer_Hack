@@ -3,7 +3,7 @@ import { danceLife, entrance } from "./danceLife";
 
 describe("danceLife", () => {
   it("écrase le perso à l'atterrissage et l'étire en l'air", () => {
-    const land = danceLife(4.001, 0, true, 1);
+    const land = danceLife(4.08, 0, true, 1);
     const air = danceLife(4.5, 0, true, 1);
     expect(land.sy).toBeLessThan(0.92);
     expect(land.sx).toBeGreaterThan(1.03);
@@ -12,9 +12,9 @@ describe("danceLife", () => {
   });
 
   it("appuie plus fort sur le premier temps de la mesure", () => {
-    expect(danceLife(8.001, 0, true, 1).sy).toBeLessThan(danceLife(9.001, 0, true, 1).sy);
-    expect(danceLife(8.001, 0, true, 1).headNod).toBeGreaterThan(
-      danceLife(9.001, 0, true, 1).headNod,
+    expect(danceLife(8.08, 0, true, 1).sy).toBeLessThan(danceLife(9.08, 0, true, 1).sy);
+    expect(danceLife(8.08, 0, true, 1).headNod).toBeGreaterThan(
+      danceLife(9.08, 0, true, 1).headNod,
     );
   });
 

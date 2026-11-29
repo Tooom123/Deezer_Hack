@@ -22,7 +22,16 @@ const GHOST = glassButton;
  * d'une minute), la photo libre, et l'accès au Space de la soirée. La photo se prend sans
  * quitter la page : les capteurs continuent de tourner.
  */
-export function PhotoMoment({ code, extra }: { code: string; extra?: React.ReactNode }) {
+export function PhotoMoment({
+  code,
+  extra,
+  bar = true,
+}: {
+  code: string;
+  extra?: React.ReactNode;
+  /** false : seulement le moment photo (la barre du téléphone remplace l'accès au Space) */
+  bar?: boolean;
+}) {
   const conn = usePartyStore((s) => s.conn);
   const guestId = usePartyStore((s) => s.guestId);
   const nightId = usePartyStore((s) => s.party?.nightId ?? null);
@@ -84,31 +93,33 @@ export function PhotoMoment({ code, extra }: { code: string; extra?: React.React
         </a>
       )}
 
-      <nav aria-label="La soirée" className="flex items-center gap-3 pb-1">
-        <FilePick
-          capture
-          onPick={(file) => pick(file, active ? prompt : null)}
-          label="Prendre une photo pour le Space de la soirée"
-          className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-black shadow-[0_8px_24px_-8px_rgb(0_0_0/0.6)] transition-transform duration-quick active:scale-90"
-        >
-          <CameraIcon size={24} />
-        </FilePick>
-        {nightId ? (
-          <a
-            href={`/night/${nightId}`}
-            target="_blank"
-            rel="noreferrer"
-            className={`${GHOST} h-14 flex-1 rounded-full text-base`}
+      {bar && (
+        <nav aria-label="La soirée" className="flex items-center gap-3 pb-1">
+          <FilePick
+            capture
+            onPick={(file) => pick(file, active ? prompt : null)}
+            label="Prendre une photo pour le Space de la soirée"
+            className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-black shadow-[0_8px_24px_-8px_rgb(0_0_0/0.6)] transition-transform duration-quick active:scale-90"
           >
-            Space de la soirée
-          </a>
-        ) : (
-          <span className={`${GHOST} h-14 flex-1 rounded-full text-base opacity-60`}>
-            Space de la soirée
-          </span>
-        )}
-        {extra}
-      </nav>
+            <CameraIcon size={24} />
+          </FilePick>
+          {nightId ? (
+            <a
+              href={`/night/${nightId}`}
+              target="_blank"
+              rel="noreferrer"
+              className={`${GHOST} h-14 flex-1 rounded-full text-base`}
+            >
+              Space de la soirée
+            </a>
+          ) : (
+            <span className={`${GHOST} h-14 flex-1 rounded-full text-base opacity-60`}>
+              Space de la soirée
+            </span>
+          )}
+          {extra}
+        </nav>
+      )}
 
       {active && prompt && !shot && (
         <Portal>

@@ -11,6 +11,8 @@ export interface NightReplay {
   id: string;
   code: string;
   hostName?: string | null;
+  /** nom de la soirée choisi sur la Scène */
+  title?: string | null;
   guestCount: number;
   peakUnisson: number;
   guests: { id: string; name: string; primary: string }[];

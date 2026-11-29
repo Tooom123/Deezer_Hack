@@ -5,15 +5,14 @@ import { QRCodeSVG } from "qrcode.react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { ConnectionGate, LiveBadge } from "@/components/ui/ConnectionState";
-import { PartyCurve } from "@/components/ui/PartyCurve";
 import { Signature } from "@/components/ui/primitives";
 import { tween } from "@/design/tokens";
+import { api } from "@/lib/api";
 import { useJoinUrl } from "@/lib/joinUrl";
 import { useConnection } from "@/lib/useConnection";
 import { usePartyStore } from "@/store/party";
 import { stagePlayer, useStagePlayer, type DeezerLoginState } from "@/lib/audio/useStagePlayer";
 import { useStageVoice } from "@/lib/voice/tts";
-import { useWakeWord } from "@/lib/voice/wakeWord";
 import { NowPlaying } from "./NowPlaying";
 import { BlindtestOverlay } from "./BlindtestOverlay";
 import { BonusOverlays } from "./BonusOverlays";
@@ -21,13 +20,17 @@ import { PhotoMoments } from "./PhotoMoments";
 import { CharacterSprite } from "@/components/characters/CharacterSprite";
 import { CHARACTERS } from "@/components/characters/registry";
 import { Stage2D } from "./Stage2D";
+import { AmbianceWave } from "./AmbianceWave";
 import { LiveMix } from "./LiveMix";
-import { RoomMic } from "./RoomMic";
 import { StageBackdrop } from "./StageBackdrop";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
 // Le canevas 3D est chargé à la demande (pas de rendu serveur, bundle séparé).
 const Stage3D = dynamic(() => import("./Stage3D"), { ssr: false, loading: () => null });
+const ClubScene3D = dynamic(() => import("@/components/club/ClubScene3D"), {
+  ssr: false,
+  loading: () => null,
+});
 
 export function StageScreen({ code }: { code: string }) {
   useConnection(code, "stage");
@@ -47,7 +50,7 @@ function DeezerConnect({ deezer }: { deezer: DeezerLoginState }) {
   if (!deezer.wanted || deezer.connected) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[3vh] z-40 flex justify-center px-4">
-      {deezer.canLogin ? (
+      {deezer.canLogin && (
         <button
           type="button"
           onClick={(e) => {
@@ -58,13 +61,6 @@ function DeezerConnect({ deezer }: { deezer: DeezerLoginState }) {
         >
           Connecter Deezer (titres complets)
         </button>
-      ) : (
-        <p
-          role="status"
-          className="rounded-full bg-white/10 px-6 py-2 text-sm text-white md:text-[1.8vh]"
-        >
-          Extraits 30 s : ouvrez la Scène sur http://localhost:3000 pour connecter Deezer
-        </p>
       )}
     </div>
   );
@@ -145,9 +141,6 @@ function Stage({ code }: { code: string }) {
   const { url, reachable } = useJoinUrl(code, party?.publicUrl);
   const [render, setRender] = useState<"3d" | "2d" | null>(null);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
-  const [wakeOn, setWakeOn] = useState(false);
-  const wakeEnabled = wakeOn && (party?.flags?.wake_word ?? true);
-  const wake = useWakeWord(wakeEnabled);
 
   useEffect(() => {
     const forced = new URLSearchParams(window.location.search).get("rendu");
@@ -174,11 +167,11 @@ function Stage({ code }: { code: string }) {
   const u = Math.round(tick?.u ?? 0);
   const together = u >= 70;
 
-  if (list.length === 0) return <EmptyStage url={url} reachable={reachable} />;
+  if (list.length === 0) return <EmptyStage code={code} url={url} reachable={reachable} />;
 
   return (
     <main className="theme-night relative h-dvh overflow-hidden bg-black">
-      <StageBackdrop reduced={reduced} />
+      <StageBackdrop reduced={reduced} ball={render !== "3d"} />
       <LiveBadge />
       {render === "3d" && (
         <div className="absolute inset-0">
@@ -222,18 +215,6 @@ function Stage({ code }: { code: string }) {
             >
               {u}
             </p>
-            {tick?.flair && !inBlindtest && (
-              <p
-                role="status"
-                className="mt-[1.4vh] inline-flex max-w-[48vw] items-center gap-2 rounded-full border border-purple/40 bg-black/70 px-4 py-1.5 text-xs font-semibold text-white/95 backdrop-blur-sm md:text-[1.9vh]"
-              >
-                <span
-                  aria-hidden
-                  className="inline-block h-2 w-2 shrink-0 rounded-full bg-purple"
-                />
-                <span className="truncate">{tick.flair}</span>
-              </p>
-            )}
           </div>
           {inBlindtest ? (
             <div className="rounded-full border border-teal/40 bg-black/70 px-4 py-1.5 text-right backdrop-blur-sm">
@@ -248,29 +229,12 @@ function Stage({ code }: { code: string }) {
 
         <section className="relative min-h-0" aria-label="Les invités">
           {render === "2d" && <Stage2D guests={list} />}
-          <DjSubtitles reduced={reduced} />
         </section>
 
         <footer className="flex items-end justify-between gap-[3vw]">
           <NowPlaying />
-          <div className="shrink-0 space-y-1 text-right">
-            {wake.supported && (party?.flags?.wake_word ?? true) && (
-              <button
-                type="button"
-                onClick={() => setWakeOn((v) => !v)}
-                className={`mb-1 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[1.6vh] font-bold transition-colors ${
-                  wake.listening ? "bg-teal text-black" : "bg-surface/80 text-teal hover:bg-surface"
-                }`}
-              >
-                <span aria-hidden className="inline-block h-2 w-2 rounded-full bg-current" />
-                {wake.listening ? "« Hé Deezy » actif" : "Activer « Hé Deezy »"}
-              </button>
-            )}
-            <div>
-              <RoomMic />
-            </div>
+          <div className="relative z-20 shrink-0 space-y-1 text-right">
             <LiveMix />
-            <PartyCurve compact />
             {fallbackReason && (
               <p className="text-[1.5vh] text-muted">Rendu 2D ({fallbackReason})</p>
             )}
@@ -278,6 +242,8 @@ function Stage({ code }: { code: string }) {
           </div>
         </footer>
       </div>
+      <AmbianceWave reduced={reduced} />
+      <DjSubtitles reduced={reduced} />
       <BlindtestOverlay />
       <BonusOverlays />
       <PhotoMoments />
@@ -285,50 +251,121 @@ function Stage({ code }: { code: string }) {
   );
 }
 
-function EmptyStage({ url, reachable }: { url: string; reachable: boolean }) {
+/**
+ * Accueil de la Scène, avant le premier invité : l'écran coupé en deux. À gauche « Deezy »,
+ * le nom de la soirée (modifiable ici, affiché sur tous les téléphones) et le QR ; à droite,
+ * Nuit qui danse sur sa piste.
+ */
+function EmptyStage({ code, url, reachable }: { code: string; url: string; reachable: boolean }) {
   const reduced = useReducedMotion();
+  const nuit = CHARACTERS.find((c) => c.id === "nuit") ?? CHARACTERS[0]!;
+  const [gl, setGl] = useState(false);
+  useEffect(() => {
+    void import("./Stage3D").then((m) => setGl(m.webglAvailable()));
+  }, []);
   return (
-    <main className="theme-night relative grid h-dvh grid-rows-[1fr_auto] overflow-hidden bg-black p-[4vh_4vw]">
-      <StageBackdrop reduced={reduced} />
-      <LiveBadge />
-      <div className="relative flex flex-col items-center justify-center text-center">
-        <h1 className="rise-in mt-[1.5vh] text-[8vh] font-extrabold leading-[0.95]">
-          Scannez et entrez dans la soirée
-        </h1>
-        <div className="mt-[5vh] flex items-end justify-center gap-[3vw]">
-          {CHARACTERS.slice(0, 1).map((c) => (
-            <CharacterSprite key={c.id} def={c} className="h-[34vh] -rotate-3" />
-          ))}
-          <div className="flex items-center gap-[3vw] rounded-[4vh] bg-black/55 p-[3vh] backdrop-blur-md beat-glow">
-            <div
-              className="rounded-[2.4vh] bg-white p-[1.8vh]"
-              style={{ width: "34vh", height: "34vh" }}
-            >
-              <QRCodeSVG
-                value={url}
-                size={720}
-                style={{ width: "100%", height: "100%" }}
-                title={`Rejoindre ${url}`}
-              />
-            </div>
+    <main className="theme-night relative grid h-dvh grid-cols-2 overflow-hidden bg-black">
+      <StageBackdrop reduced={reduced} ball={false} />
+      <section className="relative z-10 flex flex-col gap-[4.5vh] pb-[6vh] pl-[7vw] pr-[3vw] pt-[7vh]">
+        <p className="beat-text-glow rise-in font-display text-[15vh] font-extrabold leading-[0.8]">
+          Deezy
+        </p>
+        <PartyTitle code={code} />
+        <div className="flex items-center gap-[2.4vw]">
+          <div
+            className="beat-glow shrink-0 rounded-[3vh] bg-white p-[1.8vh]"
+            style={{ width: "min(36vh, 30vw)", height: "min(36vh, 30vw)" }}
+          >
+            <QRCodeSVG
+              value={url}
+              size={720}
+              style={{ width: "100%", height: "100%" }}
+              title={`Rejoindre ${url}`}
+            />
+          </div>
+          <div className="min-w-0">
+            <p className="font-display text-[5.4vh] font-extrabold leading-[0.95]">
+              Scannez
+              <br />
+              pour entrer
+            </p>
+            <p className="mt-[1.4vh] text-[2.2vh] font-medium text-white/60">
+              Un prénom, et vous dansez.
+            </p>
             {!reachable && (
-              <p className="max-w-[28vw] text-left text-[1.9vh] font-semibold text-orange">
-                Adresse locale, injoignable par un téléphone : lancez « make tunnel »
+              <p className="mt-[1.4vh] max-w-[22vw] text-[1.7vh] font-semibold text-orange">
+                Adresse locale : lancez « make tunnel » pour les téléphones
               </p>
             )}
           </div>
-          {CHARACTERS.slice(1, 2).map((c) => (
-            <CharacterSprite key={c.id} def={c} className="h-[34vh] rotate-3" />
-          ))}
         </div>
-        <p className="beat-text-glow mt-[5vh] font-display text-[4.2vh] font-extrabold">
-          Vous faites la fête. <span className="text-purple">Deezy fait le reste.</span>
-        </p>
-      </div>
-      <footer className="relative flex justify-end">
-        <Signature className="text-[1.8vh]" />
-      </footer>
+      </section>
+      <section
+        aria-hidden
+        className="relative flex items-end justify-center [mask-image:linear-gradient(90deg,transparent,#000_30%),linear-gradient(transparent,#000_25%)] [mask-composite:intersect]"
+      >
+        {gl ? (
+          <ClubScene3D ids={["nuit"]} framing="solo" ball={false} reduced={reduced} />
+        ) : (
+          <CharacterSprite def={nuit} className="relative mb-[6vh] h-[82vh]" groove={0.5} />
+        )}
+      </section>
     </main>
+  );
+}
+
+/** Le nom de la soirée, saisi sur la TV : il s'affiche en tête de chaque téléphone. */
+function PartyTitle({ code }: { code: string }) {
+  const saved = usePartyStore((s) => s.party?.title ?? "");
+  const [value, setValue] = useState(saved);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (!editing) setValue(saved);
+  }, [saved, editing]);
+  const save = () => {
+    setEditing(false);
+    if (value.trim() !== saved) void api.setPartyTitle(code, value).catch(() => undefined);
+  };
+  return (
+    <form
+      className="w-full max-w-[38vw]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+      }}
+    >
+      <label
+        htmlFor="party-title"
+        className="mb-[1vh] block font-display text-[1.9vh] font-bold uppercase tracking-[0.16em] text-white/70"
+      >
+        Nom de la soirée
+      </label>
+      <div className="flex items-center gap-[1vw] rounded-[2vh] border-2 border-white/30 bg-white/[0.12] px-[1.4vw] py-[1.2vh] backdrop-blur-md transition-colors focus-within:border-purple focus-within:bg-black/50 hover:border-white/50">
+        <input
+          id="party-title"
+          value={value}
+          maxLength={40}
+          onFocus={() => setEditing(true)}
+          onBlur={save}
+          onChange={(e) => setValue(e.target.value)}
+          onPointerDown={(e) => e.stopPropagation()}
+          placeholder="Ex. : Anniv de Léa"
+          className="min-w-0 flex-1 bg-transparent font-display text-[4.4vh] font-extrabold leading-tight text-white placeholder:text-white/40 focus-visible:outline-none"
+        />
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden
+          className="h-[3.4vh] w-[3.4vh] shrink-0 text-white/70"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      </div>
+    </form>
   );
 }
 
@@ -370,7 +407,7 @@ function JoinCard({
   );
 }
 
-/** Sous-titres du DJ en teal (#96F9F3), lisibles à 4 m. */
+/** Paroles du DJ, façon karaoké : la police d'affichage, en blanc, mot par mot, lisibles à 4 m. */
 function DjSubtitles({ reduced }: { reduced: boolean }) {
   const current = usePartyStore((s) => s.caption);
   const conn = usePartyStore((s) => s.conn);
@@ -388,20 +425,39 @@ function DjSubtitles({ reduced }: { reduced: boolean }) {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none absolute inset-x-0 bottom-[2vh] z-30 flex justify-center px-[4vw]"
+      className="pointer-events-none absolute inset-x-0 bottom-[12vh] z-30 flex justify-center"
     >
       <AnimatePresence mode="wait">
         {caption && (
-          <motion.p
+          <motion.div
             key={caption.id}
-            initial={reduced ? false : { opacity: 0, y: 12 }}
+            initial={reduced ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={reduced ? undefined : { opacity: 0, y: -8 }}
+            exit={reduced ? undefined : { opacity: 0, y: -10, filter: "blur(6px)" }}
             transition={tween.enter}
-            className="max-w-[78vw] rounded-full border border-teal/40 bg-black/85 px-[2.4vw] py-[1.2vh] text-center font-display text-[3.4vh] font-extrabold leading-tight text-teal"
+            className="flex max-w-[46vw] flex-col items-center text-center"
           >
-            {caption.text}
-          </motion.p>
+            <span className="mb-[1.2vh] inline-flex items-center gap-[0.6vw] rounded-full bg-teal px-[1vw] py-[0.4vh] font-display text-[1.9vh] font-extrabold uppercase tracking-[0.16em] text-black">
+              <span aria-hidden className="beat-oval inline-block h-[1.8vh] w-[0.9vh] bg-black" />
+              Deezy
+            </span>
+            <p
+              className="font-display text-[4.8vh] font-extrabold leading-[1.02] tracking-[-0.01em] text-white"
+              style={{ textShadow: "0 0.4vh 3vh rgba(0,0,0,0.85), 0 0 5vh rgba(150,249,243,0.35)" }}
+            >
+              {caption.text.split(/\s+/).map((w, i) => (
+                <motion.span
+                  key={i}
+                  className="inline-block"
+                  initial={reduced ? false : { opacity: 0, y: "0.35em" }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: reduced ? 0 : i * 0.07, duration: 0.28, ease: "easeOut" }}
+                >
+                  {w}&nbsp;
+                </motion.span>
+              ))}
+            </p>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

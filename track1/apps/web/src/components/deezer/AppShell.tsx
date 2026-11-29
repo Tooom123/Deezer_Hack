@@ -119,7 +119,7 @@ function MiniPlayer() {
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-bold">{live.title}</span>
           <span className="block truncate text-xs text-white/80">
-            Soirée {live.code} · touche pour piloter
+            Code {live.code} · touche pour piloter
           </span>
         </span>
         <span className="relative mr-1 flex h-2.5 w-2.5">

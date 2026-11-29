@@ -260,7 +260,8 @@ export function ReplayScreen({ id }: { id: string }) {
               className="text-xs font-extrabold tracking-[0.16em] uppercase"
               style={{ color: brand.purple }}
             >
-              Soirée {data.code} · {data.guestCount} invité{data.guestCount > 1 ? "s" : ""}
+              {data.title || `Soirée ${data.code}`} · {data.guestCount} invité
+              {data.guestCount > 1 ? "s" : ""}
               {dateLabel ? ` · ${dateLabel}` : ""}
             </p>
             <h1 className="font-display mt-1 text-4xl font-black tracking-tight sm:text-6xl">

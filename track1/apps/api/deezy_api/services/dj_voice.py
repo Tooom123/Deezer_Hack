@@ -318,10 +318,35 @@ def attach(party: Party) -> None:
     async def on_rescue(evt: dict[str, Any]) -> None:
         await dj.say("dropout_rescue", priority=2, name=evt.get("name", "toi"))
 
+    # Le DJ présente le titre suivant PENDANT LA FIN du titre en cours (~7 s avant la
+    # transition), pas au début du suivant : la voix ne coupe jamais le départ d'un morceau.
+    announce_lead_ms = 7000
+    announce: dict[str, asyncio.Task[None] | None] = {"task": None}
+
+    async def on_player_next(evt: dict[str, Any]) -> None:
+        tl = party.services.get("timeline")
+        player = party.services.get("player")
+        if tl is None or tl.current is None or tl.next is None or party.mode != "party":
+            return
+        nxt = tl.next.track
+        when = getattr(player, "transition_ts", None) or tl.next.start_ts
+
+        async def later() -> None:
+            await asyncio.sleep(max(0.0, (when - now_ms() - announce_lead_ms) / 1000))
+            # toujours le même titre suivant (une demande a pu le remplacer entre-temps)
+            if party.mode == "party" and tl.next is not None and tl.next.track.id == nxt.id:
+                await dj.say("track_next", priority=2, title=nxt.title, artist=nxt.artist)
+
+        prev = announce["task"]
+        if prev is not None and not prev.done():
+            prev.cancel()
+        announce["task"] = asyncio.create_task(later())
+
     async def on_track_started(evt: dict[str, Any]) -> None:
         tl = party.services.get("timeline")
         cur = tl.current if tl else None
-        if cur is not None and party.mode == "party":
+        # seul le tout premier titre est annoncé à son départ (il n'y a rien avant)
+        if tl is not None and cur is not None and party.mode == "party" and not tl.played:
             await dj.say(
                 "track_start",
                 priority=1,
@@ -353,4 +378,5 @@ def attach(party: Party) -> None:
     party.bus.subscribe("dj.request", on_request)
     party.bus.subscribe("dropout.rescue", on_rescue)
     party.bus.subscribe("track.started", on_track_started)
+    party.bus.subscribe("player.next", on_player_next)
     party.bus.subscribe("console.command", on_console)

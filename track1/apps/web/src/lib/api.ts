@@ -32,6 +32,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ host_name: hostName }),
     }),
+  setPartyTitle: (code: string, title: string) =>
+    req<{ title: string | null }>(`/api/parties/${encodeURIComponent(code)}/title`, {
+      method: "POST",
+      body: JSON.stringify({ title }),
+    }),
   getParty: (code: string) =>
     req<{ code: string; guests: number; lang: string; mode: string }>(
       `/api/parties/${encodeURIComponent(code)}`,

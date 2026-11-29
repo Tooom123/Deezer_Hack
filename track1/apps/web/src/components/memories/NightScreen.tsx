@@ -177,7 +177,7 @@ export function NightScreen({ id }: { id: string }) {
 
   return (
     <>
-      <MemoryShell tone="night" editing={editor.editing} tab="nights">
+      <MemoryShell tone="night" editing={false} tab="nights">
         <EntityHeader
           left={
             <RoundButton
@@ -202,7 +202,7 @@ export function NightScreen({ id }: { id: string }) {
             )
           }
           stickers={data.stickers}
-          editing={editor.editing}
+          editing={false}
           title={data.title}
           subtitle={`${nightDate(data.startedAt)} · ${plural(data.guestCount, "invité", "invités")}`}
         >

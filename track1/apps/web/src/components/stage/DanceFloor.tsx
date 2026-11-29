@@ -41,7 +41,7 @@ const vert = /* glsl */ `
 
 const frag = /* glsl */ `
   #define SPOTS ${MAX_SPOTS}
-  uniform float uBeats; uniform float uTogether; uniform float uLevel; uniform float uU;
+  uniform float uBeats; uniform float uTogether; uniform float uLevel; uniform float uU; uniform float uTiles;
   uniform vec3 uPal[4];
   uniform vec4 uSpots[SPOTS];
   uniform vec3 uSpotCol[SPOTS];
@@ -73,9 +73,9 @@ const frag = /* glsl */ `
     float pick = hash(cell * 1.7);
     vec3 tileCol = pick < 0.25 ? uPal[0] : pick < 0.5 ? uPal[1] : pick < 0.75 ? uPal[2] : uPal[3];
     float bright = 0.3 + 0.45 * uU + 0.35 * uTogether + 0.25 * uLevel;
-    vec3 col = tileCol * on * (0.35 + 0.65 * pulse) * bright * inside;
+    vec3 col = tileCol * on * (0.35 + 0.65 * pulse) * bright * inside * uTiles;
     // dalle éteinte : un léger reflet blanc, pour voir la piste même au calme
-    col += vec3(0.035) * inside;
+    col += vec3(0.035) * inside * uTiles;
     // taches des projecteurs qui parcourent la piste
     for (int i = 0; i < 4; i++) {
       float r = length(p - uBeams[i].xy) / uBeams[i].z;
@@ -94,7 +94,11 @@ const frag = /* glsl */ `
   }
 `;
 
-export function DanceFloor({ live }: { live: FloorLive }) {
+/**
+ * `tiles={false}` : seulement les taches des projecteurs et les halos sous les persos, par-dessus
+ * la piste en dalles 3D (components/club/ClubFloor.tsx).
+ */
+export function DanceFloor({ live, tiles = true }: { live: FloorLive; tiles?: boolean }) {
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -105,6 +109,7 @@ export function DanceFloor({ live }: { live: FloorLive }) {
           uTogether: { value: 0 },
           uLevel: { value: 0 },
           uU: { value: 0 },
+          uTiles: { value: tiles ? 1 : 0 },
           uPal: {
             // dalles disco : rouge, jaune, vert, bleu (comme une vraie piste des années 70)
             value: ["#FF3D5A", "#FFD21F", "#2FD47A", "#22C3FF"].map((c) => new THREE.Color(c)),
@@ -131,10 +136,12 @@ export function DanceFloor({ live }: { live: FloorLive }) {
         blendSrcAlpha: THREE.ZeroFactor,
         blendDstAlpha: THREE.OneFactor,
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
   useFrame(({ clock }) => {
     const u = mat.uniforms;
+    u.uTiles!.value = tiles ? 1 : 0;
     u.uBeats!.value = live.beats;
     u.uTogether!.value = live.together;
     u.uLevel!.value = live.level;

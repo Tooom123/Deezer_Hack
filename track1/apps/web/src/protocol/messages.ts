@@ -451,6 +451,10 @@ export interface PartyInfo {
   createdAt: number;
   lang?: "fr" | "pt";
   hostName?: string | null;
+  /**
+   * nom de la soirée, choisi sur la Scène
+   */
+  title?: string | null;
   publicUrl?: string | null;
   flags?: {
     [k: string]: boolean;

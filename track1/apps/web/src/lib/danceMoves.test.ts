@@ -25,3 +25,28 @@ describe("déplacements sur la piste", () => {
     }
   });
 });
+
+describe("continuité (pas de saut à la boucle ni au changement de pas)", () => {
+  it("danceOffset et danceLife ne sautent jamais d'une image à l'autre", async () => {
+    const { danceLife } = await import("./danceLife");
+    const { dancePose } = await import("./dances");
+    const dt = 1 / 120; // une image à 60 i/s pour 120 BPM
+    for (const salt of [0, 1, 3]) {
+      let o = danceOffset(0, salt, false, 0.7);
+      let l = danceLife(0, salt, false, 0.7);
+      let p = dancePose("moonwalk", 0, 0.9);
+      for (let b = dt; b < 64; b += dt) {
+        const o2 = danceOffset(b, salt, false, 0.7);
+        const l2 = danceLife(b, salt, false, 0.7);
+        const p2 = dancePose("moonwalk", b, 0.9);
+        expect(Math.abs(o2.x - o.x) + Math.abs(o2.z - o.z)).toBeLessThan(0.03);
+        expect(Math.abs(o2.rz - o.rz)).toBeLessThan(0.03);
+        expect(Math.abs(l2.sy - l.sy)).toBeLessThan(0.03);
+        expect(Math.abs(p2.joints.tete![0] - p.joints.tete![0])).toBeLessThan(0.06);
+        o = o2;
+        l = l2;
+        p = p2;
+      }
+    }
+  });
+});

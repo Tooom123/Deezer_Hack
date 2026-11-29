@@ -68,6 +68,21 @@ async def create_party(body: CreatePartyIn | None = None) -> dict[str, Any]:
     return {"code": party.code}
 
 
+class PartyTitleIn(BaseModel):
+    title: str = ""
+
+
+@app.post("/api/parties/{code}/title")
+async def set_party_title(code: str, body: PartyTitleIn) -> dict[str, Any]:
+    """Nom de la soirée, choisi sur la Scène : tous les téléphones le voient en tête."""
+    party = registry.get(code)
+    if party is None:
+        raise HTTPException(404, "Soirée introuvable")
+    party.title = " ".join(body.title.split())[:40] or None
+    await party.broadcast("state.snapshot", party.snapshot())
+    return {"title": party.title}
+
+
 @app.get("/api/parties/{code}")
 async def get_party(code: str) -> dict[str, Any]:
     party = registry.get(code)

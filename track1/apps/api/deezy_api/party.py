@@ -102,6 +102,7 @@ class Party:
         self.settings = get_settings()
         self.code = code
         self.host_name = host_name
+        self.title: str | None = None
         self.created_at = now_ms()
         self.bus = EventBus()
         self.lang: P.Lang = "fr"
@@ -384,6 +385,7 @@ class Party:
                 created_at=self.created_at,
                 lang=self.lang,
                 host_name=self.host_name,
+                title=self.title,
                 public_url=self.settings.reachable_url(),
                 flags=self.flags,
                 adapters=self.adapters(),

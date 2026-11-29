@@ -143,7 +143,7 @@ export function ProfileScreen({ deezyId }: { deezyId?: string }) {
 
   return (
     <>
-      <MemoryShell tone="profile" editing={editor.editing} tab={own ? "profile" : "friends"}>
+      <MemoryShell tone="profile" editing={false} tab={own ? "profile" : "friends"}>
         <EntityHeader
           left={
             own ? (
@@ -169,7 +169,7 @@ export function ProfileScreen({ deezyId }: { deezyId?: string }) {
           }
           avatar={<DeezyTile person={profile} className="h-full w-full" />}
           stickers={profile.stickers}
-          editing={editor.editing}
+          editing={false}
           onSticker={own && editor.editing ? setStickerSlot : undefined}
           title={profile.name}
           subtitle={`@${profile.handle}`}

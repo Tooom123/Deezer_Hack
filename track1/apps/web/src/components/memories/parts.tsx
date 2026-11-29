@@ -4,7 +4,7 @@ import { isCharacterId } from "@/components/characters/registry";
 import { guestStorage } from "@/lib/guestStorage";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { Deezy2D } from "@/components/deezy/Deezy2D";
 import { brand, tween } from "@/design/tokens";
 import type { DeezyDNA } from "@/protocol/messages";
@@ -112,6 +112,12 @@ export function TabBar({ active }: { active: TabId }) {
   );
 }
 
+/**
+ * Écran Souvenirs affiché DANS la télécommande (volets Soirée / Profil du téléphone) : pas de
+ * barre d'onglets propre (celle du téléphone la remplace), défilement dans le volet.
+ */
+export const EmbeddedShell = createContext(false);
+
 /** Gabarit commun aux écrans Souvenirs : halo, pastille Deezy, barre d'onglets. */
 export function MemoryShell({
   tone = "profile",
@@ -124,9 +130,12 @@ export function MemoryShell({
   tab: TabId;
   children: ReactNode;
 }) {
+  const embedded = useContext(EmbeddedShell);
   return (
     <MotionConfig reducedMotion="user">
-      <div className="theme-night relative mx-auto min-h-dvh w-full max-w-md overflow-x-clip bg-bg text-text">
+      <div
+        className={`theme-night relative mx-auto w-full max-w-md overflow-x-clip bg-bg text-text ${embedded ? "min-h-full" : "min-h-dvh"}`}
+      >
         <motion.div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 h-[82dvh]"
@@ -151,7 +160,9 @@ export function MemoryShell({
             />
           )}
         </AnimatePresence>
-        <main className="relative flex min-h-dvh flex-col px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <main
+          className={`relative flex flex-col px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] ${embedded ? "min-h-full" : "min-h-dvh"}`}
+        >
           <motion.p
             className="mx-auto rounded-full bg-white/10 px-3 py-1 font-display text-xs font-extrabold tracking-wide text-white/85"
             initial={{ opacity: 0, y: -8 }}
@@ -162,7 +173,7 @@ export function MemoryShell({
           </motion.p>
           {children}
         </main>
-        <TabBar active={tab} />
+        {!embedded && <TabBar active={tab} />}
       </div>
     </MotionConfig>
   );
@@ -646,11 +657,11 @@ export function BigWordStrip({
         <span>{word}</span>
         <Twinkle delay={0.7} />
       </motion.p>
-      <ul className="relative -mt-[7%] grid grid-cols-3">
+      <ul className="relative mt-4 grid grid-cols-3 gap-1.5 px-4">
         {items.slice(0, 3).map((item, i) => (
           <motion.li
             key={item.key}
-            className="relative aspect-square overflow-hidden bg-surface"
+            className="relative aspect-square overflow-hidden rounded-2xl bg-surface"
             initial={{ opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}

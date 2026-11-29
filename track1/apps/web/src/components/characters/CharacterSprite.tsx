@@ -6,6 +6,7 @@
  * accueil, replay, profil. Le point bas du rebond tombe sur chaque temps, comme en 3D.
  */
 import { useEffect, useRef } from "react";
+import { hitEnvelope } from "@/lib/beatShape";
 import { beatNow } from "@/lib/usePhase";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { SHEET, sheetFrame, type CharacterDef } from "./registry";
@@ -61,7 +62,7 @@ export function CharacterSprite({
         // saut qui retombe pile sur le temps, écrasement à la réception, balancement sur 2 temps
         const f = ((b % 1) + 1) % 1;
         const hop = 4 * f * (1 - f);
-        const land = Math.exp(-f * 9);
+        const land = hitEnvelope(f, 9);
         const sway = Math.sin((Math.PI * b) / 2);
         el.style.transform =
           `translateY(${(-hop * 7 * groove).toFixed(2)}%) ` +

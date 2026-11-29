@@ -6,7 +6,9 @@ import { CameraNotch } from "./CameraNotch";
 import { MomentViewer } from "./MomentViewer";
 import { EmptyState } from "./parts";
 import { Portal } from "./Portal";
-import { EditorBar, PhotoComposer, SpaceGrid, type SpaceEditor } from "./Space";
+import { FilePick } from "./FilePick";
+import { CameraIcon } from "./icons";
+import { PhotoComposer, SpaceGrid, type SpaceEditor } from "./Space";
 import { StickerSheet } from "./StickerSheet";
 import type { NowPlaying, Person, SpaceCard, TrackRef } from "./types";
 
@@ -87,7 +89,7 @@ export function SpaceSection({
         <div className={canAdd ? "pb-24" : "pb-4"}>
           <SpaceGrid
             cards={cards}
-            editor={canAdd ? editor : null}
+            editor={null}
             onOpen={setViewer}
             onSticker={() => setStickers(true)}
           />
@@ -96,7 +98,7 @@ export function SpaceSection({
 
       {canAdd && target && (
         <Portal>
-          <EditorBar editor={editor} onCamera={() => setCameraOpen(true)} onPhoto={setFile} />
+          <AddBar onCamera={() => setCameraOpen(true)} onPhoto={setFile} />
           {cameraOpen && (
             <CameraNotch
               onClose={() => setCameraOpen(false)}
@@ -165,5 +167,34 @@ export function SpaceSection({
         }}
       />
     </>
+  );
+}
+
+/**
+ * Barre du bas du Space : deux gestes, nommés en clair (plus de mode « Modifier », de pastille
+ * de couleur ni de bouton « Enregistrer », qu'on ne comprenait pas).
+ */
+function AddBar({ onCamera, onPhoto }: { onCamera: () => void; onPhoto: (file: File) => void }) {
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.75rem)] z-[35] mx-auto max-w-md px-4">
+      <div className="pointer-events-auto flex gap-2 rounded-full bg-[#3B3941]/85 p-1.5 backdrop-blur-xl">
+        <button
+          type="button"
+          onClick={onCamera}
+          aria-haspopup="dialog"
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white text-sm font-bold text-black transition-transform duration-quick active:scale-[0.98]"
+        >
+          <CameraIcon size={18} />
+          Prendre une photo
+        </button>
+        <FilePick
+          onPick={onPhoto}
+          label="Choisir une photo dans la galerie"
+          className="flex h-12 items-center justify-center rounded-full px-5 text-sm font-bold text-white transition-colors duration-quick hover:bg-white/10"
+        >
+          Galerie
+        </FilePick>
+      </div>
+    </div>
   );
 }

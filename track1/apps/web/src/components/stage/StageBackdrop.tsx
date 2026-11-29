@@ -44,7 +44,14 @@ function useSpecks(n: number) {
   );
 }
 
-export function StageBackdrop({ reduced }: { reduced: boolean }) {
+export function StageBackdrop({
+  reduced,
+  ball = true,
+}: {
+  reduced: boolean;
+  /** boule à facettes et anneau néon (retirés de l'accueil de la Scène) */
+  ball?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const specksRef = useRef<HTMLDivElement>(null);
   const specks = useSpecks(90);
@@ -106,19 +113,23 @@ export function StageBackdrop({ reduced }: { reduced: boolean }) {
         <span style={{ ["--a" as string]: "14deg", ["--col" as string]: "var(--c3)" }} />
         <span style={{ ["--a" as string]: "38deg", ["--col" as string]: "var(--c1)" }} />
       </div>
-      <div className="disco-ring">
-        <span className="disco-ring-wave" />
-        <span className="disco-ring-wave disco-ring-wave-late" />
-      </div>
+      {ball && (
+        <div className="disco-ring">
+          <span className="disco-ring-wave" />
+          <span className="disco-ring-wave disco-ring-wave-late" />
+        </div>
+      )}
       <div ref={specksRef} className="disco-specks">
         {specks.map((s, i) => (
           <span key={i} style={{ background: s.color, boxShadow: `0 0 1.4vh ${s.color}` }} />
         ))}
       </div>
-      <div className="disco-ball">
-        <span className="disco-ball-string" />
-        <span className="disco-ball-sphere" />
-      </div>
+      {ball && (
+        <div className="disco-ball">
+          <span className="disco-ball-string" />
+          <span className="disco-ball-sphere" />
+        </div>
+      )}
     </div>
   );
 }

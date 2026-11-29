@@ -31,7 +31,7 @@ function lit(c: number, r: number, beat: number): boolean {
   return hash(c * 31 + r * 7 + beat * 13) > 0.55; // paillettes
 }
 
-export function DiscoBackdrop() {
+export function DiscoBackdrop({ floor = true }: { floor?: boolean }) {
   const tiles = useRef<(HTMLSpanElement | null)[]>([]);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -60,20 +60,22 @@ export function DiscoBackdrop() {
         <span style={{ ["--c" as string]: "#C04DFF", ["--r" as string]: "-6deg" }} />
         <span style={{ ["--c" as string]: "#FF8A00", ["--r" as string]: "30deg" }} />
       </div>
-      <div className="disco-ball-home" />
-      <div className="disco-floor-wrap">
-        <div className="disco-floor" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
-          {Array.from({ length: COLS * ROWS }, (_, i) => (
-            <span
-              key={i}
-              ref={(el) => {
-                tiles.current[i] = el;
-              }}
-              style={{ background: DISCO[Math.floor(hash(i) * DISCO.length)] }}
-            />
-          ))}
+      {floor && <div className="disco-ball-home" />}
+      {floor && (
+        <div className="disco-floor-wrap">
+          <div className="disco-floor" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
+            {Array.from({ length: COLS * ROWS }, (_, i) => (
+              <span
+                key={i}
+                ref={(el) => {
+                  tiles.current[i] = el;
+                }}
+                style={{ background: DISCO[Math.floor(hash(i) * DISCO.length)] }}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

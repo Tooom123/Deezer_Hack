@@ -10,6 +10,7 @@ import { createCharacterFx, setBeamGain } from "@/components/characters/characte
 import { danceLife, entrance, STILL } from "@/lib/danceLife";
 import { danceOffset } from "@/lib/danceMoves";
 import { DanceFloor, floorSpots, MAX_SPOTS } from "./DanceFloor";
+import { ClubLights, Haze, LedFloor, MirrorBall, type ClubLive } from "@/components/club/ClubFloor";
 import { createGroundState, DancerGround } from "./DancerGround";
 import { brand } from "@/design/tokens";
 import { stagePlayer } from "@/lib/audio/useStagePlayer";
@@ -56,6 +57,8 @@ function brumeWeight(guestId: string): number {
 }
 
 const floorLive = { beats: 0, together: 0, level: 0, u: 0 };
+/** la piste en dalles 3D (la même que l'accueil) : temps et chaleur de la salle */
+const clubLive: ClubLive = { beats: 0, heat: 0 };
 
 function useLiveFrame(reduced: boolean) {
   useFrame((_, dt) => {
@@ -72,6 +75,8 @@ function useLiveFrame(reduced: boolean) {
     floorLive.together = live.together;
     floorLive.level = live.level;
     floorLive.u = live.u;
+    clubLive.beats = reduced ? 0.5 : live.beat.beats;
+    clubLive.heat = Math.min(1, 0.25 + 0.5 * (live.u / 100) + 0.35 * live.together);
     // les projecteurs de la piste colorent aussi les persos, davantage quand la salle danse
     setBeamGain(0.3 + 0.3 * live.together + 0.2 * live.beat.pulse);
   });
@@ -465,9 +470,11 @@ function CameraRig({ reduced, n }: { reduced: boolean; n: number }) {
   const target = useMemo(() => new THREE.Vector3(0, 1.0, 0.8), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    const dist = 8.8 + Math.max(0, n - 4) * 0.48 - live.together * 0.55;
-    const a = reduced ? 0 : Math.sin(t * 0.07) * 0.22;
-    const y = 2.5 + (reduced ? 0 : Math.sin(t * 0.11) * 0.15);
+    const base = 8.8 + Math.max(0, n - 4) * 0.48 - live.together * 0.55;
+    // orbite lente, respiration et petite poussée sur le temps : on apprécie la 3D
+    const dist = reduced ? base : base * (1 + Math.sin(t * 0.09) * 0.06) - live.beat.pulse * 0.08;
+    const a = reduced ? 0 : Math.sin(t * 0.1) * 0.34;
+    const y = 2.5 + (reduced ? 0 : Math.sin(t * 0.13) * 0.35);
     camera.position.lerp(new THREE.Vector3(Math.sin(a) * dist, y, Math.cos(a) * dist + 0.8), 0.04);
     camera.lookAt(target);
   });
@@ -510,13 +517,13 @@ function Scene({
     <>
       <fog attach="fog" args={["#06040a", 14, 30]} />
       {/* éclairage de club : peu d'ambiance, une face chaude, des contre-jours disco */}
-      <hemisphereLight args={["#ffffff", "#20142e", 0.6]} />
-      <directionalLight position={[3, 6, 5]} intensity={1.5} color="#fff2e2" />
-      <directionalLight position={[-4, 4.5, -6]} intensity={1.4} color="#22C3FF" />
-      <directionalLight position={[5, 3.5, -5]} intensity={1.1} color="#FF4FB8" />
-      <pointLight position={[-3, 3, 2.5]} intensity={6} color="#FF4FB8" distance={12} />
-      <pointLight position={[3, 3, 2.5]} intensity={6} color="#22C3FF" distance={12} />
-      <DanceFloor live={floorLive} />
+      <ClubLights live={clubLive} />
+      <pointLight position={[-3, 3, 2.5]} intensity={4} color="#FF4FB8" distance={12} />
+      <pointLight position={[3, 3, 2.5]} intensity={4} color="#22C3FF" distance={12} />
+      <LedFloor live={clubLive} cols={36} rows={24} size={0.56} z0={-8.5} gain={0.7} />
+      <Haze live={clubLive} count={lod === "high" ? 30 : 14} spread={10} />
+      <DanceFloor live={floorLive} tiles={false} />
+      <MirrorBall live={clubLive} position={[0, 4.1, -5]} radius={0.75} />
       <LightCones count={lod === "high" ? 7 : 4} />
       <BeatSparks count={lod === "high" ? 32 : 14} reduced={reduced} />
       <Crowd guests={guests} lod={lod} reduced={reduced} />

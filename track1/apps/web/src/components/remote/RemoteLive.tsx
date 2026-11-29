@@ -22,6 +22,7 @@ import { usePartyStore } from "@/store/party";
 import { RemoteFrame, glass } from "./ui";
 import { BlindtestRemote } from "./BlindtestRemote";
 import { PhotoMoment } from "./PhotoMoment";
+import { PhonePanes, PhoneTabBar, useSwipeTabs, type PhoneTab } from "./PhoneTabs";
 
 const DeezySolo3D = dynamic(() => import("@/components/deezy3d/DeezySolo3D"), {
   ssr: false,
@@ -47,6 +48,8 @@ export function RemoteLive({
   const conn = usePartyStore((s) => s.conn);
   const lang = usePartyStore((s) => s.party?.lang ?? "fr");
   const sensors = useSensors();
+  const [tab, setTab] = useState<PhoneTab>("live");
+  const swipe = useSwipeTabs(tab, setTab);
   const [pttActive, setPttActive] = useState(false);
   const [pttText, setPttText] = useState("");
   const [cmdInput, setCmdInput] = useState("");
@@ -227,34 +230,45 @@ export function RemoteLive({
     : transcribing
       ? "Transcription…"
       : (cmdFeedback ??
-        (hasMic ? "Maintiens pour parler au DJ" : "Micro indisponible sur ce navigateur"));
+        (hasMic
+          ? "Maintiens le bouton violet pour parler au DJ"
+          : "Micro indisponible sur ce navigateur"));
 
   return (
     <RemoteFrame
       code={code}
+      corner
       className="select-none [-webkit-touch-callout:none] [&_input]:select-text"
       backdrop={<Backdrop cover={track?.cover ?? null} />}
-      footer={<PhotoMoment code={code} />}
+      footer={
+        <>
+          <PhotoMoment code={code} bar={false} />
+          <PhoneTabBar tab={tab} setTab={setTab} />
+        </>
+      }
       overlay={
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-0 z-40 flex justify-center min-[30rem]:[mask-image:linear-gradient(90deg,transparent_calc(50%-14rem),#000_calc(50%-9rem),#000_calc(50%+9rem),transparent_calc(50%+14rem))]"
-        >
-          <VoiceBeam
-            type="mobile"
-            level={voiceLevel}
-            motion={beamMotion}
-            active={pttActive || transcribing}
-            colors={VOICE_COLORS}
-            borderRadius={0}
-            className="h-full w-full max-w-md"
+        <>
+          <PhonePanes tab={tab} setTab={setTab} />
+          <div
+            aria-hidden
+            className="pointer-events-none fixed inset-0 z-40 flex justify-center min-[30rem]:[mask-image:linear-gradient(90deg,transparent_calc(50%-14rem),#000_calc(50%-9rem),#000_calc(50%+9rem),transparent_calc(50%+14rem))]"
           >
-            <div className="h-full w-full" />
-          </VoiceBeam>
-        </div>
+            <VoiceBeam
+              type="mobile"
+              level={voiceLevel}
+              motion={beamMotion}
+              active={pttActive || transcribing}
+              colors={VOICE_COLORS}
+              borderRadius={0}
+              className="h-full w-full max-w-md"
+            >
+              <div className="h-full w-full" />
+            </VoiceBeam>
+          </div>
+        </>
       }
     >
-      <div className="relative mx-auto flex min-h-0 w-full flex-1 flex-col items-center">
+      <div className="relative mx-auto flex min-h-0 w-full flex-1 flex-col items-center" {...swipe}>
         <div
           aria-hidden
           className="beat-halo pointer-events-none absolute inset-x-6 bottom-6 top-2 rounded-full"
@@ -270,7 +284,7 @@ export function RemoteLive({
           className="relative min-h-0 w-full flex-1"
           title={`Ton perso, ${guest?.name ?? ""}`}
         />
-        <h1 className="relative mt-1 truncate font-display text-3xl font-extrabold leading-none">
+        <h1 className="relative -mt-2 truncate font-display text-4xl font-extrabold leading-none">
           {guest?.name}
         </h1>
       </div>
@@ -285,7 +299,7 @@ export function RemoteLive({
           onClick={onSensors}
         />
         <Meter
-          label="Ambiance de la salle"
+          label="Ambiance"
           value={`${Math.round(u)}`}
           unit=""
           color="bg-purple"
@@ -316,76 +330,10 @@ export function RemoteLive({
 
       {guestId && <BlindtestRemote conn={conn} guestId={guestId} />}
 
-      <div className="mt-2 flex shrink-0 flex-col items-center">
-        <div className="relative grid h-28 w-28 place-items-center">
-          <span
-            aria-hidden
-            className={`pointer-events-none absolute inset-0 rounded-full ${glass}`}
-          />
-          {pttActive && (
-            <>
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-2 rounded-full bg-teal motion-safe:animate-[ring-out_1400ms_var(--ease-out)_infinite]"
-              />
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-2 rounded-full bg-teal opacity-0 [animation-delay:700ms] motion-safe:animate-[ring-out_1400ms_var(--ease-out)_infinite]"
-              />
-            </>
-          )}
-          <button
-            type="button"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-              void startPtt();
-            }}
-            onPointerUp={stopPtt}
-            onPointerCancel={stopPtt}
-            onContextMenu={(e) => e.preventDefault()}
-            disabled={!hasMic}
-            aria-pressed={pttActive}
-            aria-label="Parler au DJ"
-            style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
-            className={`relative grid h-24 w-24 touch-none select-none place-items-center rounded-full transition-[box-shadow,filter,transform] duration-quick ease-out ${
-              pttActive
-                ? "scale-95 shadow-[0_0_56px_-8px_rgb(150_249_243/0.75)]"
-                : hasMic
-                  ? "shadow-[0_16px_48px_-12px_rgb(162_56_255/0.7)] hover:brightness-110"
-                  : "opacity-50 saturate-0"
-            }`}
-            title={
-              hasMic ? "Maintenir appuyé pour parler au DJ" : "Micro indisponible sur ce navigateur"
-            }
-          >
-            <GeneratingOrb
-              size={96}
-              speed={pttActive ? 2.2 : 0.5}
-              restOpacity={0.85}
-              haloColor={pttActive ? brand.teal : purple[100]}
-              coreColor={brand.purple}
-              haloColorAlt={pttActive ? brand.white : brand.teal}
-              coreColorAlt={pttActive ? brand.teal : purple[800]}
-              playback={hasMic ? "play" : "pause"}
-              className="bg-purple-700"
-            >
-              <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
-                <rect x="8" y="2" width="8" height="13" rx="4" />
-                <path
-                  d="M5 11a7 7 0 0 0 14 0"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <path d="M12 18v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </GeneratingOrb>
-          </button>
-        </div>
+      <div className="mt-2 flex shrink-0 flex-col">
         <p
           role="status"
-          className={`mt-1 flex min-h-5 items-center gap-2 text-center text-sm font-medium ${
+          className={`mb-1.5 flex min-h-5 items-center justify-center gap-2 text-center text-sm font-medium ${
             pttActive || transcribing || cmdFeedback ? "text-teal" : "text-white/60"
           }`}
         >
@@ -393,7 +341,7 @@ export function RemoteLive({
           {pttStatus}
         </p>
         <form
-          className="mt-2 flex w-full items-center gap-2"
+          className="flex w-full items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             sendIntent(cmdInput, "text");
@@ -404,31 +352,102 @@ export function RemoteLive({
             type="text"
             value={cmdInput}
             onChange={(e) => setCmdInput(e.target.value)}
-            placeholder="Ou écris au DJ : blind test, suivant…"
+            placeholder="Écris au DJ : blind test, suivant…"
             aria-label="Commande texte au DJ"
-            className={`h-12 min-w-0 flex-1 rounded-full px-5 text-base font-medium text-text transition-shadow duration-quick placeholder:text-white/45 focus:ring-white/40 focus-visible:outline-none ${glass}`}
+            className={`h-14 min-w-0 flex-1 rounded-full px-5 text-base font-medium text-text transition-shadow duration-quick placeholder:text-white/45 focus:ring-white/40 focus-visible:outline-none ${glass}`}
           />
-          <button
-            type="submit"
-            aria-label="Envoyer au DJ"
-            className={`grid h-12 w-12 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-quick active:scale-95 ${
-              cmdInput.trim() ? "bg-purple text-white" : `text-white/70 ${glass}`
-            }`}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="22"
-              height="22"
-              aria-hidden
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {/* le bouton violet : maintenir pour parler ; dès qu'on écrit, il devient « envoyer » */}
+          {cmdInput.trim() ? (
+            <button
+              type="submit"
+              aria-label="Envoyer au DJ"
+              className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-purple text-white shadow-[0_12px_32px_-10px_rgb(162_56_255/0.8)] transition-transform duration-quick active:scale-95"
             >
-              <path d="M12 19V5M5 12l7-7 7 7" />
-            </svg>
-          </button>
+              <svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                aria-hidden
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              </svg>
+            </button>
+          ) : (
+            <span className="relative grid h-16 w-16 shrink-0 place-items-center">
+              {pttActive && (
+                <>
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 rounded-full bg-teal motion-safe:animate-[ring-out_1400ms_var(--ease-out)_infinite]"
+                  />
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 rounded-full bg-teal opacity-0 [animation-delay:700ms] motion-safe:animate-[ring-out_1400ms_var(--ease-out)_infinite]"
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  void startPtt();
+                }}
+                onPointerUp={stopPtt}
+                onPointerCancel={stopPtt}
+                onContextMenu={(e) => e.preventDefault()}
+                disabled={!hasMic}
+                aria-pressed={pttActive}
+                aria-label="Parler au DJ"
+                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
+                className={`relative grid h-16 w-16 touch-none select-none place-items-center rounded-full transition-[box-shadow,filter,transform] duration-quick ease-out ${
+                  pttActive
+                    ? "scale-95 shadow-[0_0_40px_-6px_rgb(150_249_243/0.75)]"
+                    : hasMic
+                      ? "shadow-[0_12px_32px_-10px_rgb(162_56_255/0.8)] hover:brightness-110"
+                      : "opacity-50 saturate-0"
+                }`}
+                title={
+                  hasMic
+                    ? "Maintenir appuyé pour parler au DJ"
+                    : "Micro indisponible sur ce navigateur"
+                }
+              >
+                <GeneratingOrb
+                  size={64}
+                  speed={pttActive ? 2.2 : 0.5}
+                  restOpacity={0.85}
+                  haloColor={pttActive ? brand.teal : purple[100]}
+                  coreColor={brand.purple}
+                  haloColorAlt={pttActive ? brand.white : brand.teal}
+                  coreColorAlt={pttActive ? brand.teal : purple[800]}
+                  playback={hasMic ? "play" : "pause"}
+                  className="bg-purple-700"
+                >
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                    <rect x="8" y="2" width="8" height="13" rx="4" />
+                    <path
+                      d="M5 11a7 7 0 0 0 14 0"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M12 18v4"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </GeneratingOrb>
+              </button>
+            </span>
+          )}
         </form>
       </div>
 
@@ -610,22 +629,22 @@ function Meter({
 }) {
   const body = (
     <>
-      <span className="relative h-9 w-5 shrink-0 overflow-hidden rounded-[50%] bg-white/15">
+      <span className="relative h-14 w-7 shrink-0 overflow-hidden rounded-[50%] bg-white/15">
         <span
           className={`absolute inset-x-0 bottom-0 ${color} transition-[height] duration-scene`}
           style={{ height: `${Math.round(Math.max(0, Math.min(1, fill)) * 100)}%` }}
         />
       </span>
       <span className="min-w-0 text-left">
-        <span className="block truncate text-xs text-white/60">{label}</span>
-        <span className="tabular font-display text-2xl font-extrabold leading-none">
+        <span className="block truncate text-sm font-medium text-white/65">{label}</span>
+        <span className="tabular mt-0.5 block font-display text-[2.75rem] font-extrabold leading-none">
           {value}
-          <span className="text-sm">{unit}</span>
+          <span className="text-xl">{unit}</span>
         </span>
       </span>
     </>
   );
-  const cls = `flex items-center gap-3 rounded-field px-3 py-2 ${glass}`;
+  const cls = `flex items-center gap-3 rounded-field px-3.5 py-3 ${glass}`;
   return onClick ? (
     <button type="button" onClick={onClick} className={cls}>
       {body}
