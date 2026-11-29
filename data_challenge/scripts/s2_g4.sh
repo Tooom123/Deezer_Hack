@@ -11,7 +11,7 @@ until grep -q 'GEN4 READY' /data/logs/gen4.log 2>/dev/null; do sleep 30; done; s
 TAG=g4k$K
 if [ "$G" = 1 ]; then
   NN=""
-  for N in s1_ens12 s1_ens8 s1_r1 s1_r3 s1_r5 s1_r6 s1_f0_1 s1_g1_1 x_cknn_ens12_vote x_cknn_ens12_item x_cknn_ens8_vote x_cknn_ens8_item x_cknn_vote x_cknn_item scv \
+  for N in s1_ens18 s1_ens12 s1_ens8 s1_r1 s1_r3 s1_r5 s1_r6 s1_f0_1 s1_g1_1 x_cknn_ens12_vote x_cknn_ens12_item x_cknn_ens8_vote x_cknn_ens8_item x_cknn_vote x_cknn_item scv \
            ../explore/nn/x_cknn_vote_n10 ../explore/nn/x_cknn_item_n10 ../explore/nn/x_cknn_vote_last ../explore/nn/x_cknn_item_last ../explore/nn/x_cknn_vote_noid ../explore/nn/x_cknn_item_noid; do
     ok=1; for X in rr_train $S; do [ -f ../data/nn/$N/$X.npy ] || ok=0; done; [ $ok = 1 ] && NN="$NN $N"
   done

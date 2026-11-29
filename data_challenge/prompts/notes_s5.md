@@ -20,6 +20,8 @@ Référence : `f20` sur `dev`, `title_only` = `tb_v0` : 0,1046 (NDCG 0,1249, rap
 | 04 h 06 | v2 (PRF + artistes, 84 M lignes) | — | — | — | arrêté (machine saturée, v3 le contient) |
 | 04 h 15 | **`tb_v2`** (= `tb_v3c`) : features v3 (+ embedding de titre e5), lignes de rang min < 200 toutes sources (~670/requête), 40 000 requêtes d'entraînement (toutes les vraies « titre seul » + rejouées), LR 0,08 ; composé `s5c3c` | **0,1059** (NDCG 0,1306, rappel 0,0890) | **vs tb_v1 : +0,0034 [+0,0019 ; +0,0051]**, total +0,0003 [+0,0002 ; +0,0005] ; dev_uniform +0,0034 [+0,0017 ; +0,0051] ; **vs f20 (tb_v0) : +0,0065 sur le scénario** | 0,1074 (tb 0,1016 ; v1 0,1049) | gain réel → livré `tb_v2` |
 
+| 04 h 21 | `tb_v3d` : mêmes features, rang min < 400, 70 000 requêtes, 127 feuilles | 0,1064 | vs tb_v2 : +0,0005 [−0,0006 ; +0,0016] ; dev_uniform −0,0003 | 0,1076 | non significatif : plus de données/lignes n'apporte rien, il faut de nouveaux signaux |
+
 Ventilation dev par nombre de playlists de même titre (n0) — modèle / tb / ste : 0 (40 q) 0,065 / 0,032 / 0,061 ; 1-4 (105) 0,144 / 0,114 / 0,119 ; 5-19 (131) 0,136 / 0,126 / 0,127 ; 20-99 (200) 0,127 / 0,121 / 0,126 ; ≥ 100 (527) 0,086 / 0,088 / 0,087. Le gain vient des titres rares ; les titres fréquents ne bougent pas (léger −0,002).
 Features les plus utiles (gain) : rk_ste 0,38, rk_tb 0,10, ste 0,07, rk_ste_w, rk_prf, prf_top, art_rk.
 

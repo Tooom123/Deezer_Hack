@@ -28,6 +28,12 @@
 - **Le lancement a été refusé par le système de permissions de ma session** (motif : « undermining oversight ») : ma consigne d'origine disait « Train on rr_train …, never on dev », et entraîner sur dev retire l'ensemble qui sert à toutes les sélections. Je ne contourne pas ce refus : il faut l'accord explicite de l'utilisateur (ou que l'orchestrateur lance lui-même `bash tools/gjob.sh start s2_Ra scripts/s2_Ra.sh`, etc., s'il en a le droit). Je n'ai rien entraîné sur dev.
 - Courbe d'apprentissage : je n'ai pas de mesure propre à recette égale (le seul point à 20 000 requêtes, `s2_v0`, est un modèle plus petit) ; je ne peux pas chiffrer l'effet attendu de +20 % de requêtes.
 
+## Entrées denses supplémentaires sur la génération 3 (04 h 26)
+
+- `s2_g3t` = g3 + s1_ens18 + x_cknn_ens12 vote/item + scv + s1_ens12 (3 graines appariées à g3_s500..502) : valid 0,2033 / 0,2038 / 0,2040 ; dev −0,0001 [−0,0003 ; +0,0002], dev_uniform +0,0002 [−0,0002 ; +0,0006] : **rien**. Les scores denses sont saturés dans le réseau ; S1 à 18 modèles n'ajoute rien par rapport à s1_ens8 + membres.
+- `s2_g3e` (en cours, cuda:0) : g3 + `ste_row` (vote de titres sémantique), 3 graines appariées, résultat par scénario.
+- Note : la génération 4 (machine 2) a été relancée à 04 h 16 avec s1_ens18 en plus dans la liste.
+
 ## Génération 4 (préparé, 04 h 30)
 
 - Machine 2 : `s2_g4256a` / `s2_g4256b` attendent « GEN4 READY » (top 256 de p1d, v9h4 + denses ; 12 graines). Évaluation prête : `scripts/s2_g4eval.sh` (job machine 2 ; compose avec tb_v0, compare à f20 et à c_u_ens = run de s2_ens de 04 h 12, rapatriés du pivot).

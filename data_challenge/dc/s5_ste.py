@@ -34,7 +34,7 @@ def embed(texts, enc):
     return torch.cat(out)
 
 
-def ste_lists(mode, titles):
+def ste_lists(mode, titles, variants=None):
     """{title: [(tids, scores) per variant] + [top similarity]} for each distinct title of `titles`."""
     import torch
     if mode not in _IDX:
@@ -48,7 +48,7 @@ def ste_lists(mode, titles):
         Q = embed(chunk, enc)
         s, j = torch.topk(Q @ E.T, min(KMAX, E.shape[0]), dim=1)
         s, j = s.cpu().numpy(), j.cpu().numpy()
-        for kk, tau, delta in VARIANTS:
+        for kk, tau, delta in (variants or VARIANTS):
             ss, jj = s[:, :kk], j[:, :kk]
             w = np.exp((ss - ss[:, :1]) / tau) * n[jj] ** delta
             w /= w.sum(1, keepdims=True)
