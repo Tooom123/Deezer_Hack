@@ -10,6 +10,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
+import { stageBeamColors, stageBeams } from "@/components/characters/characterFx";
 import { brand } from "@/design/tokens";
 
 export const MAX_SPOTS = 12;
@@ -112,9 +113,13 @@ export function DanceFloor({ live }: { live: FloorLive }) {
             value: Array.from({ length: MAX_SPOTS }, () => new THREE.Vector4(0, 0, 0.9, 0)),
           },
           uSpotCol: { value: floorSpots.map((s) => s.color) },
-          uBeams: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1.6)) },
+          // taches partagées avec le shader des persos : ils prennent la couleur du projecteur
+          uBeams: { value: stageBeams },
           uBeamCol: {
-            value: ["#FF4FB8", "#22C3FF", "#FF8A00", "#C04DFF"].map((c) => new THREE.Color(c)),
+            // palette disco, partagée avec le shader des persos (ils prennent la couleur du projecteur)
+            value: ["#FF4FB8", "#22C3FF", "#FF8A00", "#C04DFF"].map((c, i) =>
+              stageBeamColors[i]!.set(c),
+            ),
           },
         },
         transparent: true,

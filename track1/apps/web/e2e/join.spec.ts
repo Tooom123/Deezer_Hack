@@ -1,49 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-/** UX d'arrivée : code à 4 chiffres (curseur prêt, collage, entrée auto) et écran des goûts. */
+/** Arrivée : l'accueil ne sert qu'à créer la soirée ; les invités viennent par le QR de la Scène. */
 test.describe("Rejoindre une soirée", () => {
-  test("curseur dans la 1re case, collage → entrée automatique", async ({
+  test("accueil : un écran sans défilement, « Créer une soirée » ouvre la Scène", async ({
     page,
-    context,
-    request,
   }) => {
-    const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
-      code: string;
-    };
-    expect(code).toMatch(/^\d{4}$/);
-
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    // le champ du code a le focus dès l'arrivée, et la 1re case est marquée
-    await expect(page.locator("#code")).toBeFocused();
-    await expect(page.getByTestId("code-box-0")).toHaveClass(/beat-glow/);
-
-    // vrai collage depuis le presse-papiers, avec du texte autour du code
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.evaluate((c) => navigator.clipboard.writeText(`Code : ${c}`), code);
-    await page.keyboard.press("ControlOrMeta+V");
-    await expect(page).toHaveURL(new RegExp(`/join/${code}$`), { timeout: 10_000 });
-  });
-
-  test("saisie chiffre par chiffre : rejoint au 4e chiffre, lettres ignorées", async ({
-    page,
-    request,
-  }) => {
-    const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
-      code: string;
-    };
-    await page.goto("/");
-    await page.keyboard.type(`a${code.slice(0, 3)}`);
-    await expect(page.getByTestId("code-box-2")).toHaveText(code[2]!);
-    await expect(page).toHaveURL(/\/$/); // pas encore complet
-    await page.keyboard.type(code[3]!);
-    await expect(page).toHaveURL(new RegExp(`/join/${code}$`), { timeout: 10_000 });
-  });
-
-  test("code inconnu : message clair, on reste sur l'accueil", async ({ page }) => {
-    await page.goto("/");
-    await page.keyboard.type("0000");
-    await expect(page.locator("#code-error")).toContainText("Aucune soirée « 0000 »");
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText("Deezy fait le reste.")).toBeVisible();
+    await expect(page.getByText(/imaginé pour Deezer|Shaker Live|Mon perso/)).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+    await page.getByRole("button", { name: "Créer une soirée" }).click();
+    await expect(page).toHaveURL(/\/stage\/\d{4}$/, { timeout: 10_000 });
   });
 
   test("onboarding : prénom, goûts (recherche d'artistes), perso GLB, puis capteurs", async ({

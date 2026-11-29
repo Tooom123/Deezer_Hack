@@ -6,6 +6,7 @@
  * (énergie audio pour les lumières de la Scène).
  */
 import type { ServerClock } from "@/lib/clock";
+import type { DriveMix } from "./drive";
 
 export interface Cue {
   track: {
@@ -32,11 +33,21 @@ interface Voice {
 
 const DUCK_DB = -12;
 const DUCK_RAMP_S = 0.15;
+// Mix vivant : fréquences de coupure des trois couches et constante de temps des gains
+const DRIVE_LOW_HZ = 200;
+const DRIVE_HIGH_HZ = 2500;
+const DRIVE_TAU_S = 0.35;
 
 export class PreviewPlayer {
   ctx: AudioContext | null = null;
   private master!: GainNode;
   private duck!: GainNode;
+  /** point de mixage des extraits, avant le mix vivant */
+  private bus!: GainNode;
+  private dry!: GainNode;
+  private wet!: GainNode;
+  private layers!: { low: GainNode; mid: GainNode; high: GainNode };
+  private drive: DriveMix | null = null;
   analyser!: AnalyserNode;
   private buffers = new Map<number, Promise<AudioBuffer | null>>();
   private voices: Voice[] = [];
@@ -65,12 +76,73 @@ export class PreviewPlayer {
       this.analyser.fftSize = 512;
       this.analyser.smoothingTimeConstant = 0.6;
       this.freq = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
+      this.buildDrive(this.ctx);
       this.duck.connect(this.master);
       this.master.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       this.master.gain.value = this.volume;
+      this.setDrive(this.drive, true);
     }
     if (this.ctx.state !== "running") await this.ctx.resume();
+  }
+
+  /**
+   * Mix vivant : le bus part en direct (mix d'origine) et dans trois couches (socle, corps,
+   * éclat) séparées par des filtres de Linkwitz-Riley d'ordre 4, dont la somme rend le morceau.
+   */
+  private buildDrive(ctx: AudioContext): void {
+    const filter = (
+      type: "lowpass" | "highpass",
+      hz: number,
+    ): [BiquadFilterNode, BiquadFilterNode] => {
+      const make = () => {
+        const f = ctx.createBiquadFilter();
+        f.type = type;
+        f.frequency.value = hz;
+        f.Q.value = Math.SQRT1_2;
+        return f;
+      };
+      const a = make();
+      const b = make();
+      a.connect(b);
+      return [a, b];
+    };
+    this.bus = ctx.createGain();
+    this.dry = ctx.createGain();
+    this.wet = ctx.createGain();
+    this.wet.gain.value = 0;
+    this.layers = { low: ctx.createGain(), mid: ctx.createGain(), high: ctx.createGain() };
+    const [lowIn, lowOut] = filter("lowpass", DRIVE_LOW_HZ);
+    const [restIn, restOut] = filter("highpass", DRIVE_LOW_HZ);
+    const [midIn, midOut] = filter("lowpass", DRIVE_HIGH_HZ);
+    const [highIn, highOut] = filter("highpass", DRIVE_HIGH_HZ);
+    this.bus.connect(this.dry).connect(this.duck);
+    this.bus.connect(lowIn);
+    this.bus.connect(restIn);
+    restOut.connect(midIn);
+    restOut.connect(highIn);
+    lowOut.connect(this.layers.low).connect(this.wet);
+    midOut.connect(this.layers.mid).connect(this.wet);
+    highOut.connect(this.layers.high).connect(this.wet);
+    this.wet.connect(this.duck);
+  }
+
+  /** Applique le mix vivant (gains des couches) ; `null` rend le mix d'origine. */
+  setDrive(mix: DriveMix | null, immediate = false): void {
+    this.drive = mix;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const to = (p: AudioParam, v: number) => {
+      if (immediate) p.setValueAtTime(v, t);
+      else p.setTargetAtTime(v, t, DRIVE_TAU_S);
+    };
+    to(this.dry.gain, mix ? 0 : 1);
+    to(this.wet.gain, mix ? mix.lift : 0);
+    if (mix) {
+      to(this.layers.low.gain, mix.low);
+      to(this.layers.mid.gain, mix.mid);
+      to(this.layers.high.gain, mix.high);
+    }
   }
 
   /** heure AudioContext correspondant à une heure serveur */
@@ -114,7 +186,7 @@ export class PreviewPlayer {
     src.buffer = buf;
     src.playbackRate.value = rate;
     const gain = ctx.createGain();
-    src.connect(gain).connect(this.duck);
+    src.connect(gain).connect(this.bus);
 
     const fade = Math.max(0.05, cue.fadeMs / 1000);
     // l'entrée du premier temps marque la transition : fondu centré sur lui

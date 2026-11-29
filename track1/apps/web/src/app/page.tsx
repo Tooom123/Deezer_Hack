@@ -1,225 +1,98 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { CharacterSprite } from "@/components/characters/CharacterSprite";
 import { CHARACTERS } from "@/components/characters/registry";
-import { Button, LinkButton, Signature, Spinner } from "@/components/ui/primitives";
+import { DiscoBackdrop } from "@/components/ui/DiscoBackdrop";
+import { Button, Spinner } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
-import { CODE_LENGTH, isCompleteCode, sanitizeCode } from "@/lib/partyCode";
 
-/** Ce que Deezy fait pour la soirée, en trois promesses (pas de jargon). */
-const PROMISES = [
-  {
-    title: "La musique de tout le monde",
-    text: "Il mélange les goûts de chacun, sans file d'attente.",
-  },
-  { title: "Il anime", text: "Il parle à la salle, lance le blind test, fait danser." },
-  { title: "Le souvenir", text: "Récap de la soirée et playlist enregistrée sur Deezer." },
-];
-
+/**
+ * Accueil : tout tient sur un écran, sans défilement. Le logo, le slogan, la troupe qui danse
+ * sur la piste, et un seul geste : créer la soirée. Les invités, eux, scannent le QR de la Scène.
+ */
 export default function Home() {
   const router = useRouter();
-  const [code, setCode] = useState("");
-  const [focused, setFocused] = useState(false);
-  const codeInput = useRef<HTMLInputElement | null>(null);
-  const [busy, setBusy] = useState<"join" | "create" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function onCodeInput(raw: string) {
-    // pas de maxLength : un collage « Code : 4821 » doit arriver entier ici
-    setError(null);
-    const next = sanitizeCode(raw);
-    setCode(next);
-    // code complet (tapé ou collé) : on rejoint tout de suite
-    if (isCompleteCode(next) && next !== code) void join(undefined, next);
-  }
-
-  // Au montage : curseur dans la 1re case (autoFocus seul ne déclenche pas onFocus avant
-  // l'hydratation) et reprise de ce qui a été tapé avant que React soit prêt (téléphone lent).
-  useEffect(() => {
-    const el = codeInput.current;
-    if (!el) return;
-    el.focus();
-    setFocused(document.activeElement === el);
-    if (el.value) onCodeInput(el.value);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function join(e?: React.FormEvent, value: string = code) {
-    e?.preventDefault();
-    if (!isCompleteCode(value)) {
-      setError("Le code de soirée a 4 chiffres, affichés sur la Scène.");
-      return;
-    }
-    if (busy) return;
-    setBusy("join");
-    setError(null);
-    try {
-      await api.getParty(value);
-      router.push(`/join/${value}`);
-    } catch {
-      setError(`Aucune soirée « ${value} » en cours. Vérifiez le code sur l'écran de la Scène.`);
-      setBusy(null);
-    }
-  }
-
   async function create() {
-    setBusy("create");
+    setBusy(true);
     setError(null);
     try {
-      const { code: c } = await api.createParty();
-      router.push(`/stage/${c}`);
+      const { code } = await api.createParty();
+      router.push(`/stage/${code}`);
     } catch {
       setError("Impossible de joindre le serveur Deezy. Est-il lancé (make dev) ?");
-      setBusy(null);
+      setBusy(false);
     }
   }
 
   return (
-    <main className="landing theme-night relative mx-auto flex min-h-dvh max-w-6xl flex-col px-[max(1.25rem,env(safe-area-inset-left))] pt-[max(1rem,env(safe-area-inset-top))]">
-      <header className="flex items-center justify-between gap-3">
-        <Signature className="min-w-0" />
-        <div className="flex shrink-0 gap-2">
-          <LinkButton href="/app" tone="light" className="whitespace-nowrap max-sm:px-4">
-            Shaker Live
-          </LinkButton>
-          <LinkButton href="/deezy" tone="ghost" className="whitespace-nowrap max-sm:px-4">
-            Mon perso
-          </LinkButton>
-        </div>
-      </header>
+    <main className="landing theme-night relative flex h-dvh flex-col items-center overflow-hidden px-[max(1.25rem,env(safe-area-inset-left))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-center">
+      <DiscoBackdrop />
 
-      <section className="rise-in flex flex-1 flex-col items-center justify-center py-8 text-center">
-        <p className="font-display text-sm font-bold uppercase tracking-[0.22em] text-accent-text sm:text-base">
-          Le DJ qui facilite vos soirées
-        </p>
-        <h1 className="mt-3 text-[clamp(2.6rem,11vw,6.5rem)] font-extrabold leading-[0.92]">
-          Vous faites la fête.
-          <br />
-          <span className="beat-text-glow text-purple">Deezy fait le reste.</span>
-        </h1>
+      <p className="beat-text-glow rise-in font-display text-[clamp(3.5rem,min(16vw,12vh),8rem)] font-extrabold leading-none">
+        Deezy
+      </p>
 
-        <div className="relative mt-8 flex w-full items-end justify-center gap-[clamp(0.5rem,3vw,3rem)] sm:mt-10">
-          <form onSubmit={join} className="relative z-10 flex flex-col items-center" noValidate>
-            <label htmlFor="code" className="font-display text-xl font-extrabold sm:text-2xl">
-              Entre le code de la soirée
-            </label>
-            <p id="code-help" className="mt-1 text-sm text-muted">
-              4 chiffres, affichés sur l&apos;écran de la soirée
-            </p>
-            <div className="relative mt-5 flex gap-[clamp(0.4rem,2vw,0.9rem)]">
-              {Array.from({ length: CODE_LENGTH }, (_, i) => {
-                const active = focused && i === Math.min(code.length, CODE_LENGTH - 1);
-                return (
-                  <span
-                    key={i}
-                    aria-hidden
-                    data-testid={`code-box-${i}`}
-                    className={`grid h-[clamp(4.5rem,19vw,7.5rem)] w-[clamp(3.6rem,15vw,6rem)] place-items-center rounded-[clamp(14px,3vw,24px)] border-2 font-display text-[clamp(2.4rem,10vw,4.5rem)] font-extrabold tabular transition-[border-color,background-color] duration-quick ${
-                      code[i]
-                        ? "border-purple bg-purple text-white"
-                        : active
-                          ? "beat-glow border-white bg-white/10"
-                          : "border-white/15 bg-white/[0.06]"
-                    }`}
-                  >
-                    {code[i] ??
-                      (active ? (
-                        <span className="code-caret h-[45%] w-[3px] rounded-full bg-white" />
-                      ) : (
-                        ""
-                      ))}
-                  </span>
-                );
-              })}
-              <input
-                ref={codeInput}
-                id="code"
-                name="code"
-                aria-describedby="code-help code-error"
-                autoComplete="off"
-                autoFocus
-                spellCheck={false}
-                inputMode="numeric"
-                pattern="[0-9]*"
-                enterKeyHint="go"
-                value={code}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                onChange={(e) => onCodeInput(e.target.value)}
-                className="absolute inset-0 h-full w-full cursor-text bg-transparent text-[16px] text-transparent caret-transparent focus-visible:outline-none"
-              />
-            </div>
-            <Button
-              type="submit"
-              size="xl"
-              className="mt-5 w-full max-w-xs"
-              disabled={busy !== null}
-            >
-              {busy === "join" ? <Spinner label="Recherche de la soirée" /> : "Rejoindre"}
-            </Button>
-            <p
-              id="code-error"
-              role="alert"
-              className="mt-3 min-h-6 max-w-sm text-sm font-semibold text-orange"
-            >
-              {error}
-            </p>
-          </form>
-        </div>
+      <h1 className="rise-in mt-[2vh] text-[clamp(1.9rem,min(8vw,6vh),4.5rem)] font-extrabold leading-[0.95]">
+        Vous faites la fête.
+        <br />
+        <span className="text-purple">Deezy fait le reste.</span>
+      </h1>
 
-        <Troupe />
+      <Troupe />
 
-        <ul className="mt-4 grid w-full max-w-4xl gap-3 text-left sm:grid-cols-3">
-          {PROMISES.map((p, i) => (
-            <li key={p.title} className="flex gap-3 rounded-card bg-white/[0.05] p-4">
-              <span
-                aria-hidden
-                className="beat-eq flex h-9 w-6 shrink-0 items-end gap-[3px] text-purple"
-                style={{ ["--eq-min" as string]: `${30 + i * 15}%` }}
-              >
-                <span className="w-[5px]" />
-                <span className="w-[5px]" style={{ ["--eq-amp" as string]: "50%" }} />
-                <span className="w-[5px]" style={{ ["--eq-amp" as string]: "30%" }} />
-              </span>
-              <span>
-                <span className="block font-bold">{p.title}</span>
-                <span className="block text-sm text-muted">{p.text}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <footer className="safe-bottom flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-white/10 py-5 text-center">
-        <span className="text-sm text-muted">Tu organises la soirée ?</span>
-        <Button tone="light" size="lg" onClick={create} disabled={busy !== null}>
-          {busy === "create" ? (
-            <Spinner label="Création de la soirée" />
-          ) : (
-            "Ouvrir la soirée sur la TV"
-          )}
+      <div className="relative z-10 flex w-full flex-col items-center">
+        <Button size="xl" className="w-full max-w-sm" onClick={create} disabled={busy}>
+          {busy ? <Spinner label="Création de la soirée" /> : "Créer une soirée"}
         </Button>
-      </footer>
+        <p role="alert" className="mt-2 min-h-5 max-w-sm text-sm font-semibold text-orange">
+          {error}
+        </p>
+      </div>
     </main>
   );
 }
 
-/** Tous les persos, en rang sur une piste lumineuse, qui dansent au tempo (120 BPM ici). */
+/**
+ * Tous les persos sur la piste, qui dansent au tempo, dans la hauteur qui reste.
+ * Écran large : un rang. Téléphone : deux rangs décalés (trois derrière, deux devant).
+ */
 function Troupe() {
+  const back = CHARACTERS.filter((_, i) => i % 2 === 0);
+  const front = CHARACTERS.filter((_, i) => i % 2 === 1);
   return (
-    <div aria-hidden className="relative mt-2 flex w-full max-w-4xl items-end justify-center">
-      <div className="beat-halo absolute bottom-[2%] left-1/2 h-[30%] w-[86%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(162,56,255,0.65),transparent)] blur-md" />
-      {CHARACTERS.map((c, i) => (
-        <div
-          key={c.id}
-          className="relative -mx-[0.4vw] flex flex-col items-center sm:-mx-[1.2vw]"
-          style={{ zIndex: i === Math.floor(CHARACTERS.length / 2) ? 2 : 1 }}
-        >
-          <CharacterSprite def={c} className="h-[clamp(5.5rem,18vw,13rem)]" title={c.name} />
+    <div
+      aria-hidden
+      className="relative flex min-h-0 w-full max-w-5xl flex-1 flex-col justify-end pb-[2vh]"
+    >
+      <div className="beat-halo absolute bottom-[2vh] left-1/2 h-[22%] w-[86%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,79,184,0.45),transparent)] blur-md" />
+      <div className="relative hidden h-full items-end justify-center sm:flex">
+        {CHARACTERS.map((c, i) => (
+          <div
+            key={c.id}
+            className="relative -mx-[1.5vw] flex h-full max-h-[min(42vh,30rem)] items-end"
+            style={{ zIndex: i === Math.floor(CHARACTERS.length / 2) ? 2 : 1 }}
+          >
+            <CharacterSprite def={c} className="h-[min(100%,38vw)]" title={c.name} />
+          </div>
+        ))}
+      </div>
+      <div className="relative flex flex-col items-center sm:hidden">
+        <div className="flex justify-center gap-[2vw]">
+          {back.map((c) => (
+            <CharacterSprite key={c.id} def={c} className="h-[min(22vh,40vw)]" title={c.name} />
+          ))}
         </div>
-      ))}
+        <div className="-mt-[9vh] flex justify-center gap-[10vw]">
+          {front.map((c) => (
+            <CharacterSprite key={c.id} def={c} className="h-[min(26vh,48vw)]" title={c.name} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

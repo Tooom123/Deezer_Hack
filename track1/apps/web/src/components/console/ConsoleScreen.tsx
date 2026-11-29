@@ -42,6 +42,7 @@ const FLAG_LABELS: Record<string, string> = {
   bilingual: "Bascule FR/PT",
   artist_report: "Rapport artistes",
   photo_moments: "Moment photo au pic d'ambiance",
+  live_mix: "Mix vivant (extraits : la salle pilote le son)",
 };
 
 export function ConsoleScreen({ code }: { code: string }) {

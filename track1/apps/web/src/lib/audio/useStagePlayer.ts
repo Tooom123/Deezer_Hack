@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PreviewPlayer } from "./player";
 import { SdkPlayer } from "./sdkPlayer";
+import { driveInput, driveMix } from "./drive";
 import {
   canLoginHere,
   loadDeezerSession,
@@ -117,6 +118,12 @@ export function useStagePlayer(): {
       }
       const v = s.tick?.volume;
       if (v != null && v !== prev.tick?.volume) player.setVolume(v);
+      // Mix vivant : seulement sur les extraits (le SDK ne donne pas accès à l'audio)
+      if (
+        player instanceof PreviewPlayer &&
+        (s.tick !== prev.tick || s.mode !== prev.mode || s.party !== prev.party)
+      )
+        player.setDrive(driveMix(driveInput(s.tick, s.mode ?? "party", s.party?.flags)));
     });
     const offSay = conn.on("dj.say", (d) => player.duckFor(d.durationMs + 200));
     const offCtl = conn.on("player.control", (d) => {

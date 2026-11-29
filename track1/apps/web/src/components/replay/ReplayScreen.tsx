@@ -725,7 +725,7 @@ export function ReplayScreen({ id }: { id: string }) {
         </section>
 
         <footer className="pb-4 text-center text-xs text-[#6B6578]">
-          <span className="font-semibold text-[#121016]">Deezy</span> — imaginé pour Deezer
+          <span className="font-semibold text-[#121016]">Deezy</span>
         </footer>
       </div>
     </main>

@@ -460,3 +460,85 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ fond disco (accueil) */
+.disco-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(192, 77, 255, 0.35), transparent 70%), #06040a;
+}
+html:has(.disco-backdrop) .site-backdrop {
+  display: none;
+}
+.disco-beams span {
+  position: absolute;
+  top: -10%;
+  left: 50%;
+  width: 22vmax;
+  height: 120%;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  rotate: var(--r);
+  background: linear-gradient(to bottom, var(--c), transparent 75%);
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+  opacity: calc(0.12 + var(--beat, 0) * 0.16);
+  mix-blend-mode: screen;
+  filter: blur(6px);
+  animation: disco-sway 9s ease-in-out infinite alternate;
+}
+.disco-beams span:nth-child(2) {
+  animation-duration: 11s;
+  animation-direction: alternate-reverse;
+}
+.disco-beams span:nth-child(3) {
+  animation-duration: 13s;
+}
+@keyframes disco-sway {
+  to {
+    rotate: calc(var(--r) * -1);
+  }
+}
+.disco-ball-home {
+  position: absolute;
+  top: -7vmin;
+  left: 50%;
+  width: 16vmin;
+  height: 16vmin;
+  translate: -50% 0;
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 12%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.18) 0 2px, transparent 2px 12%),
+    radial-gradient(circle at 35% 30%, #fff, #b9b4c9 30%, #4a4458 75%, #1b1722);
+  box-shadow: 0 0 calc(4vmin + var(--beat, 0) * 6vmin) rgba(255, 255, 255, 0.35);
+}
+.disco-floor-wrap {
+  position: absolute;
+  inset: 52% -30% -6% -30%;
+  perspective: 70vh;
+  perspective-origin: 50% 0%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%);
+  mask-image: linear-gradient(to bottom, transparent, #000 30%);
+}
+.disco-floor {
+  display: grid;
+  gap: 0.7vmin;
+  height: 160%;
+  transform: rotateX(58deg);
+  transform-origin: 50% 0;
+  filter: brightness(calc(0.75 + var(--beat, 0) * 0.55)) saturate(1.2);
+}
+.disco-floor span {
+  border-radius: 0.6vmin;
+  opacity: 0.16;
+  box-shadow: 0 0 2.5vmin currentColor;
+  transition: opacity 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .disco-beams span {
+    animation: none;
+  }
+}

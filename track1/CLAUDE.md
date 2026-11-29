@@ -74,6 +74,13 @@ Limites assumées : import Spotify / Apple Music simulé (artistes tirés du cat
 - **Tempo partout** : `components/ui/SiteBeat.tsx` écrit `--beat` et `--bar` (classes `beat-*` dans `globals.css`) et pose un fond violet qui respire sur chaque temps.
 - **Scène** : nouveau décor `StageBackdrop.tsx` (ciel violet, disque-vinyle sur l'horizon, faisceaux, égaliseur, piste néon au BPM). Le canevas 3D est transparent par-dessus, sans bloom. Le même décor sert au rendu 2D.
 
+**Accueil et visages (29/11, 1 h)**
+- **Accueil** (`app/page.tsx`) : un seul écran sans défilement : logo « Deezy », slogan, troupe des 5 persos sur une piste disco (`components/ui/DiscoBackdrop.tsx`, dalles au tempo), un seul bouton « Créer une soirée ». Plus de saisie de code (les invités scannent le QR), plus de boutons « Shaker Live » ni « Mon perso ».
+- **Scène sans soirée** : QR seul (ni lien, ni code), slogan en bas. Carte QR en soirée : plus de lien.
+- **Visages animés** : yeux et bouche sont peints dans la texture du visage (pas d'os) → shader `components/characters/faceFx.ts` (paupière qui cligne, bouche qui s'ouvre sur le temps), zones mesurées en UV dans `registry.ts` (`face`), animation pure `lib/face.ts` (un clignement par boucle de 4 temps, même rendu en 3D et dans les planches).
+- **Police Deezer Sans** : non distribuée. `--font-display` / `--font-text` la prennent en premier si elle est installée ou déposée dans `public/fonts/DeezerSans.woff2` (`app/layout.tsx`) ; sinon Bricolage Grotesque / Inter.
+- **Téléphones en Wi-Fi local** : `next.config.ts` autorise les IP du réseau local (`allowedDevOrigins`), sinon Next bloquait le CSS/JS → page blanche.
+
 **Personnages GLB (5)** : Brume (pas balancé), Rouge (running man), Jaune (twist disco), Vert (charleston), Nuit (moonwalk, recul du fichier neutralisé par `lockRoot`). **Chaque téléphone qui scanne reçoit un perso dès son arrivée** : le moins porté de la soirée (`services/deezy.py`, `ensure_character`), modifiable à l'étape « Choisis ton perso ». Les clones passent par `SkeletonUtils.clone`, car le pantalon de Nuit est un maillage à squelette.
 - **Registre** : `components/characters/registry.ts`, avec `Character` côté `protocol.py`. `DeezyDNA.character` est choisi à l'onboarding et dans le profil.
 - **Scène 3D** : `CharacterDancer`, avec le rebond calé sur chaque temps.
@@ -469,7 +476,7 @@ Cahier des charges complet : [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md). D
 - **N'invente pas une API externe** : `NotImplementedError` qui cite la doc + note dans `docs/INTEGRATIONS.md`.
 - **Pas de lorem ipsum ni de « TODO » à l'écran.** Le mode factice n'est signalé que dans la Console.
 - Ne jamais prétendre que le cœur se cale sur le tempo : on mesure la **synchronie entre invités**.
-- Logo Deezer interdit (ni utilisé, ni redessiné, ni évoqué — pas de rangée d'ovals en cœur). Signature : « Deezy — imaginé pour Deezer ».
+- Logo Deezer interdit (ni utilisé, ni redessiné, ni évoqué — pas de rangée d'ovals en cœur). Signature : « Deezy » tout court (décision de Tom, 29/11 : plus de « imaginé pour Deezer »).
 - UI : invoquer le skill `art-direct-frontend` avant tout nouvel écran ; critique en navigateur (390/1440, Scène à 1920).
 - Code et identifiants en anglais ; UI, répliques du DJ, docs et commits en français.
 

@@ -21,6 +21,7 @@ import { PhotoMoments } from "./PhotoMoments";
 import { CharacterSprite } from "@/components/characters/CharacterSprite";
 import { CHARACTERS } from "@/components/characters/registry";
 import { Stage2D } from "./Stage2D";
+import { LiveMix } from "./LiveMix";
 import { RoomMic } from "./RoomMic";
 import { StageBackdrop } from "./StageBackdrop";
 import { useReducedMotion } from "@/lib/useReducedMotion";
@@ -173,7 +174,7 @@ function Stage({ code }: { code: string }) {
   const u = Math.round(tick?.u ?? 0);
   const together = u >= 70;
 
-  if (list.length === 0) return <EmptyStage code={code} url={url} reachable={reachable} />;
+  if (list.length === 0) return <EmptyStage url={url} reachable={reachable} />;
 
   return (
     <main className="theme-night relative h-dvh overflow-hidden bg-black">
@@ -292,6 +293,7 @@ function Stage({ code }: { code: string }) {
             <div>
               <RoomMic />
             </div>
+            <LiveMix />
             <PartyCurve compact />
             {fallbackReason && (
               <p className="text-[1.5vh] text-muted">Rendu 2D ({fallbackReason})</p>
@@ -307,16 +309,13 @@ function Stage({ code }: { code: string }) {
   );
 }
 
-function EmptyStage({ code, url, reachable }: { code: string; url: string; reachable: boolean }) {
+function EmptyStage({ url, reachable }: { url: string; reachable: boolean }) {
   const reduced = useReducedMotion();
   return (
     <main className="theme-night relative grid h-dvh grid-rows-[1fr_auto] overflow-hidden bg-black p-[4vh_4vw]">
       <StageBackdrop reduced={reduced} />
       <LiveBadge />
       <div className="relative flex flex-col items-center justify-center text-center">
-        <p className="rise-in font-display text-[2.4vh] font-bold uppercase tracking-[0.22em] text-accent-text">
-          Vous faites la fête, Deezy fait le reste
-        </p>
         <h1 className="rise-in mt-[1.5vh] text-[8vh] font-extrabold leading-[0.95]">
           Scannez et entrez dans la soirée
         </h1>
@@ -336,29 +335,18 @@ function EmptyStage({ code, url, reachable }: { code: string; url: string; reach
                 title={`Rejoindre ${url}`}
               />
             </div>
-            <div className="text-left">
-              <p className="text-[2.2vh] font-semibold uppercase tracking-[0.16em] text-muted">
-                ou tapez le code
+            {!reachable && (
+              <p className="max-w-[28vw] text-left text-[1.9vh] font-semibold text-orange">
+                Adresse locale, injoignable par un téléphone : lancez « make tunnel »
               </p>
-              <p className="tabular beat-bump font-display text-[19vh] font-extrabold leading-none tracking-[0.04em] text-white">
-                {code}
-              </p>
-              <p className="max-w-[28vw] truncate text-[2vh] text-muted">
-                {url.replace(/^https?:\/\//, "")}
-              </p>
-              {!reachable && (
-                <p className="max-w-[28vw] text-[1.9vh] font-semibold text-orange">
-                  Adresse locale, injoignable par un téléphone : lancez « make tunnel »
-                </p>
-              )}
-            </div>
+            )}
           </div>
           {CHARACTERS.slice(1, 2).map((c) => (
             <CharacterSprite key={c.id} def={c} className="h-[34vh] rotate-3" />
           ))}
         </div>
-        <p className="mt-[4vh] text-[2.6vh] text-white/80">
-          Chacun choisit son perso en 20 secondes. La musique démarre dès le premier arrivé.
+        <p className="beat-text-glow mt-[5vh] font-display text-[4.2vh] font-extrabold">
+          Vous faites la fête. <span className="text-purple">Deezy fait le reste.</span>
         </p>
       </div>
       <footer className="relative flex justify-end">
@@ -394,9 +382,6 @@ function JoinCard({
         <p className="text-[1.8vh] font-semibold uppercase tracking-[0.12em] text-muted">Code</p>
         <p className="tabular font-display text-[6vh] font-extrabold leading-none tracking-[0.06em]">
           {code}
-        </p>
-        <p className="mt-[0.6vh] max-w-[22vw] truncate text-[1.7vh] text-muted">
-          {url.replace(/^https?:\/\//, "")}
         </p>
         {!reachable && (
           <p className="mt-[0.6vh] max-w-[22vw] text-[1.6vh] font-semibold text-orange">
