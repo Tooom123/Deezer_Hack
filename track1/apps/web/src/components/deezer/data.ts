@@ -107,9 +107,13 @@ export interface LiveParty {
   title: string;
 }
 
+/** titre affiché dans le mini-lecteur (maquette : hors soirée, aucun son) */
+export type PlayingTrack = Pick<CatalogTrack, "title" | "artist" | "cover">;
+
 const ACCOUNT_KEY = "deezer-demo:account";
 const NIGHTS_KEY = "deezer-demo:nights";
 const LIVE_KEY = "deezer-demo:live";
+const PLAYING_KEY = "deezer-demo:playing";
 
 /** Compte par défaut : Léa, abonnée Premium, qui organise la soirée. */
 export const HOST_ACCOUNT: Account = { name: "Léa", plan: "premium", createdAt: 0 };
@@ -136,6 +140,7 @@ export const store = {
     window.localStorage.removeItem(ACCOUNT_KEY);
     window.localStorage.removeItem(NIGHTS_KEY);
     window.localStorage.removeItem(LIVE_KEY);
+    window.localStorage.removeItem(PLAYING_KEY);
     window.dispatchEvent(new Event("deezer-demo"));
   },
   nights: () => read<SavedNight[]>(NIGHTS_KEY, []),
@@ -144,6 +149,8 @@ export const store = {
   /** soirée Shaker Live en cours lancée depuis ce téléphone (hôte) */
   live: () => read<LiveParty | null>(LIVE_KEY, null),
   setLive: (v: LiveParty | null) => write(LIVE_KEY, v),
+  playing: () => read<PlayingTrack | null>(PLAYING_KEY, null),
+  setPlaying: (t: PlayingTrack) => write(PLAYING_KEY, t),
 };
 
 /** Ce téléphone utilise-t-il déjà l'app Deezer (hôte, ou invité inscrit) ? Sinon : invité à convertir. */
@@ -213,6 +220,83 @@ export function rotate<T>(list: T[], by: number): T[] {
   if (!list.length) return list;
   const k = ((by % list.length) + list.length) % list.length;
   return [...list.slice(k), ...list.slice(0, k)];
+}
+
+/* ------------------------------------------------------- mixes et playlists */
+
+export interface Mix {
+  slug: string;
+  title: string;
+  subtitle: string;
+  /** décalage dans le catalogue : la mosaïque et la page du mix montrent les mêmes titres */
+  seed: number;
+}
+
+export const MADE_FOR_YOU: Mix[] = [
+  { slug: "flow", title: "Flow", subtitle: "Ta musique, sans fin", seed: 9 },
+  { slug: "decouvertes", title: "Découvertes", subtitle: "Fait pour toi", seed: 13 },
+  { slug: "mix-du-jour", title: "Mix du jour", subtitle: "Fait pour toi", seed: 17 },
+];
+
+export const MY_PLAYLISTS: Mix[] = [
+  { slug: "100-angele", title: "100 % Angèle", subtitle: "Playlist", seed: 1 },
+  { slug: "rap-fr-du-moment", title: "Rap FR du moment", subtitle: "Playlist", seed: 5 },
+  { slug: "afro-hits", title: "Afro Hits", subtitle: "Playlist", seed: 9 },
+  { slug: "chill-du-dimanche", title: "Chill du dimanche", subtitle: "Playlist", seed: 13 },
+];
+
+export const UNIVERS: Mix[] = [
+  "Pour toi",
+  "Rap français",
+  "Pop",
+  "Afro",
+  "Chill",
+  "Les années 2000",
+  "Latino",
+  "Électro",
+  "Happy",
+  "Les essentiels",
+].map((title, i) => ({ slug: `univers-${i}`, title, subtitle: "Univers", seed: i * 3 }));
+
+export const mixHref = (slug: string) => `/app/mix/${slug}`;
+export const artistMixHref = (t: CatalogTrack) => mixHref(`a${t.id}`);
+export const mixCovers = (artists: CatalogTrack[], seed: number) =>
+  rotate(artists, seed)
+    .slice(0, 4)
+    .map((t) => t.cover);
+
+/** Un mix nommé, ou « 100 % artiste » (`a<id du titre>`) : ses titres viennent du catalogue réel. */
+export function resolveMix(
+  slug: string,
+  tracks: CatalogTrack[],
+): { title: string; subtitle: string; covers: (string | null)[]; tracks: CatalogTrack[] } | null {
+  const artists = dedupeByArtist(tracks);
+  const artistId = /^a(\d+)$/.exec(slug)?.[1];
+  if (artistId) {
+    const from = tracks.find((t) => t.id === Number(artistId));
+    if (!from) return null;
+    const at = artists.findIndex((t) => t.artist === from.artist);
+    return {
+      title: `100 % ${from.artist}`,
+      subtitle: "Mix inspiré par l'artiste",
+      covers: [from.cover],
+      tracks: [
+        ...tracks.filter((t) => t.artist === from.artist),
+        ...rotate(artists, at + 1)
+          .slice(0, 20)
+          .filter((t) => t.artist !== from.artist),
+      ],
+    };
+  }
+  const mix = [...MADE_FOR_YOU, ...MY_PLAYLISTS, ...UNIVERS].find((m) => m.slug === slug);
+  if (!mix) return null;
+  const list = rotate(artists, mix.seed).slice(0, 24);
+  return {
+    title: mix.title,
+    subtitle: mix.subtitle,
+    covers: list.slice(0, 4).map((t) => t.cover),
+    tracks: list,
+  };
 }
 
 export function dedupeByArtist(list: CatalogTrack[]): CatalogTrack[] {

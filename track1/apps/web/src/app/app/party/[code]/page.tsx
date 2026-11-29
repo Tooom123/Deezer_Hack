@@ -74,19 +74,23 @@ export default function PartyHost() {
   const [nightId, setNightId] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ url: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  // Soirée terminée depuis la TV (bouton de la Scène) : on arrive ici avec ?night=<id>
+  const [endedId, setEndedId] = useState<string | null>(null);
+  useEffect(() => setEndedId(new URLSearchParams(window.location.search).get("night")), []);
+  const replayId = endedId ?? (ending ? lastReplayId : null);
 
   // Fin de soirée : le serveur archive la soirée et prévient chaque téléphone (replay.ready).
   useEffect(() => {
-    if (!ending || !lastReplayId) return;
+    if (!replayId) return;
     let alive = true;
     void fetchNight(code).then((data) => {
       if (!alive || !data) return;
       setNight(data);
-      setNightId(lastReplayId);
+      setNightId(replayId);
       store.saveNight(
         nightFromReplay(data, {
           code,
-          nightId: lastReplayId,
+          nightId: replayId,
           host: party?.hostName ?? "moi",
           groupName: title,
         }),
@@ -96,7 +100,7 @@ export default function PartyHost() {
     return () => {
       alive = false;
     };
-  }, [ending, lastReplayId, code, party?.hostName, title]);
+  }, [replayId, code, party?.hostName, title]);
 
   function end() {
     if (!conn) return;
@@ -236,13 +240,13 @@ export default function PartyHost() {
       </div>
 
       {/* 1. Inviter */}
-      <motion.section {...enter(0)} className="mx-4 mt-5 rounded-beat bg-white p-4 text-black">
-        <div className="flex items-center gap-4">
-          <QRCodeSVG value={url} size={116} marginSize={0} />
+      <motion.section {...enter(0)} className="mx-4 mt-5 rounded-beat bg-white p-4 text-black lg:p-8">
+        <div className="flex items-center gap-4 lg:gap-10">
+          <QRCodeSVG value={url} size={116} marginSize={0} className="lg:h-[260px] lg:w-[260px]" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-black/60">Code de la soirée</p>
-            <p className="font-display text-5xl font-extrabold tabular tracking-wider">{code}</p>
-            <motion.button {...PRESS} onClick={() => void share()} className="mt-1 flex items-center gap-1.5 text-sm font-bold text-purple-700">
+            <p className="text-sm font-semibold text-black/60 lg:text-xl">Code de la soirée</p>
+            <p className="font-display text-5xl font-extrabold tabular tracking-wider lg:text-[7.5rem] lg:leading-none">{code}</p>
+            <motion.button {...PRESS} onClick={() => void share()} className="mt-1 flex items-center gap-1.5 text-sm font-bold text-purple-700 lg:mt-3 lg:text-lg">
               <IconShare size={16} /> Envoyer le lien
             </motion.button>
           </div>

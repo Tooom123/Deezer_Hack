@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppShell, Mosaic, PageTitle, ShakerWord } from "@/components/deezer/AppShell";
 import { store, useDemoStore } from "@/components/deezer/data";
+import { useMyNights } from "@/components/deezer/MyNights";
 import {
   IconChevronRight,
   IconPhone,
@@ -25,9 +26,7 @@ function enter(i: number) {
     transition: { duration: 0.26, ease: EASE_OUT, delay: i * 0.05 },
   } as const;
 }
-import type { NightBrief, ProfileFeed } from "@/components/memories/types";
 import { api } from "@/lib/api";
-import { memoriesApi, storedDeezyId } from "@/lib/memories";
 import { isCompleteCode, sanitizeCode } from "@/lib/partyCode";
 
 /** Onglet « Soirée » : lancer sa soirée, en rejoindre une, retrouver ses soirées passées. */
@@ -35,26 +34,15 @@ export default function PartyTab() {
   const router = useRouter();
   const account = useDemoStore(store.account);
   const live = useDemoStore(store.live);
-  const saved = useDemoStore(store.nights) ?? [];
+  const { nights, localOnly } = useMyNights();
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState<"create" | "join" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState("");
-  const [nights, setNights] = useState<NightBrief[]>([]);
 
   useEffect(() => {
     if (account && !title) setTitle(`Soirée chez ${account.name}`);
   }, [account, title]);
-
-  // Soirées passées : l'historique Souvenirs (si ce téléphone a déjà dansé quelque part)
-  useEffect(() => {
-    const id = storedDeezyId();
-    if (!id) return;
-    memoriesApi
-      .feed(id)
-      .then((f: ProfileFeed) => setNights(f.nights))
-      .catch(() => {});
-  }, []);
 
   async function create() {
     setBusy("create");
@@ -84,10 +72,6 @@ export default function PartyTab() {
       setBusy(null);
     }
   }
-
-  // Soirées locales (enregistrées à la fin) + historique serveur, sans doublon
-  const knownIds = new Set(nights.map((n) => n.id));
-  const localOnly = saved.filter((s) => !s.nightId || !knownIds.has(s.nightId));
 
   return (
     <AppShell>

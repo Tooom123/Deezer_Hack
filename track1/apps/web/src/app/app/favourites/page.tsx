@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { AppShell, Avatar, Cover, Mosaic, NewBadge, Section, ShakerWord } from "@/components/deezer/AppShell";
-import { dedupeByArtist, plural, rotate, store, useCatalogTracks, useDemoStore } from "@/components/deezer/data";
+import { MY_PLAYLISTS, dedupeByArtist, mixCovers, mixHref, plural, rotate, store, useCatalogTracks, useDemoStore } from "@/components/deezer/data";
 import { IconChevronRight, IconHeartFilled, IconMore, IconPlay, IconPlus, IconShuffle } from "@/components/deezer/icons";
 import { brand } from "@/design/tokens";
-
-const STATIC_PLAYLISTS = ["100 % Angèle", "Rap FR du moment", "Afro Hits", "Chill du dimanche"];
 
 export default function DeezerFavourites() {
   const tracks = useCatalogTracks();
@@ -20,7 +18,9 @@ export default function DeezerFavourites() {
     <AppShell>
       <header className="flex items-center justify-between px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4">
         <div className="flex items-center gap-3">
-          <Avatar member={{ name: account?.name ?? "L", color: brand.purple }} size={36} />
+          <Link href="/app/profile" aria-label="Profil">
+            <Avatar member={{ name: account?.name ?? "L", color: brand.purple }} size={36} />
+          </Link>
           <h1 className="text-[2rem] font-extrabold leading-none [font-variation-settings:'wdth'_70]">
             Favoris
           </h1>
@@ -93,17 +93,12 @@ export default function DeezerFavourites() {
               <p className="truncate text-xs text-muted">Shaker Live · {plural(n.trackCount, "titre")}</p>
             </Link>
           ))}
-          {(isGuest ? [] : STATIC_PLAYLISTS).map((name, i) => (
-            <div key={name} className="w-[150px] shrink-0">
-              <Mosaic
-                covers={rotate(artists, i * 4 + 1)
-                  .slice(0, 4)
-                  .map((t) => t.cover)}
-                className="h-[150px] w-[150px]"
-              />
-              <p className="mt-2 truncate text-sm font-semibold">{name}</p>
+          {(isGuest ? [] : MY_PLAYLISTS).map((m) => (
+            <Link key={m.slug} href={mixHref(m.slug)} className="w-[150px] shrink-0">
+              <Mosaic covers={mixCovers(artists, m.seed)} className="h-[150px] w-[150px]" />
+              <p className="mt-2 truncate text-sm font-semibold">{m.title}</p>
               <p className="truncate text-xs text-muted">par {account?.name ?? "Léa"}</p>
-            </div>
+            </Link>
           ))}
           {isGuest && nights.length === 0 && (
             <p className="text-sm text-muted">Tes playlists apparaîtront ici.</p>

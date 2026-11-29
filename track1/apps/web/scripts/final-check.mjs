@@ -135,7 +135,7 @@ const phone = await ctx.newPage();
 watchErrors(phone, "téléphone");
 await phone.setViewportSize({ width: 390, height: 844 });
 // accueil : un seul écran, un seul bouton (créer) ; les invités arrivent par le QR de la Scène
-await phone.goto(`${BASE}/`);
+await phone.goto(`${BASE}/landing`);
 await phone.waitForTimeout(1500);
 const homeScroll = await phone.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 const createBtn = await phone.getByRole("button", { name: "Créer une soirée" }).count();

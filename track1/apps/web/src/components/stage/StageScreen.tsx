@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ConnectionGate, LiveBadge } from "@/components/ui/ConnectionState";
 import { Signature } from "@/components/ui/primitives";
@@ -258,6 +259,9 @@ function Stage({ code }: { code: string }) {
               <p className="text-[1.5vh] text-muted">Rendu 2D ({fallbackReason})</p>
             )}
             <Signature className="text-[1.8vh]" />
+            <div>
+              <EndPartyButton code={code} />
+            </div>
           </div>
         </footer>
       </div>
@@ -267,6 +271,50 @@ function Stage({ code }: { code: string }) {
       <BonusOverlays />
       <PhotoMoments />
     </main>
+  );
+}
+
+/** Fin de soirée depuis la TV : deux appuis (pas de fin par erreur), puis l'écran de fin de l'hôte. */
+function EndPartyButton({ code }: { code: string }) {
+  const router = useRouter();
+  const conn = usePartyStore((s) => s.conn);
+  const replayId = usePartyStore((s) => s.lastReplayId);
+  const [step, setStep] = useState<"idle" | "confirm" | "ending">("idle");
+
+  useEffect(() => {
+    if (step !== "confirm") return;
+    const back = setTimeout(() => setStep("idle"), 4000);
+    return () => clearTimeout(back);
+  }, [step]);
+
+  useEffect(() => {
+    if (step === "ending" && replayId)
+      router.push(`/app/party/${code}?night=${encodeURIComponent(replayId)}`);
+  }, [step, replayId, code, router]);
+
+  function press() {
+    if (step === "idle") setStep("confirm");
+    else if (step === "confirm" && conn) {
+      setStep("ending");
+      conn.send("console.command", { cmd: "replay.build", args: {} });
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={press}
+      disabled={step === "ending"}
+      className={`inline-flex items-center rounded-full px-3 py-1 text-[1.6vh] font-bold transition-colors ${
+        step === "idle" ? "bg-surface/80 text-white hover:bg-surface" : "bg-white text-black"
+      }`}
+    >
+      {step === "idle"
+        ? "Terminer la soirée"
+        : step === "confirm"
+          ? "Appuie encore pour terminer"
+          : "Clôture…"}
+    </button>
   );
 }
 

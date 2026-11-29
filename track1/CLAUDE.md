@@ -43,11 +43,11 @@
 **Priorités jusqu'à midi** : voir [TASKS.md](TASKS.md) § Recentrage Shaker Live.
 
 **Parcours implémenté (28/11, 21 h) : onglet « Soirée » dans l'app Deezer reconstituée**
-Structure relevée sur deezer.com avec REA (`rea-agents` 6.10.1, captures CDP du lecteur web, d'Explorer, d'une playlist et de shaker.deezer.com) et sur les captures de l'app mobile. Aucun logo Deezer. L'import des goûts reprend le parcours de l'**import officiel de Deezer (Tune My Music)**.
+Structure relevée sur deezer.com avec REA (`rea-agents` 6.10.1, captures CDP du lecteur web, d'Explorer, d'une playlist et de shaker.deezer.com) et sur les captures de l'app mobile. Depuis le 29/11 à 11 h, le logo et les icônes de la barre latérale sont ceux de deezer.com (`components/deezer/deezerWeb.tsx`, relevés dans Chrome) ; avant, aucun logo Deezer. L'import des goûts reprend le parcours de l'**import officiel de Deezer (Tune My Music)**.
 
 | Étape | Qui | Route | Ce qui se passe |
 |---|---|---|---|
-| 1 | Hôte (Léa, Premium) | `/app` | App Deezer : Accueil · Explorer · **Soirée** (onglet central) · Favoris · Recherche ; carte « Ce soir, c'est toi le DJ ? » |
+| 1 | Hôte (Léa, Premium) | `/app` | App Deezer : Accueil · Explorer · **Soirée** (onglet retiré le 29/11 à 11 h : l'entrée est la carte « Nouveau » de l'accueil) · Favoris · Recherche ; carte « Ce soir, c'est toi le DJ ? » |
 | 2 | Hôte | `/app/party` | **Lancer ma soirée** (nom), rejoindre par code, « Tes soirées » (historique Souvenirs → récaps) |
 | 3 | Hôte | `/app/party/[code]` | Salon : QR + code + lien, **invités et leurs goûts en direct**, « le mix de la salle » (artistes partagés ×N), « Lancer la musique sur la TV » (`/stage/[code]`), unisson, titre en cours, blind test, **Terminer** (`replay.build`) |
 | 4 | Invités | `/join/[code]` | Prénom → **« Ce soir, tu viens pour… »** (décompresser / voir les potes / rencontrer du monde / me lâcher, un geste, `deezy.update {intent}` → `GuestPublic.intent` ; la courbe de soirée part de l'énergie d'arrivée de la salle et l'écart s'efface à mi-soirée, principe iso, `party_curve.intent_offset`) → **« Ta musique dans la soirée »** : barre de recherche d'artistes (catalogue Deezer) + en bas **Importer depuis Spotify / Apple Music** (parcours Tune My Music simulé) → `taste.submit` → capteurs |
@@ -58,6 +58,13 @@ Structure relevée sur deezer.com avec REA (`rea-agents` 6.10.1, captures CDP du
 
 Code : `apps/web/src/app/app/` (pages), `apps/web/src/components/deezer/` (cadre, données, feuille de fin), `components/remote/StepTastes.tsx` (goûts). Branchements : `RemoteScreen.tsx` (étapes prénom → goûts → capteurs, feuille de fin), `Onboarding.tsx` (bandeau Shaker Live), `NightWrapped.tsx` (bouton « Garder ma soirée sur Deezer » pour l'invité). Aucun changement du back (`taste.submit` existait). **Revient sur la décision du 28/11 « plus de choix d'artistes sur le téléphone »** : les goûts de chacun sont de retour, en une étape, avec import.
 Limites assumées : import Spotify / Apple Music simulé (artistes tirés du catalogue Deezer ; en production : Tune My Music) ; compte gratuit en maquette (stockage local). Testé de bout en bout : `.tmp-shaker/flow2.mjs` (hôte + invité, 0 erreur console) et `e2e/join.spec.ts` (4/4). Entre deux répétitions : `/app?reset=1` remet le téléphone en « Léa, Premium ».
+
+**Entrée unique : l'app Deezer, hôte sur PC / TV (29/11, 11 h)**
+- `/` redirige vers `/app` : plus de landing dans le parcours (l'ancienne reste en secours sur `/landing`, non liée).
+- **Démo** : accueil Deezer sur le PC / TV de l'hôte → carte « Nouveau » de l'accueil, **Lancer ma soirée** (pas d'onglet Soirée dans la navigation) → salon `/app/party/[code]` (QR et code en grand) → les invités scannent → **Lancer la musique sur la TV** (Scène) → **Terminer la soirée** en bas à droite de la Scène (deux appuis) → écran de fin de l'hôte (`/app/party/[code]?night=<id>` : wrap-up, récap, playlist) → la soirée apparaît dans le profil.
+- **Écran large (1024 px et plus)** : la disposition du lecteur web de deezer.com, mesurée dans le Chrome local (`AppShell` : `SideNav` de 243 px avec les playlists, `TopBar` avec la recherche et le profil, `PlayerBar` sur toute la largeur) ; en dessous, cadre téléphone et onglets inchangés.
+- **Tout est relié** : `/app/profile` (compte, « Mes soirées », « Mes playlists », réinitialiser la démo) ; `/app/mix/[slug]` (Flow, mixes, playlists, univers, « 100 % artiste » : titres réels du catalogue ; le titre touché passe dans le mini-lecteur, sans son hors soirée). Données : `components/deezer/data.ts` (`MADE_FOR_YOU`, `MY_PLAYLISTS`, `UNIVERS`, `resolveMix`), `MyNights.tsx` (`useMyNights`).
+- Vérifié : `e2e/app.spec.ts` (3/3) et le parcours PC + téléphone `cd apps/web ; node ../../.tmp-shaker/flow-stage.mjs <captures>` (back en `PLAYER=preview`, 0 erreur console). **Pas rejoué avec `PLAYER=sdk` ni sur de vrais téléphones.**
 
 ---
 
@@ -75,7 +82,7 @@ Limites assumées : import Spotify / Apple Music simulé (artistes tirés du cat
 - **Scène** : nouveau décor `StageBackdrop.tsx` (ciel violet, disque-vinyle sur l'horizon, faisceaux, égaliseur, piste néon au BPM). Le canevas 3D est transparent par-dessus, sans bloom. Le même décor sert au rendu 2D.
 
 **Accueil et visages (29/11, 1 h)**
-- **Accueil** (`app/page.tsx`) : un seul écran sans défilement : logo « Deezy », slogan, troupe des 5 persos sur une piste disco (`components/ui/DiscoBackdrop.tsx`, dalles au tempo), un seul bouton « Créer une soirée ». Plus de saisie de code (les invités scannent le QR), plus de boutons « Shaker Live » ni « Mon perso ».
+- **Accueil** (`app/landing/page.tsx` depuis le 29/11 à 11 h, hors parcours : `/` ouvre l'app Deezer) : un seul écran sans défilement : logo « Deezy », slogan, troupe des 5 persos sur une piste disco (`components/ui/DiscoBackdrop.tsx`, dalles au tempo), un seul bouton « Créer une soirée ». Plus de saisie de code (les invités scannent le QR), plus de boutons « Shaker Live » ni « Mon perso ».
 - **Scène sans soirée** : QR seul (ni lien, ni code), slogan en bas. Carte QR en soirée : plus de lien.
 - **Visages animés** : yeux et bouche sont peints dans la texture du visage (pas d'os) → shader `components/characters/faceFx.ts` (paupière qui cligne, bouche qui s'ouvre sur le temps), zones mesurées en UV dans `registry.ts` (`face`), animation pure `lib/face.ts` (un clignement par boucle de 4 temps, même rendu en 3D et dans les planches).
 - **Police Deezer Sans** : non distribuée. `--font-display` / `--font-text` la prennent en premier si elle est installée ou déposée dans `public/fonts/DeezerSans.woff2` (`app/layout.tsx`) ; sinon Bricolage Grotesque / Inter.

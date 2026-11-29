@@ -2,21 +2,8 @@
 
 import Link from "next/link";
 import { AppShell, Cover, NewBadge, PageTitle, Section, ShakerWord } from "@/components/deezer/AppShell";
-import { dedupeByArtist, rotate, useCatalogTracks } from "@/components/deezer/data";
+import { UNIVERS, dedupeByArtist, mixHref, rotate, useCatalogTracks } from "@/components/deezer/data";
 import { IconBell, IconUser } from "@/components/deezer/icons";
-
-const UNIVERS = [
-  "Pour toi",
-  "Rap français",
-  "Pop",
-  "Afro",
-  "Chill",
-  "Les années 2000",
-  "Latino",
-  "Électro",
-  "Happy",
-  "Les essentiels",
-];
 
 export default function DeezerExplore() {
   const artists = dedupeByArtist(useCatalogTracks());
@@ -26,7 +13,9 @@ export default function DeezerExplore() {
         right={
           <>
             <IconBell size={24} />
-            <IconUser size={24} />
+            <Link href="/app/profile" aria-label="Profil">
+              <IconUser size={24} />
+            </Link>
           </>
         }
       >
@@ -69,19 +58,20 @@ export default function DeezerExplore() {
       </Section>
 
       <Section title="Tous nos univers">
-        <div className="grid grid-cols-2 gap-2 px-4">
-          {UNIVERS.map((u, i) => {
-            const t = rotate(artists, i * 3)[0];
-            return (
-              <div
-                key={u}
-                className="flex h-16 items-center justify-between overflow-hidden rounded-card bg-raised pl-3"
-              >
-                <span className="text-sm font-bold">{u}</span>
-                <Cover src={t?.cover} className="h-14 w-14 translate-x-2 rotate-12" />
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-2 gap-2 px-4 lg:grid-cols-4">
+          {UNIVERS.map((u) => (
+            <Link
+              key={u.slug}
+              href={mixHref(u.slug)}
+              className="flex h-16 items-center justify-between overflow-hidden rounded-card bg-raised pl-3"
+            >
+              <span className="text-sm font-bold">{u.title}</span>
+              <Cover
+                src={rotate(artists, u.seed)[0]?.cover}
+                className="h-14 w-14 translate-x-2 rotate-12"
+              />
+            </Link>
+          ))}
         </div>
       </Section>
     </AppShell>

@@ -6,7 +6,11 @@ import { useEffect } from "react";
 import { EASE_OUT, TAP } from "@/components/ui/motion";
 import { AppShell, Cover, Mosaic, NewBadge, PageTitle, Section, ShakerWord } from "@/components/deezer/AppShell";
 import {
+  MADE_FOR_YOU,
+  artistMixHref,
   dedupeByArtist,
+  mixCovers,
+  mixHref,
   rotate,
   store,
   useCatalogTracks,
@@ -32,7 +36,7 @@ export default function DeezerHome() {
         right={
           <>
             <IconBell size={24} />
-            <Link href="/app/favourites" aria-label="Profil">
+            <Link href="/app/profile" aria-label="Profil">
               <IconUser size={24} />
             </Link>
           </>
@@ -59,10 +63,10 @@ export default function DeezerHome() {
           {rotate(artists, 2)
             .slice(0, 6)
             .map((t) => (
-              <div key={t.id} className="w-[136px] shrink-0">
+              <Link key={t.id} href={artistMixHref(t)} className="w-[136px] shrink-0">
                 <Cover src={t.cover} className="h-[136px] w-[136px]" />
                 <p className="mt-2 truncate text-sm font-semibold">100 % {t.artist}</p>
-              </div>
+              </Link>
             ))}
         </div>
       </Section>
@@ -99,17 +103,21 @@ export default function DeezerHome() {
         </Link>
       </motion.section>
       <Section title="Mixes inspirés par…" subtitle="Découvre des titres proches de tes favoris">
-        <div className="grid grid-flow-col grid-rows-3 gap-2 overflow-x-auto px-4 [grid-auto-columns:85%] [scrollbar-width:none]">
+        <div className="grid grid-flow-col grid-rows-3 gap-2 overflow-x-auto px-4 [grid-auto-columns:85%] lg:[grid-auto-columns:32%] [scrollbar-width:none]">
           {rotate(artists, 5)
             .slice(0, 9)
             .map((t) => (
-              <div key={t.id} className="flex items-center gap-3 rounded-card bg-raised pr-3">
+              <button
+                key={t.id}
+                onClick={() => store.setPlaying(t)}
+                className="flex items-center gap-3 rounded-card bg-raised pr-3 text-left"
+              >
                 <Cover src={t.cover} className="h-14 w-14 rounded-r-none" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{t.title}</p>
-                  <p className="truncate text-xs text-muted">{t.artist}</p>
-                </div>
-              </div>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{t.title}</span>
+                  <span className="block truncate text-xs text-muted">{t.artist}</span>
+                </span>
+              </button>
             ))}
         </div>
       </Section>
@@ -138,16 +146,11 @@ export default function DeezerHome() {
 
       <Section title="Fait pour toi">
         <div className="flex gap-3 overflow-x-auto px-4 [scrollbar-width:none]">
-          {["Flow", "Découvertes", "Mix du jour"].map((name, i) => (
-            <div key={name} className="w-[136px] shrink-0">
-              <Mosaic
-                covers={rotate(artists, 9 + i * 4)
-                  .slice(0, 4)
-                  .map((t) => t.cover)}
-                className="h-[136px] w-[136px]"
-              />
-              <p className="mt-2 truncate text-sm font-semibold">{name}</p>
-            </div>
+          {MADE_FOR_YOU.map((m) => (
+            <Link key={m.slug} href={mixHref(m.slug)} className="w-[136px] shrink-0">
+              <Mosaic covers={mixCovers(artists, m.seed)} className="h-[136px] w-[136px]" />
+              <p className="mt-2 truncate text-sm font-semibold">{m.title}</p>
+            </Link>
           ))}
         </div>
       </Section>

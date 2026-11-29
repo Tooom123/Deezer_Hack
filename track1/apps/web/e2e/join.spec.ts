@@ -6,7 +6,7 @@ test.describe("Rejoindre une soirée", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    await page.goto("/landing");
     await expect(page.getByText("Deezy fait le reste.")).toBeVisible();
     await expect(page.getByText(/imaginé pour Deezer|Shaker Live|Mon perso/)).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
@@ -18,7 +18,10 @@ test.describe("Rejoindre une soirée", () => {
     page,
     request,
   }) => {
-    const { code } = (await (await request.post("/api/parties", { data: {} })).json()) as {
+    // la soirée a un nom : sans nom, l'invité attend que l'hôte le saisisse sur la TV
+    const { code } = (await (
+      await request.post("/api/parties", { data: { title: "Soirée de test" } })
+    ).json()) as {
       code: string;
     };
     await page.setViewportSize({ width: 390, height: 844 });
