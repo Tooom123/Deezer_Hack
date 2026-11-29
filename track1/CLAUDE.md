@@ -539,3 +539,12 @@ scripts/edge-proxy.mjs  proxy unique /api,/ws → :8000, reste → :3000
 - API : `apps/api> .\.venv\Scripts\python.exe -m uvicorn deezy_api.main:app --host 0.0.0.0 --port 8000` ; tests : `.\.venv\Scripts\python.exe -m pytest -q`.
 - Web : `apps/web> .\node_modules\.bin\next.cmd dev -p 3000 -H 0.0.0.0` ; `tsc.cmd --noEmit`, `eslint.cmd src`, `vitest.cmd run`.
 - E2E : `$env:E2E_BASE_URL='http://localhost:3000'; .\node_modules\.bin\playwright.cmd test` ; parcours Soirée complet : `track1> node .tmp-shaker/flow2.mjs http://localhost:3000`.
+
+### 7.6 Vidéo de lancement / démo (outils installés le 29/11)
+
+- **`C:` est plein** : tout passe par `H:`. Avant toute commande vidéo : `. .\.tmp-video-tools\env.ps1` (caches, TEMP, modèles et Chrome headless sur `H:`, télémétrie HyperFrames coupée, UTF-8).
+- **Remotion** (4.0.545) : projet existant `pitch/` (15 scènes du deck). `npx remotion still|render src/index.ts <id> <sortie>`.
+- **HyperFrames** : `hf <commande>` (fonction définie par `env.ps1`, épinglée sur 0.9.80 ; les versions plus récentes ont moins de 7 jours).
+- **rea-video** : `rea-video <commande>` (venv `.tmp-video-tools/.venv`) pour décortiquer une vidéo de référence.
+- **Skills** : `.devin/skills/` (hyperframes, hyperframes-cli, hyperframes-registry, media-use, reverse-any-video, style-sampling, remotion-to-hyperframes, remotion-motion-graphics, rea-video).
+- `.tmp-video-tools/` est ignoré par git (`.tmp-*`) : clones des trois dépôts, venv, caches, essais.

@@ -116,7 +116,8 @@ Deezer_Hack/
 │   ├── data/                  # cache de l'API publique Deezer + sessions de démo (pas le dataset)
 │   ├── docs/                  # INTEGRATIONS (adaptateurs), DEEZER_SDK (SDK + tests réels), ARCHITECTURE,
 │   │                          #   DESIGN, DEMO, MASTER_PROMPT (historique)
-│   └── scripts/               # proxy unique, tunnel HTTPS, certificats
+│   ├── scripts/               # proxy unique, tunnel HTTPS, certificats
+│   └── pitch/                 # pitch deck animé (Remotion) : `npm run render`, puis ouvrir deck/index.html
 └── data_challenge/            # PISTE 2
     ├── CLAUDE.md              # contexte piste 2
     ├── download-datasets.py   # script officiel de téléchargement
