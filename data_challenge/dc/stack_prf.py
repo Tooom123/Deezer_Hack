@@ -20,6 +20,7 @@ from dc.common import DATA, FEATS, Base, log, mode_of
 P1 = os.environ.get("ST_P1", "p1/lr")
 ST = os.environ.get("ST_NAME", "st")
 VER = os.environ.get("NN_VER", "v8")
+NAME = os.environ.get("PRF_NAME", "prf")                     # output block (prf, prfb, ...: one per first pass)
 NEW = ["pf2_wsum", "pf2_max", "pf2_nz", "pf2_near", "pf2_top5"]
 CAP = 1500
 K = 20
@@ -118,10 +119,10 @@ def build(set_name):
     with mp.get_context("fork").Pool(int(os.environ.get("DC_PROCS", 5))) as pool:
         parts = pool.map(chunk, [(i, min(i + step, nq)) for i in range(0, nq, step)], chunksize=2)
     E = np.concatenate(parts)
-    d = DATA / "extra" / "prf"
+    d = DATA / "extra" / NAME
     d.mkdir(parents=True, exist_ok=True)
     np.save(d / f"{set_name}.npy", E)
-    msg = f"[prf] {set_name}: {nq:,} queries, {len(E):,} rows, {len(NEW)} columns"
+    msg = f"[{NAME}] {set_name}: {nq:,} queries, {len(E):,} rows, {len(NEW)} columns"
     if "label" in k.files and k["label"].any():
         y = k["label"]
         msg += " · mean on hidden / other rows: " + ", ".join(f"{n} {np.nanmean(E[y == 1, j]):.4g}/{np.nanmean(E[y == 0, j]):.4g}" for j, n in enumerate(NEW))

@@ -56,6 +56,12 @@ Transferts (aucune copie directe depuis le portable) : le volume Modal sert de p
   `m9p` est le même réglage sans ton score. Le nom de version doit commencer par `v9` et les variables d'environnement doivent être les mêmes pour `feats9` et `rerank`. Compte 8 à 15 min. Pour un banc plus rapide, `--n-train 30000` des deux côtés (entraîne alors ta propre référence). Gain réel = l'intervalle à 90 % du bootstrap apparié exclut 0.
 - Un run (top 50 par requête) se note avec `python -m dc.harness score <run> --vs <référence>`.
 
+## Autres sessions (depuis 1 h 50)
+
+- **Explorateur** (`~/track2/Deezer_Hack-explore`) : cherche des signaux, livre des scores par ligne v8 sous `/explore/nn/` du volume ; son voisinage par contraste (`x_cknn_vote`, `x_cknn_item`) est dans le meilleur CSV.
+- **Éclaireur** (`~/track2/Deezer_Hack-scout`) : idées très éloignées (LLM open source, données externes jointes par les noms, solutions d'autres compétitions). **L'instance G à la demande de us-west-2 lui est réservée : ne la lance pas.** Ses recettes arrivent à l'orchestrateur, qui les évalue comme celles de l'explorateur.
+- **Lien montant du lieu** : environ 250 ko/s la nuit. Un envoi de données depuis le portable ralentit ou coupe les sessions SSM de tout le monde ; n'en lance pas sans prévenir l'orchestrateur. Un envoi audio réduit tourne jusqu'à 3 h 30 environ, limité à 170 puis 80 ko/s.
+
 ## Conventions entre agents
 
 - **Tes fichiers seulement** : crée de nouveaux modules et scripts avec ton préfixe. Ne modifie pas `dc/common.py`, `rerank.py`, `feats9.py`, `harness.py`, `nn_prefix.py`, `stack_feats.py` ni les scripts existants ; s'il te faut un changement partagé, écris-le dans ta note et l'orchestrateur le fera.

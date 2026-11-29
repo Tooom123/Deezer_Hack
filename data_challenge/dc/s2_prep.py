@@ -1,4 +1,4 @@
-﻿"""S2 (listwise neural re-ranker), step 1: per-query tensors of the top-K candidates of the first pass.
+"""S2 (listwise neural re-ranker), step 1: per-query tensors of the top-K candidates of the first pass.
 
 For every set, the K best v8 rows of each query by the first-pass score (data/p1/lr/<set>.npy: lambdarank v9p, out of
 fold on rr_train, full model elsewhere) with their v9p features turned into [-1, 1] by a quantile transform fitted on
@@ -21,7 +21,10 @@ DEV = os.environ.get("S2_DEV", "cuda:1")
 VER = os.environ.get("S2_VER", "v9p")                       # feature matrix (v9w = v9p + st prf tk)
 NSEED = 25
 NKNOT = 1001
-OUT = DATA / "s2" / (f"k{K}" if VER == "v9p" else f"k{K}_{VER}")
+EXTRA = os.environ.get("S2_NN", "").split()                  # extra per-row scores: data/nn/<name>/<set>.npy
+TAG = os.environ.get("S2_TAG", "")
+P1 = os.environ.get("S2_P1", "p1/lr")                         # first-pass scores data/<P1>/<set>.npy
+OUT = DATA / "s2" / ((f"k{K}" if VER == "v9p" else f"k{K}_{VER}") + (f"_{TAG}" if TAG else ""))
 
 
 def topk_rows(ptr, p1):
@@ -91,16 +94,32 @@ def build(s):
     label = k["label"] if ("label" in k.files and s in ("rr_train", "dev", "dev_uniform")) else np.zeros(len(tid), np.int8)
     q = Queries(s)
     assert len(ptr) - 1 == q.n and (k["qid"] == q.qid).all()
-    p1 = np.load(DATA / "p1" / "lr" / f"{s}.npy").astype(np.float64)
+    p1 = np.load(DATA / P1 / f"{s}.npy").astype(np.float64)
     assert len(p1) == len(tid)
     rows, z = topk_rows(ptr, p1)
     nq = q.n
+    E = None
+    if EXTRA:                                                     # raw score and its z-score inside the query
+        from dc.feats9 import zscore
+        rq = np.repeat(np.arange(len(ptr) - 1), np.diff(ptr))
+        cols = []
+        for n in EXTRA:
+            v = np.load(DATA / "nn" / n / f"{s}.npy").astype(np.float64)
+            cols += [v.astype(np.float32), zscore(v, rq, len(ptr) - 1)]
+        E = np.stack(cols, 1)
+    if E is not None:
+        assert len(E) == len(tid)
+
+    def getX(idx):
+        A = np.asarray(X[idx], np.float32)
+        return np.concatenate([A, E[idx]], 1) if E is not None else A
     OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "p1.txt").write_text(P1)
     if s == "rr_train":
         rng = np.random.default_rng(0)
         sq = np.sort(rng.choice(nq, 8000, replace=False))
         rr = rows[sq].ravel(); rr = np.sort(rr[rr >= 0])
-        Xs = np.asarray(X[rr], np.float32)
+        Xs = getX(rr)
         xs, ys, nanfrac = fit_knots(Xs)
         flag_cols = np.flatnonzero(nanfrac > 0.001)
         np.savez(OUT / "knots.npz", xs=xs, ys=ys, nanfrac=nanfrac, flag_cols=flag_cols)
@@ -108,7 +127,7 @@ def build(s):
     kn = np.load(OUT / "knots.npz")
     xs_t = torch.tensor(kn["xs"], device=DEV); ys_t = torch.tensor(kn["ys"], device=DEV)
     flag_cols = torch.tensor(kn["flag_cols"], device=DEV)
-    F = X.shape[1] + len(kn["flag_cols"]) + 2
+    F = X.shape[1] + 2 * len(EXTRA) + len(kn["flag_cols"]) + 2
     Xo = np.lib.format.open_memmap(OUT / f"{s}.X.npy", mode="w+", dtype=np.float16, shape=(nq, K, F))
     step = 4000
     for a in range(0, nq, step):
@@ -116,7 +135,7 @@ def build(s):
         rw = rows[a:b].ravel()
         ok = rw >= 0
         srt = np.sort(rw[ok])
-        Xa = np.asarray(X[srt], np.float32)
+        Xa = getX(srt)
         pos = np.searchsorted(srt, rw[ok])
         Xg = torch.tensor(Xa, device=DEV)[torch.tensor(pos, device=DEV)]
         T = transform(Xg, xs_t, ys_t, flag_cols)

@@ -28,7 +28,23 @@
 | 01:05 | `s1_r1` fini (20 min, 32 000 pas) | **0,1629** (meilleur état) ; titre seul 0,082 ; toutes requêtes 0,155 | 0,000 | banc en cours | |
 | 01:08 | `s1_r2` (dropout 0,3, décalage 70 %, L2 3e-3) | 0,1597 à 25 min | | | trop régularisé : moins bien que r1 |
 | 01:08 | `s1_r3` (recette r1, d 384, 6 couches) | 0,1608 à 21 min (r1 : 0,160 au même nombre de pas) | | | la taille n'aide pas |
+| 01:25 | `s1_r3` fini (d 384, 6 couches, 30 min) | 0,1636 | | | = r1 : la taille n'aide pas |
+| 01:25 | `s1_r6` (r1 + 16 384 négatifs « même artiste ») | 0,1567 à 14 000 pas (r1 : 0,1584) | | | négatifs durs : pas de gain |
+| 01:25 | `s1_r5` (r1 + 131 072 négatifs) | 0,1560 à 6 000 pas (r1 : 0,1533), 2× plus lent par pas | | | un peu mieux par pas |
+| 01:27 | **moyenne r1 + r3** (z-score par requête, `dc/s1_avg.py` → `nn/s1_e13`) | **0,1707** | | | **l'ensemble paie beaucoup (+0,007 pour 2 modèles)** → flotte de graines |
+| 01:35 | **banc `s1_r1` à la place de nnp1** (v9x_s1_r1, 519 itérations, valid 0,3663 contre 0,3633) | | | `dev` 0,1990 contre 0,1972 : **+0,0018 [+0,0013 ; +0,0022] gain réel** ; `dev_uniform` +0,0026 [+0,0021 ; +0,0032] | 0,163 seul → le canal arbres répond |
+| 01:38 | `s1_r5` (131 072 négatifs) | 0,1628 à 16 min, lr encore 3e-4 | | | |
+| 01:38 | `s1_r6` (négatifs durs) | 0,1606 à 20 min | | | |
+| 01:44 | `s1_r5` fini (131 072 négatifs, 25 min, 21 400 pas) | **0,1667** (meilleur modèle seul) | | | plus de négatifs paie → flotte GPU 1 passée à 65 536 négatifs (`s1_g1_*`) |
+| 01:44 | `s1_r6` fini (négatifs durs) | 0,1616 | | | = r1, pas de gain |
+| 01:45 | **moyenne r1 + r3 + r5 + r6** (`nn/s1_ens`, poussée sur le pivot) | **0,1762** | | banc en cours (ajout à nnp1) | 1 → 0,163 ; 2 → 0,171 ; 4 → 0,176 |
+| 02:02 | flotte : `s1_f0_1` (32 768 négatifs, 16 min) / `s1_g1_1` (65 536 négatifs, 16 min) | 0,1657 / 0,1664 | | | poussés ; GPU 0 passé à 131 072 négatifs, 20 min (`s1_fleet0b`) |
+| 02:07 | **banc `s1_ens` (4 modèles) ajouté à nnp1** (v9x_s1_ens_a, 351 itérations, valid **0,3703** contre 0,3633) | 0,1762 | | `dev` **0,2001** contre 0,1972 : **+0,0029 [+0,0024 ; +0,0034] gain réel** ; `dev_uniform` +0,0032 [+0,0027 ; +0,0038]. Par scénario (`dev`) : titre + 1 +0,0049, 5 sans titre +0,0014, 10 sans titre +0,0039, titre + 10 +0,0037, 25 au hasard −0,0003 | le gain suit le score seul : 0,150 → +0,0009 ; 0,163 → +0,0018 ; 0,176 → +0,0029 |
 
-**Livré (01:08)** : `nn/s1_r1/<set>.npy` et `nn/s1_hybt/<set>.npy` (cinq ensembles, toutes lignes scorées) poussés sur le pivot `relay:/vol/out/aws/nn/`. Vecteurs d'items de `s1_r1` (float16 [8 306 919, 256], indexés par tid, `models/s1_items_s1_r1.npy`) en cours d'export puis poussés sous `relay:/vol/out/aws/models/`. Le score d'une ligne = produit scalaire du vecteur de requête (sortie du transformer) et de ce vecteur d'item.
+Banc `s1_r1` ajouté à nnp1 : arrêté (CPU saturé, charge 55) au profit du banc de l'ensemble.
+
+**Décision 01:27** : la courbe d'un modèle seul plafonne à ~0,163 (taille, régularisation plus forte, négatifs durs n'y changent rien), mais deux modèles moyennés donnent 0,171. Je lance une flotte de graines (`s1_fleet0` GPU 0, `s1_fleet1` GPU 1 : recette r1, 16 min chacun, d 256 et 384 en alternance) jusqu'à 04:15, chaque modèle poussé sur le pivot dès qu'il est scoré. Banc final : la moyenne de tous, ajoutée à nnp1.
+
+**Livré (01:08)** : `nn/s1_r1/<set>.npy` et `nn/s1_hybt/<set>.npy` (cinq ensembles, toutes lignes scorées) poussés sur le pivot `relay:/vol/out/aws/nn/`. Vecteurs d'items de `s1_r1` (float16 [8 306 919, 256], indexés par tid, `models/s1_items_s1_r1.npy`) en cours d'export puis poussés sous `relay:/vol/out/aws/models/`. 01:47 : aussi `models/s1_items_s1_r5.npy` (meilleur modèle seul, même format) poussé. Scores poussés : `s1_hybt`, `s1_r1`, `s1_r2`, `s1_r3`, `s1_r5`, `s1_r6`, `s1_e13`, `s1_ens` (moyenne r1 r3 r5 r6) ; la flotte pousse chaque membre (`s1_f0_*`, `s1_g1_*`). Le score d'une ligne = produit scalaire du vecteur de requête (sortie du transformer) et de ce vecteur d'item.
 
 Note outil : depuis 00:30 `tools/gx.sh` (bash -lc) bloque sur la machine 2 (charge 40-50) ; j'utilise des copies `tools/s1/gx2.sh`, `gjob2.sh`, `gwait2.sh` en `bash -c`, qui marchent.

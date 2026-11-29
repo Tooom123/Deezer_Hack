@@ -22,6 +22,21 @@
 | 01 h 00 | `s2_v3a` (dropout 0,2, 40 ép.), `s2_v3b` (lr 1e-3), `s2_v3c` (batch 64, lr 3e-4) ; valid 0,1991 / 0,1991 / 0,1986 | — | dev +0,0014 / +0,0015 / +0,0014 ; dev_uniform +0,0020 / +0,0021 / +0,0020 | — | variantes équivalentes à v2b (dans le bruit des graines) |
 | 01 h 00 | **`s2_ens8`** = moyenne des scores bruts de 8 réseaux (v2b ×4 graines, v3a, v3b, v3c, v4) | **dev +0,0019 [+0,0015 ; +0,0024] ; dev_uniform +0,0031 [+0,0026 ; +0,0037]** | ens8 ×2 + m_lgb_v9p : dev +0,0019 ; dev_uniform +0,0030 | **ens8 ×2 + m_lgb_v9s : contre m9p dev +0,0023 [+0,0019 ; +0,0026], dev_uniform +0,0032 [+0,0028 ; +0,0037] ; contre m_lgb_v9s seul dev +0,0013 [+0,0010 ; +0,0017], dev_uniform +0,0021 [+0,0016 ; +0,0025]** ; ×3 : +0,0022 / +0,0034 ; ens8 ×3 + v9s + v9p : +0,0020 / +0,0031 | 4 → 8 réseaux : presque rien de plus sur dev (+0,0018 → +0,0019) ; meilleur mélange = ens ×2 + m_lgb_v9s |
 
+## À FINALISER (02 h 01) — remplace la ligne de 01 h 52
+
+**`preds/s2_ens/` = moyenne brute de `s2_y_s0`, `s2_y_s1`, `s2_y_s2`** (réseaux sur `data/s2/k256_v9w_y` = features v9w + scores par ligne s1_r1, s1_r3, x_cknn_vote, x_cknn_item, chacun brut + z-score dans la requête ; `--emb --cross --layers 3 --d 192 --heads 6` ; graine 0 : 25 époques lr 5e-4, graine 1 : dropout 0,2 40 époques, graine 2 : lr 1e-3 25 époques).
+Commande : `python -m dc.ens <run> --ver v8 --models s2_ens:2 m_lgb_v9y:1 --sets dev dev_uniform holdout test` puis `python -m dc.compose_run <out> <run> tb_v0 title_only --sets ...`.
+Contre **f17w3** : dev **+0,0033 [+0,0029 ; +0,0037]** (0,2042), dev_uniform **+0,0024 [+0,0020 ; +0,0029]** (0,2131). Poids 3:1 : identique (+0,0033 / +0,0025) ; 1:1 : +0,0028 / +0,0022 ; réseaux seuls : +0,0032 / +0,0023 ; ajouter s2_w17 n'aide pas (+0,0030 / +0,0024).
+Attention : s1_r1/s1_r3 viennent du pivot (`relay:/vol/out/aws/nn/`) copiés dans `data/nn/` de la machine 1 ; le CSV test exige ces scores pour test (présents).
+Plus de graines y arrivent (s3-s14) : nouveau s2_ens dès qu'ils sont finis.
+
+## (périmé) À FINALISER (01 h 52)
+
+**`preds/s2_ens/` = `s2_w17`** = moyenne brute des 17 réseaux entraînés sur les features v9w (`s2_w_s0..s12, s14..s17`, top 256 de p1/lr, `--data k256_v9w --emb --cross --layers 3 --d 192 --heads 6`, recettes alternées : 25 époques lr 5e-4 / dropout 0,2 40 époques / lr 1e-3 25 époques).
+Commande : `python -m dc.ens <run> --ver v8 --models s2_ens:1 m_lgb_v9y:1 --sets dev dev_uniform holdout test` puis `python -m dc.compose_run <out> <run> tb_v0 title_only --sets ...`.
+Contre **f17w3** : dev **+0,0009 [+0,0006 ; +0,0012]**, dev_uniform **+0,0008 [+0,0005 ; +0,0011]** (job `s2_bl3`, revérifié par `s2_ens2`). Poids 2:1 (réseau:arbres) : +0,0008 / +0,0006 ; w17 ×2 + p19 + v9y ×2 : +0,0008 / +0,0007 ; réseaux seuls sans arbres : +0,0003 (n. s.).
+Arrive ensuite : réseaux sur v9w + s1_r1, s1_r3, x_cknn_vote, x_cknn_item (`s2_y_*`, valid 0,2022 contre 0,2000 pour v9w : nettement mieux) ; je livrerai un nouveau `s2_ens` s'il bat celui-ci.
+
 ## Mesures après 01 h 10
 
 | Heure | Modèle | (a) seul vs m9p | (b) + m_lgb_v9p vs m9p | (d) réseau ×2 + m_lgb_v9s (titre seul `tb_v0`) vs **f15w2** | Note |
@@ -30,6 +45,17 @@
 
 | 01 h 17 | mélanges contre f15w2 (`scripts/s2_bl2.sh`) ; `s2_p19` = moyenne brute des 19 réseaux v9p (v2b ×4, v3a, v3b, v3c, v4, v3a_s11..14, v4_s21..23, v3b_s31..34) | p19 seul : +0,0001 / +0,0001 (n. s.) ; w2 seul : +0,0008 [+0,0004 ; +0,0011] / +0,0003 (n. s.) | | p19 ×2 + v9s : +0,0002 / +0,0001 ; w2 ×2 + v9s : +0,0007 / +0,0000 ; w2 ×2 + m_lgb_v9w : +0,0008 / +0,0004 ; w2 ×2 + p19 + v9s : +0,0008 / +0,0005 ; **w2 ×1 + p19 ×1 (sans arbres) : +0,0010 [+0,0007 ; +0,0012] / +0,0008 [+0,0004 ; +0,0011]** | les arbres n'apportent plus rien au mélange de réseaux |
 | 01 h 18 | **livré : `preds/s2_ens/` = moyenne des rangs dans la requête de s2_w2 ×1 et s2_p19 ×1** (`python -m dc.s2_avg s2_ens --rank s2_w2:1 s2_p19:1`) ; composé avec `tb_v0` | | | **contre f15w2 : dev 0,2006, +0,0009 [+0,0007 ; +0,0012] ; dev_uniform +0,0007 [+0,0004 ; +0,0011]** | **recette recommandée : s2_ens seul (poids m_lgb_v9s = 0)**, titre seul = tb_v0 |
+
+| 01 h 25 | `s2_k500x2` : top 500 (toute la liste), v9p, 2 graines ; valid 0,1989 / 0,1988 | dev +0,0018 [+0,0013 ; +0,0022] ; dev_uniform +0,0027 | dev +0,0015 ; dev_uniform +0,0022 | contre f15w2 : −0,0001 / −0,0007 [−0,0010 ; −0,0004] | top 500 n'apporte rien par rapport au top 256 : abandonné |
+
+| 01 h 21 | **réseau comme feature des arbres** : 5 réseaux par plis (v9p, recette v2b ; pli = indice mod 5) → `nn/s2nn` (logit standardisé dans la requête, hors échantillon sur rr_train, moyenne des 5 plis ailleurs) ; LightGBM v9s + s2nn (`m_lgb_v9x_s2nn`, `feats/v9x_s2nn`) | | | contre m_lgb_v9s : dev +0,0007 [+0,0004 ; +0,0010], dev_uniform +0,0015 [+0,0010 ; +0,0019] ; contre m9p : +0,0016 / +0,0026 | **moins bon que le mélange par rangs** (ens8 ×2 + v9s : +0,0023 / +0,0032 contre m9p) : l'empilement n'est pas la bonne voie |
+
+Référence depuis 01 h 32 : **f16w2** (4 graines s2_v2b ×1 + m_lgb_v9w ×2, tb_v0 ; dev 0,2001, dev_uniform 0,2100). `s2_eval.sh` ajoute (f) réseau ×1 + m_lgb_v9w ×1 contre f16w2 et (g) réseau seul (tb_v0) contre f16w2.
+
+| 01 h 50 | **`s2_y3`** = 3 graines sur v9w + s1_r1, s1_r3, x_cknn_vote, x_cknn_item (brut + z dans la requête ; `data/s2/k256_v9w_y`) ; valid 0,2022 / 0,2024 / 0,2026 | **dev +0,0066 [+0,0061 ; +0,0072] ; dev_uniform +0,0068 [+0,0061 ; +0,0076]** | dev +0,0050 ; dev_uniform +0,0051 | (g) seul, tb_v0, contre f16w2 : **+0,0041 [+0,0036 ; +0,0045] / +0,0030 [+0,0024 ; +0,0036]** ; (f) ×1 + m_lgb_v9w contre f16w2 : +0,0033 / +0,0023 | **saut net** : le réseau exploite beaucoup mieux les scores S1 et cknn que les arbres. Mélanges contre f17w3 en cours (`s2_bl4`), graines 3-14 en cours (`s2_ya`, `s2_yb`) |
+| 01 h 52 | 17 graines v9w (`s2_w17`) | | | contre f17w3 : seul +0,0003 (n. s.) ; ×1 + m_lgb_v9y ×1 : +0,0009 [+0,0006 ; +0,0012] / +0,0008 | livré comme s2_ens provisoire |
+
+En cours (01 h 37) : graines v9w 2-19 (`s2_wb`, `s2_wc` sur cuda:1, `s2_wd` sur cuda:0) ; `s2_y2` (cuda:0) = v9w + scores par ligne s1_r1, s1_r3, x_cknn_vote, x_cknn_item (brut + z-score dans la requête), tenseurs `data/s2/k256_v9w_y`.
 
 En cours (01 h 16) : 12 graines de plus sur v9w (`s2_wb`, `s2_wc`, cuda:1), top 500 (`s2_k500`, cuda:0), réseaux par plis + LightGBM avec le score du réseau en feature (`s2_oof`), mélanges contre f15w2 (`s2_bl2`).
 

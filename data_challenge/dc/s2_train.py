@@ -89,6 +89,22 @@ class NNP:
         return self.E[v].float(), has
 
 
+class VecTable:
+    """Precomputed unit item vectors (data/s2/vec_<name>.npy, float16 [n_tids, D], dc.s2_vec), same interface as NNP."""
+
+    def __init__(self, dev, name):
+        E = torch.from_numpy(np.load(DATA / "s2" / f"vec_{name}.npy")).to(dev)
+        for a in range(0, len(E), 1_000_000):                    # unit norm (zero rows stay zero)
+            blk = torch.nan_to_num(E[a:a + 1_000_000].float())
+            E[a:a + 1_000_000] = (blk / blk.norm(dim=1, keepdim=True).clamp_min(1e-6)).half()
+        self.E = E
+        self.dim = self.E.shape[1]
+
+    def __call__(self, t):
+        ok = t >= 0
+        return self.E[t.clamp_min(0)].float() * ok[..., None], ok.float()
+
+
 class Ids:
     """Artist and album codes of a tid on the GPU, hashed into HB buckets (bucket 0 = unknown / padding)."""
     HB = 1 << 20
@@ -243,6 +259,7 @@ def main():
     ap.add_argument("--cross", action="store_true")
     ap.add_argument("--ids", action="store_true", help="hashed artist and album embeddings (candidates and visible tracks)")
     ap.add_argument("--nnp", default="", help="frozen item embeddings of this nn_prefix model (e.g. nnp1)")
+    ap.add_argument("--vec", default="", help="frozen item vectors data/s2/vec_<name>.npy (dc.s2_vec), in the nnp slot")
     ap.add_argument("--layers", type=int, default=3)
     ap.add_argument("--d", type=int, default=192)
     ap.add_argument("--heads", type=int, default=6)
@@ -269,7 +286,7 @@ def main():
     K = a.k
     nq_all = len(np.load(s2dir(K) / "rr_train.scen.npy"))
     F = np.load(s2dir(K) / "rr_train.X.npy", mmap_mode="r").shape[2]
-    nnp = NNP(dev, a.nnp) if a.nnp else None
+    nnp = VecTable(dev, a.vec) if a.vec else (NNP(dev, a.nnp) if a.nnp else None)
     net = Net(F, K, d=a.d, h=a.heads, layers=a.layers, drop=a.drop, emb=a.emb, cross=a.cross, ids=a.ids,
               nnp=nnp.dim if nnp else 0).to(dev)
     if a.ids:
@@ -357,7 +374,8 @@ def main():
         rows = np.load(s2dir(K) / f"{s}.rows.npy")
         k = np.load(FEATS / "v8" / f"{s}.keys.npz")
         ptr = k["ptr"]
-        p1 = np.load(DATA / "p1" / "lr" / f"{s}.npy").astype(np.float64)
+        p1f = s2dir(K) / "p1.txt"
+        p1 = np.load(DATA / (p1f.read_text().strip() if p1f.exists() else "p1/lr") / f"{s}.npy").astype(np.float64)
         nq = len(ptr) - 1
         r = np.repeat(np.arange(nq), np.diff(ptr))
         v = np.where(np.isfinite(p1), p1, -1e30)

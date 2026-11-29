@@ -21,6 +21,8 @@ for name in sys.argv[2:]:
         cmd += ["--nnp", a["nnp"]]
     if a.get("fold", -1) >= 0:
         cmd += ["--fold", str(a["fold"]), "--nfold", str(a["nfold"])]
+    if a.get("vec"):
+        cmd += ["--vec", a["vec"]]
     if a.get("data"):
         cmd += ["--data", a["data"]]
     subprocess.run(cmd, check=True)
