@@ -247,7 +247,16 @@ function TopBar() {
 export function AccountAvatar({ size = 36 }: { size?: number }) {
   const account = useDemoStore(store.account);
   const [id, setId] = useState<string | null>(null);
-  useEffect(() => setId(storedDeezyId()), []);
+  useEffect(() => {
+    const sync = () => {
+      const found = storedDeezyId();
+      if (found) setId(found);
+      return found;
+    };
+    if (sync()) return;
+    const timer = window.setInterval(() => sync() && window.clearInterval(timer), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const feed = useResource<ProfileFeed>(id ? `feed:${id}` : null, () =>
     memoriesApi.feed(id ?? "", id),
   );
