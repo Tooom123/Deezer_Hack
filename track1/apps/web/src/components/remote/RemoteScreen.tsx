@@ -10,6 +10,7 @@ import { StepDeezy, StepIntent, StepName, StepSensors } from "./Onboarding";
 import { RemoteLive } from "./RemoteLive";
 import { StepTastes } from "./StepTastes";
 import { PartyOverSheet } from "@/components/deezer/PartyOverSheet";
+import { StepSwap } from "@/components/ui/motion";
 
 type Step = "name" | "intent" | "tastes" | "deezy" | "sensors" | "live";
 
@@ -59,7 +60,13 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
   const conn = usePartyStore((s) => s.conn);
   const guestId = usePartyStore((s) => s.guestId);
   const guest = usePartyStore((s) => (guestId ? s.guests[guestId] : undefined));
-  const [step, setStep] = useState<Step | null>(null);
+  const [step, setStepRaw] = useState<Step | null>(null);
+  // sens du glissement entre étapes : 1 pour avancer, -1 pour revenir
+  const [dir, setDir] = useState<1 | -1>(1);
+  const setStep = (next: Step, d: 1 | -1 = 1) => {
+    setDir(d);
+    setStepRaw(next);
+  };
 
   useEffect(() => {
     if (guestId) guestStorage.setGuestId(code, guestId);
@@ -101,73 +108,81 @@ function RemoteFlow({ code, initialName }: { code: string; initialName: string }
 
   if (!conn) return null;
 
-  switch (current) {
-    case "name":
-      return (
-        <StepName
-          code={code}
-          initial={guest?.name && guest.name !== "Invité" ? guest.name : initialName}
-          onDone={(name) => {
-            conn.send("deezy.update", { name });
-            setStep(guest?.onboarded ? "sensors" : "intent");
-          }}
-        />
-      );
-    case "intent":
-      return (
-        <StepIntent
-          code={code}
-          onBack={() => setStep("name")}
-          onDone={(intent) => {
-            if (intent) conn.send("deezy.update", { intent });
-            setStep("tastes");
-          }}
-        />
-      );
-    case "tastes":
-      return (
-        <StepTastes
-          code={code}
-          step={3}
-          total={5}
-          onBack={() => setStep("intent")}
-          onDone={(liked) => {
-            // Goûts de l'invité (recherche ou import) ; liste vide : le serveur prend les favoris du compte
-            conn.send("taste.submit", {
-              liked: liked.map((a) => ({ id: a.id, name: a.name, picture: a.picture })),
-              hated: null,
-            });
-            setStep("deezy");
-          }}
-        />
-      );
-    case "deezy":
-      return (
-        <StepDeezy
-          code={code}
-          guest={guest}
-          onBack={() => setStep(onboarded ? "live" : "tastes")}
-          onDone={(character) => {
-            conn.send("deezy.update", { character });
-            setStep("sensors");
-          }}
-        />
-      );
-    case "sensors":
-      return (
-        <StepSensors
-          code={code}
-          onBack={() => setStep(onboarded ? "live" : "deezy")}
-          onDone={() => setStep("live")}
-        />
-      );
-    case "live":
-      return (
-        <RemoteLive
-          code={code}
-          onEdit={() => setStep("deezy")}
-          onSensors={() => setStep("sensors")}
-        />
-      );
-  }
+  const renderStep = () => {
+    switch (current) {
+      case "name":
+        return (
+          <StepName
+            code={code}
+            initial={guest?.name && guest.name !== "Invité" ? guest.name : initialName}
+            onDone={(name) => {
+              conn.send("deezy.update", { name });
+              setStep(guest?.onboarded ? "sensors" : "intent");
+            }}
+          />
+        );
+      case "intent":
+        return (
+          <StepIntent
+            code={code}
+            onBack={() => setStep("name", -1)}
+            onDone={(intent) => {
+              if (intent) conn.send("deezy.update", { intent });
+              setStep("tastes");
+            }}
+          />
+        );
+      case "tastes":
+        return (
+          <StepTastes
+            code={code}
+            step={3}
+            total={5}
+            onBack={() => setStep("intent", -1)}
+            onDone={(liked) => {
+              // Goûts de l'invité (recherche ou import) ; liste vide : le serveur prend les favoris du compte
+              conn.send("taste.submit", {
+                liked: liked.map((a) => ({ id: a.id, name: a.name, picture: a.picture })),
+                hated: null,
+              });
+              setStep("deezy");
+            }}
+          />
+        );
+      case "deezy":
+        return (
+          <StepDeezy
+            code={code}
+            guest={guest}
+            onBack={() => setStep(onboarded ? "live" : "tastes", -1)}
+            onDone={(character) => {
+              conn.send("deezy.update", { character });
+              setStep("sensors");
+            }}
+          />
+        );
+      case "sensors":
+        return (
+          <StepSensors
+            code={code}
+            onBack={() => setStep(onboarded ? "live" : "deezy", -1)}
+            onDone={() => setStep("live")}
+          />
+        );
+      case "live":
+        return (
+          <RemoteLive
+            code={code}
+            onEdit={() => setStep("deezy", -1)}
+            onSensors={() => setStep("sensors", -1)}
+          />
+        );
+    }
+  };
+
+  return (
+    <StepSwap id={current} dir={dir}>
+      {renderStep()}
+    </StepSwap>
+  );
 }

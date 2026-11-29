@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect } from "react";
+import { EASE_OUT, TAP } from "@/components/ui/motion";
 import { AppShell, Cover, Mosaic, NewBadge, PageTitle, Section, ShakerWord } from "@/components/deezer/AppShell";
 import {
   dedupeByArtist,
@@ -66,7 +68,13 @@ export default function DeezerHome() {
       </Section>
 
       {/* Point d'entrée de la nouveauté : l'onglet Soirée */}
-      <section className="mx-4 mt-8">
+      <motion.section
+        className="mx-4 mt-8"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        whileTap={{ scale: 0.98, transition: TAP }}
+        transition={{ duration: 0.3, ease: EASE_OUT, delay: 0.08 }}
+      >
         <Link
           href={live ? `/app/party/${live.code}` : "/app/party"}
           className={`relative block overflow-hidden rounded-beat p-5 ${live ? "bg-purple" : "bg-gradient-to-br from-purple-800 via-purple-900 to-black"}`}
@@ -89,7 +97,7 @@ export default function DeezerHome() {
             </span>
           )}
         </Link>
-      </section>
+      </motion.section>
       <Section title="Mixes inspirés par…" subtitle="Découvre des titres proches de tes favoris">
         <div className="grid grid-flow-col grid-rows-3 gap-2 overflow-x-auto px-4 [grid-auto-columns:85%] [scrollbar-width:none]">
           {rotate(artists, 5)

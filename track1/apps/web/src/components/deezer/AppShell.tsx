@@ -1,8 +1,10 @@
 "use client";
 
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { PRESS } from "@/components/ui/motion";
 import { store, useCatalogTracks, useDemoStore } from "./data";
 import {
   IconCompass,
@@ -45,6 +47,10 @@ export function AppShell({
   );
 }
 
+const MotionLink = motion.create(Link);
+// Pastille de l'onglet actif : ressort raide, sans dépassement visible
+const PILL = { type: "spring", stiffness: 520, damping: 40 } as const;
+
 const TABS = [
   { href: "/app", label: "Accueil", icon: IconHome, active: IconHomeFilled },
   { href: "/app/explore", label: "Explorer", icon: IconCompass, active: IconCompass },
@@ -60,7 +66,8 @@ function TabBar() {
       .reverse()
       .find((t) => (t.href === "/app" ? path === "/app" : path.startsWith(t.href)))?.href ?? "/app";
   return (
-    <nav
+    <motion.nav
+      layoutRoot
       aria-label="Navigation principale"
       className="safe-bottom grid grid-cols-5 border-t border-line bg-bg/95 pt-2 backdrop-blur"
     >
@@ -69,38 +76,53 @@ function TabBar() {
         const Icon = on ? t.active : t.icon;
         if (t.href === "/app/party") {
           return (
-            <Link
+            <MotionLink
+              {...PRESS}
               key={t.href}
               href={t.href}
               aria-current={on ? "page" : undefined}
               className="-mt-5 flex flex-col items-center gap-1 text-[11px] font-bold text-text"
             >
-              <span
-                className={`grid h-12 w-12 place-items-center rounded-full bg-purple text-white shadow-lg shadow-purple/40 transition-transform duration-base ${on ? "scale-105 ring-2 ring-acid" : ""}`}
-              >
-                <Icon size={24} />
-              </span>
-              {t.label}
-            </Link>
+              <>
+                <span
+                  className={`grid h-12 w-12 place-items-center rounded-full bg-purple text-white shadow-lg shadow-purple/40 transition-transform duration-base ${on ? "scale-105 ring-2 ring-acid" : ""}`}
+                >
+                  <Icon size={24} />
+                </span>
+                {t.label}
+              </>
+            </MotionLink>
           );
         }
         return (
-          <Link
+          <MotionLink
+            {...PRESS}
             key={t.href}
             href={t.href}
             aria-current={on ? "page" : undefined}
-            className={`flex flex-col items-center gap-1 text-[11px] font-semibold ${on ? "text-text" : "text-muted"}`}
+            className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-colors duration-base ${on ? "text-text" : "text-muted"}`}
           >
-            <span
-              className={`grid h-8 w-14 place-items-center rounded-chip transition-colors duration-base ${on ? "bg-purple/25 text-accent-text" : ""}`}
-            >
-              <Icon size={22} />
-            </span>
-            {t.label}
-          </Link>
+            <>
+              <span
+                className={`relative grid h-8 w-14 place-items-center rounded-chip transition-colors duration-base ${on ? "text-accent-text" : ""}`}
+              >
+                {on && (
+                  <motion.span
+                    layoutId="app-tab-pill"
+                    transition={PILL}
+                    className="absolute inset-0 rounded-chip bg-purple/25"
+                  />
+                )}
+                <span className="relative">
+                  <Icon size={22} />
+                </span>
+              </span>
+              {t.label}
+            </>
+          </MotionLink>
         );
       })}
-    </nav>
+    </motion.nav>
   );
 }
 

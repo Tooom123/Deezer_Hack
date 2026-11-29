@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { displayFace, textFace } from "@/design/fonts";
 import { brand } from "@/design/tokens";
 import { SiteBeat } from "@/components/ui/SiteBeat";
+import { MotionProvider } from "@/components/ui/motion";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" className={`${displayFace.variable} ${textFace.variable}`}>
       <body>
         <SiteBeat />
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

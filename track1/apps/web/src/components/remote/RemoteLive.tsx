@@ -1,9 +1,11 @@
 "use client";
 
+import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { VoiceBeam, type VoiceBeamMotion } from "voice-glow";
 import { GeneratingOrb } from "@/components/ui/GeneratingOrb";
+import { AnimatedNumber, EASE_OUT, PRESS } from "@/components/ui/motion";
 import { Button, Spinner } from "@/components/ui/primitives";
 import { accent, brand, purple } from "@/design/tokens";
 import { choreograph } from "@/lib/choreo";
@@ -279,6 +281,7 @@ export function RemoteLive({
         <Meter
           label="Ton énergie"
           value={sensors.motion === "on" ? `${energyPct}` : "—"}
+          num={sensors.motion === "on" ? energyPct : undefined}
           unit={sensors.motion === "on" ? "%" : ""}
           color="bg-acid"
           fill={energyPct / 100}
@@ -287,6 +290,7 @@ export function RemoteLive({
         <Meter
           label="Ambiance de la salle"
           value={`${Math.round(u)}`}
+          num={Math.round(u)}
           unit=""
           color="bg-purple"
           fill={Math.min(1, u / 100)}
@@ -294,12 +298,15 @@ export function RemoteLive({
       </div>
 
       {mine?.dropped && sensors.motion === "on" && (
-        <p
+        <motion.p
           role="status"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: EASE_OUT }}
           className="mt-2 rounded-field bg-orange/15 p-3 text-center text-sm font-semibold text-orange ring-1 ring-inset ring-orange/25"
         >
           Ton Deezy s&apos;est assis… bouge un peu pour le relever !
-        </p>
+        </motion.p>
       )}
 
       {(sensors.motion === "off" || sensors.motion === "denied") && (
@@ -408,10 +415,11 @@ export function RemoteLive({
             aria-label="Commande texte au DJ"
             className={`h-12 min-w-0 flex-1 rounded-full px-5 text-base font-medium text-text transition-shadow duration-quick placeholder:text-white/45 focus:ring-white/40 focus-visible:outline-none ${glass}`}
           />
-          <button
+          <motion.button
             type="submit"
             aria-label="Envoyer au DJ"
-            className={`grid h-12 w-12 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-quick active:scale-95 ${
+            {...PRESS}
+            className={`grid h-12 w-12 shrink-0 place-items-center rounded-full transition-[background-color,color] duration-quick ${
               cmdInput.trim() ? "bg-purple text-white" : `text-white/70 ${glass}`
             }`}
           >
@@ -428,7 +436,7 @@ export function RemoteLive({
             >
               <path d="M12 19V5M5 12l7-7 7 7" />
             </svg>
-          </button>
+          </motion.button>
         </form>
       </div>
 
@@ -596,6 +604,7 @@ function NowPlayingCard({
 function Meter({
   label,
   value,
+  num,
   unit,
   color,
   fill,
@@ -603,6 +612,8 @@ function Meter({
 }: {
   label: string;
   value: string;
+  /** valeur numérique : le chiffre glisse vers la nouvelle valeur */
+  num?: number;
   unit: string;
   color: string;
   fill: number;
@@ -619,7 +630,7 @@ function Meter({
       <span className="min-w-0 text-left">
         <span className="block truncate text-xs text-white/60">{label}</span>
         <span className="tabular font-display text-2xl font-extrabold leading-none">
-          {value}
+          {num != null ? <AnimatedNumber value={num} duration={0.4} /> : value}
           <span className="text-sm">{unit}</span>
         </span>
       </span>

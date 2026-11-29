@@ -75,7 +75,7 @@ export function RoomMic() {
     >
       <span
         aria-hidden
-        className={`inline-block h-2 w-2 rounded-full bg-current ${hearing ? "animate-pulse" : ""}`}
+        className={`inline-block h-2 w-2 rounded-full bg-current ${hearing ? "motion-safe:animate-pulse" : ""}`}
       />
       {on
         ? listening

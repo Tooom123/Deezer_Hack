@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { POP_ITEM } from "@/components/ui/motion";
 import { Deezy2D } from "@/components/deezy/Deezy2D";
 import { choreograph, phaseOffset, UNISON_THRESHOLD } from "@/lib/choreo";
 import { beatNow } from "@/lib/usePhase";
@@ -15,9 +17,20 @@ export function Stage2D({ guests }: { guests: GuestPublic[] }) {
   const cell = `min(calc((94vw - ${(n - 1) * 1.5}vw) / ${n}), 34vh)`;
   return (
     <div className="flex h-full w-full items-end justify-center gap-[1.5vw]">
-      {guests.map((g, i) => (
-        <StageDeezy key={g.id} guest={g} index={i} count={guests.length} cell={cell} />
-      ))}
+      <AnimatePresence>
+        {guests.map((g, i) => (
+          <motion.div
+            key={g.id}
+            layout="position"
+            variants={POP_ITEM}
+            initial="hidden"
+            animate="show"
+            exit="exit"
+          >
+            <StageDeezy guest={g} index={i} count={guests.length} cell={cell} />
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </div>
   );
 }

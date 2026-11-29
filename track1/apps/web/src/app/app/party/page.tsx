@@ -1,12 +1,30 @@
 "use client";
 
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppShell, Mosaic, PageTitle, ShakerWord } from "@/components/deezer/AppShell";
 import { store, useDemoStore } from "@/components/deezer/data";
-import { IconChevronRight, IconPhone, IconSearch, IconTv, IconWave } from "@/components/deezer/icons";
+import {
+  IconChevronRight,
+  IconPhone,
+  IconSearch,
+  IconTv,
+  IconWave,
+} from "@/components/deezer/icons";
+import { EASE_OUT, ITEM, PRESS, StaggerList, TAP } from "@/components/ui/motion";
 import { Spinner } from "@/components/ui/primitives";
+
+const MotionLink = motion.create(Link);
+// Entrée en cascade des cartes (≤ 400 ms)
+function enter(i: number) {
+  return {
+    initial: { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.26, ease: EASE_OUT, delay: i * 0.05 },
+  } as const;
+}
 import type { NightBrief, ProfileFeed } from "@/components/memories/types";
 import { api } from "@/lib/api";
 import { memoriesApi, storedDeezyId } from "@/lib/memories";
@@ -76,21 +94,34 @@ export default function PartyTab() {
       </p>
 
       {live ? (
-        <Link href={`/app/party/${live.code}`} className="mx-4 mt-5 block rounded-beat bg-purple p-5 text-white">
-          <span className="flex items-center gap-2 text-sm font-bold text-white/85">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-acid" /> En cours · code {live.code}
-          </span>
-          <p className="mt-2 font-display text-[1.9rem] font-extrabold leading-tight">{live.title}</p>
-          <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold">
-            Piloter la soirée <IconChevronRight size={16} />
-          </span>
-        </Link>
+        <MotionLink
+          {...enter(0)}
+          whileTap={{ scale: 0.98, transition: TAP }}
+          href={`/app/party/${live.code}`}
+          className="mx-4 mt-5 block rounded-beat bg-purple p-5 text-white"
+        >
+          <>
+            <span className="flex items-center gap-2 text-sm font-bold text-white/85">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-acid" /> En cours · code{" "}
+              {live.code}
+            </span>
+            <p className="mt-2 font-display text-[1.9rem] font-extrabold leading-tight">
+              {live.title}
+            </p>
+            <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold">
+              Piloter la soirée <IconChevronRight size={16} />
+            </span>
+          </>
+        </MotionLink>
       ) : (
-        <section className="mx-4 mt-5 overflow-hidden rounded-beat bg-gradient-to-br from-purple-700 via-purple-900 to-black p-5">
+        <motion.section
+          {...enter(0)}
+          className="mx-4 mt-5 overflow-hidden rounded-beat bg-gradient-to-br from-purple-700 via-purple-900 to-black p-5"
+        >
           <p className="font-display text-[2rem] font-extrabold leading-[1.02]">Lance ta soirée</p>
           <p className="mt-2 text-sm text-white/80">
-            Tes invités scannent, ajoutent leurs goûts (même depuis Spotify ou Apple Music), et le DJ
-            mélange tout le monde.
+            Tes invités scannent, ajoutent leurs goûts (même depuis Spotify ou Apple Music), et le
+            DJ mélange tout le monde.
           </p>
           <label htmlFor="ptitle" className="mt-4 block text-xs font-semibold text-white/70">
             Nom de la soirée
@@ -101,17 +132,18 @@ export default function PartyTab() {
             onChange={(e) => setTitle(e.target.value)}
             className="mt-1 h-12 w-full rounded-field bg-black/30 px-4 text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-acid"
           />
-          <button
+          <motion.button
+            {...PRESS}
             onClick={() => void create()}
             disabled={busy !== null}
             className="mt-3 flex h-13 min-h-[52px] w-full items-center justify-center rounded-chip bg-white text-base font-extrabold text-black disabled:opacity-60"
           >
             {busy === "create" ? <Spinner label="Lancement" /> : "Lancer ma soirée"}
-          </button>
-        </section>
+          </motion.button>
+        </motion.section>
       )}
 
-      <section className="mx-4 mt-3 rounded-beat bg-raised p-4">
+      <motion.section {...enter(1)} className="mx-4 mt-3 rounded-beat bg-raised p-4">
         <label htmlFor="pcode" className="font-bold">
           Rejoindre une soirée
         </label>
@@ -129,26 +161,40 @@ export default function PartyTab() {
             }}
             className="h-12 min-w-0 flex-1 rounded-field bg-surface px-4 text-lg font-bold tracking-widest outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
           />
-          <button
+          <motion.button
+            {...PRESS}
             onClick={() => void join()}
             disabled={!isCompleteCode(code) || busy !== null}
             className="h-12 rounded-field bg-purple px-5 font-bold text-white disabled:opacity-50"
           >
             {busy === "join" ? <Spinner label="Recherche" /> : "Entrer"}
-          </button>
+          </motion.button>
         </div>
         <p role="alert" className="mt-2 min-h-5 text-sm font-semibold text-orange">
-          {error}
+          {error && (
+            <motion.span
+              key={error}
+              className="inline-block"
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+            >
+              {error}
+            </motion.span>
+          )}
         </p>
-      </section>
+      </motion.section>
 
       {(nights.length > 0 || localOnly.length > 0) && (
-        <section className="mt-6">
+        <motion.section {...enter(2)} className="mt-6">
           <h2 className="px-4 text-xl font-extrabold">Tes soirées</h2>
-          <ul className="mt-3 space-y-2 px-4">
+          <StaggerList className="mt-3 space-y-2 px-4">
             {nights.map((n) => (
-              <li key={n.id}>
-                <Link href={`/night/${n.id}`} className="flex items-center gap-3 rounded-beat bg-raised p-3">
+              <motion.li key={n.id} variants={ITEM}>
+                <Link
+                  href={`/night/${n.id}`}
+                  className="flex items-center gap-3 rounded-beat bg-raised p-3"
+                >
                   <Mosaic covers={n.covers.length ? n.covers : [n.cover]} className="h-14 w-14" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{n.title}</p>
@@ -159,10 +205,10 @@ export default function PartyTab() {
                   </div>
                   <IconChevronRight size={20} className="text-muted" />
                 </Link>
-              </li>
+              </motion.li>
             ))}
             {localOnly.map((n) => (
-              <li key={n.code}>
+              <motion.li key={n.code} variants={ITEM}>
                 <Link
                   href={n.nightId ? `/night/${n.nightId}` : `/app/playlist/${n.code}`}
                   className="flex items-center gap-3 rounded-beat bg-raised p-3"
@@ -170,24 +216,42 @@ export default function PartyTab() {
                   <Mosaic covers={n.covers} className="h-14 w-14" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{n.title}</p>
-                    <p className="truncate text-sm text-muted">avec {n.host} · {n.trackCount} titres</p>
+                    <p className="truncate text-sm text-muted">
+                      avec {n.host} · {n.trackCount} titres
+                    </p>
                   </div>
                   <IconChevronRight size={20} className="text-muted" />
                 </Link>
-              </li>
+              </motion.li>
             ))}
-          </ul>
-        </section>
+          </StaggerList>
+        </motion.section>
       )}
 
-      <section className="mt-7 px-4">
+      <motion.section {...enter(3)} className="mt-7 px-4">
         <h2 className="text-xl font-extrabold">Comment ça marche</h2>
         <ol className="mt-3 space-y-2">
           {[
-            [IconPhone, "Tes invités scannent le QR", "Un prénom, c'est tout : pas d'app ni de compte."],
-            [IconSearch, "Chacun ajoute ses goûts", "En cherchant des artistes, ou en important depuis Spotify ou Apple Music."],
-            [IconTv, "La Scène sur la TV", "Le DJ vocal enchaîne des titres complets du catalogue Deezer."],
-            [IconWave, "La salle choisit", "Les téléphones sentent qui danse ensemble ; le DJ suit."],
+            [
+              IconPhone,
+              "Tes invités scannent le QR",
+              "Un prénom, c'est tout : pas d'app ni de compte.",
+            ],
+            [
+              IconSearch,
+              "Chacun ajoute ses goûts",
+              "En cherchant des artistes, ou en important depuis Spotify ou Apple Music.",
+            ],
+            [
+              IconTv,
+              "La Scène sur la TV",
+              "Le DJ vocal enchaîne des titres complets du catalogue Deezer.",
+            ],
+            [
+              IconWave,
+              "La salle choisit",
+              "Les téléphones sentent qui danse ensemble ; le DJ suit.",
+            ],
           ].map(([Icon, t, d], i) => {
             const I = Icon as typeof IconTv;
             return (
@@ -206,7 +270,7 @@ export default function PartyTab() {
         <p className="mt-3 text-sm text-muted">
           À la fin : la playlist de la soirée, le récap et le wrap-up en stories pour chaque invité.
         </p>
-      </section>
+      </motion.section>
     </AppShell>
   );
 }

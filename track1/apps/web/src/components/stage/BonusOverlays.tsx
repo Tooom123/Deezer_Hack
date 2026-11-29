@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePartyStore } from "@/store/party";
 import { brand } from "@/design/tokens";
+import { Bump, EASE_IN, EASE_OUT, POP } from "@/components/ui/motion";
 
 export function BonusOverlays() {
   const statues = usePartyStore((s) => s.statues);
@@ -25,10 +26,10 @@ export function BonusOverlays() {
       <AnimatePresence>
         {statues && statues.phase !== "idle" && (
           <motion.section
-            key={`statues-${statues.phase}-${statues.round}`}
+            key="statues"
             initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1, transition: { duration: 0.3, ease: EASE_OUT } }}
+            exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.18, ease: EASE_IN } }}
             aria-label="Statues musicales"
             className="pointer-events-none fixed inset-x-6 top-24 z-30 mx-auto max-w-2xl"
           >
@@ -42,7 +43,11 @@ export function BonusOverlays() {
               <p className="font-mono text-xs font-bold tracking-[0.16em] text-white/65 uppercase">
                 Statues musicales · Manche {statues.round}
               </p>
-              <p
+              <motion.p
+                key={`${statues.phase}-${statues.round}`}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={POP}
                 className="font-display mt-2 text-5xl font-black tracking-tight uppercase"
                 style={{
                   color:
@@ -60,7 +65,7 @@ export function BonusOverlays() {
                     : statues.winnerId
                       ? `Bravo ${guests[statues.winnerId]?.name ?? ""} !`
                       : "Fin des statues"}
-              </p>
+              </motion.p>
               {(statues.caught ?? []).length > 0 && (
                 <p className="mt-3 text-sm font-semibold" style={{ color: brand.orange }}>
                   Éliminé(s) :{" "}
@@ -77,8 +82,8 @@ export function BonusOverlays() {
         {showDedication && dedication && (
           <motion.aside
             initial={{ opacity: 0, y: -24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE_OUT } }}
+            exit={{ opacity: 0, y: -20, transition: { duration: 0.18, ease: EASE_IN } }}
             aria-live="polite"
             className="pointer-events-none fixed top-6 left-1/2 z-30 -translate-x-1/2 rounded-full border px-6 py-2.5 shadow-xl backdrop-blur-lg"
             style={{
@@ -101,8 +106,8 @@ export function BonusOverlays() {
         {veto && (veto.votes ?? []).length > 0 && (
           <motion.div
             initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0, transition: { duration: 0.3, ease: EASE_OUT } }}
+            exit={{ opacity: 0, x: 24, transition: { duration: 0.18, ease: EASE_IN } }}
             role="status"
             className="pointer-events-none fixed top-24 right-6 z-30 rounded-full border px-4 py-1.5 font-mono text-xs font-bold uppercase shadow-lg"
             style={{
@@ -111,7 +116,7 @@ export function BonusOverlays() {
               color: brand.orange,
             }}
           >
-            Veto {(veto.votes ?? []).length}/{veto.needed}
+            Veto <Bump value={(veto.votes ?? []).length} />/{veto.needed}
           </motion.div>
         )}
       </AnimatePresence>

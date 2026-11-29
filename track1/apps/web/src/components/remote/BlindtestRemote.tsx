@@ -1,6 +1,8 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Bump, POP, PRESS } from "@/components/ui/motion";
 import { usePartyStore } from "@/store/party";
 import type { DeezyConnection } from "@/lib/ws";
 import {
@@ -226,10 +228,12 @@ export function BlindtestRemote({ conn, guestId }: Props) {
         </div>
         <div className="shrink-0 text-right">
           <p className="tabular inline-block -rotate-3 rounded-tag border-2 border-black bg-acid px-2 py-1 font-display text-lg font-extrabold leading-none text-black">
-            {myScore?.score ?? 0} PTS
+            <Bump value={myScore?.score ?? 0} /> PTS
           </p>
           {myScore && (myScore.streak ?? 0) >= 2 && (
-            <p className="tabular mt-2 text-xs font-semibold">Série ×{myScore.streak}</p>
+            <p className="tabular mt-2 text-xs font-semibold">
+              Série ×<Bump value={myScore.streak ?? 0} />
+            </p>
           )}
         </div>
       </div>
@@ -266,8 +270,9 @@ export function BlindtestRemote({ conn, guestId }: Props) {
                 className="transition-[stroke-dashoffset] duration-base ease-linear"
               />
             </svg>
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92, transition: { type: "spring", stiffness: 700, damping: 28 } }}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture?.(e.pointerId);
                 void pressBuzz();
@@ -282,12 +287,12 @@ export function BlindtestRemote({ conn, guestId }: Props) {
                 }
               }}
               style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
-              className={`grid h-28 w-28 touch-none select-none place-items-center rounded-full border-2 border-black font-display text-3xl font-extrabold leading-none text-black shadow-[0_6px_0_#000] transition-[background-color,box-shadow,transform] duration-instant ease-out active:translate-y-1 active:shadow-[0_2px_0_#000] ${
+              className={`grid h-28 w-28 touch-none select-none place-items-center rounded-full border-2 border-black font-display text-3xl font-extrabold leading-none text-black shadow-[0_6px_0_#000] transition-[background-color,box-shadow,translate] duration-instant ease-out active:translate-y-1 active:shadow-[0_2px_0_#000] ${
                 buzzed ? "bg-acid" : "bg-white"
               }`}
             >
               {listening ? "Parle !" : buzzed ? "Réponds" : "Buzz"}
-            </button>
+            </motion.button>
           </div>
           {secondsLeft != null && (
             <p className="tabular -mt-2 text-center text-sm font-semibold">
@@ -315,12 +320,13 @@ export function BlindtestRemote({ conn, guestId }: Props) {
               aria-label="Ta réponse au blind test"
               className="h-12 min-w-0 flex-1 rounded-field border-2 border-transparent bg-white px-4 text-base font-medium text-black caret-black transition-colors duration-quick placeholder:text-black/55 focus:border-black focus-visible:outline-none"
             />
-            <button
+            <motion.button
               type="submit"
-              className="h-12 shrink-0 rounded-field bg-black px-5 text-sm font-bold text-white transition-transform duration-instant active:scale-[0.98]"
+              {...PRESS}
+              className="h-12 shrink-0 rounded-field bg-black px-5 text-sm font-bold text-white"
             >
               Valider
-            </button>
+            </motion.button>
           </form>
 
           <button
@@ -333,13 +339,19 @@ export function BlindtestRemote({ conn, guestId }: Props) {
           </button>
         </>
       ) : bt.phase === "reveal" && bt.reveal ? (
-        <div className="rounded-card bg-black/25 p-3 text-center">
+        <motion.div
+          key={bt.round}
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={POP}
+          className="rounded-card bg-black/25 p-3 text-center"
+        >
           <p className="text-sm text-white/85">C&apos;était</p>
           <p className="mt-1 font-display text-2xl font-extrabold leading-none">
             {bt.reveal.title}
           </p>
           <p className="mt-1 font-semibold">{bt.reveal.artist}</p>
-        </div>
+        </motion.div>
       ) : (
         <p className="text-center text-sm text-white/85">
           {bt.phase === "final" ? "Partie terminée — bravo !" : "En attente de la manche…"}

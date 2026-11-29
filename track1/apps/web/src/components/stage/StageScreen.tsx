@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ConnectionGate, LiveBadge } from "@/components/ui/ConnectionState";
 import { PartyCurve } from "@/components/ui/PartyCurve";
 import { Signature } from "@/components/ui/primitives";
-import { tween } from "@/design/tokens";
+import { AnimatedNumber, EASE_IN, EASE_OUT, POP_ITEM } from "@/components/ui/motion";
 import { useJoinUrl } from "@/lib/joinUrl";
 import { useConnection } from "@/lib/useConnection";
 import { usePartyStore } from "@/store/party";
@@ -208,41 +208,65 @@ function Stage({ code }: { code: string }) {
           <div>
             <p className="font-display text-[2.2vh] font-bold uppercase tracking-[0.14em] text-muted">
               Ambiance{" "}
-              {together && (
-                <span className="ml-[0.6vw] rounded-full bg-acid px-[0.8vw] py-[0.2vh] text-black">
-                  tout le monde danse
-                </span>
-              )}
+              <AnimatePresence>
+                {together && (
+                  <motion.span
+                    key="together"
+                    variants={POP_ITEM}
+                    initial="hidden"
+                    animate="show"
+                    exit="exit"
+                    className="ml-[0.6vw] inline-block rounded-full bg-acid px-[0.8vw] py-[0.2vh] text-black"
+                  >
+                    tout le monde danse
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </p>
             <p
               className={`tabular font-display font-extrabold leading-[0.82] transition-colors duration-scene ${together ? "text-acid" : "text-white"}`}
               style={{ fontSize: "clamp(5rem, 22vh, 18rem)" }}
               aria-live="off"
             >
-              {u}
+              <AnimatedNumber value={u} />
             </p>
-            {tick?.flair && !inBlindtest && (
-              <p
-                role="status"
-                className="mt-[1.4vh] inline-flex max-w-[48vw] items-center gap-2 rounded-full border border-purple/40 bg-black/70 px-4 py-1.5 text-xs font-semibold text-white/95 backdrop-blur-sm md:text-[1.9vh]"
-              >
-                <span
-                  aria-hidden
-                  className="inline-block h-2 w-2 shrink-0 rounded-full bg-purple"
-                />
-                <span className="truncate">{tick.flair}</span>
-              </p>
-            )}
+            <AnimatePresence mode="wait">
+              {tick?.flair && !inBlindtest && (
+                <motion.p
+                  key={tick.flair}
+                  role="status"
+                  initial={reduced ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE_OUT } }}
+                  exit={{ opacity: 0, y: -6, transition: { duration: 0.15, ease: EASE_IN } }}
+                  className="mt-[1.4vh] inline-flex max-w-[48vw] items-center gap-2 rounded-full border border-purple/40 bg-black/70 px-4 py-1.5 text-xs font-semibold text-white/95 backdrop-blur-sm md:text-[1.9vh]"
+                >
+                  <span
+                    aria-hidden
+                    className="inline-block h-2 w-2 shrink-0 rounded-full bg-purple"
+                  />
+                  <span className="truncate">{tick.flair}</span>
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
-          {inBlindtest ? (
-            <div className="rounded-full border border-teal/40 bg-black/70 px-4 py-1.5 text-right backdrop-blur-sm">
-              <span className="font-mono text-xs font-bold tracking-[0.2em] text-teal md:text-[1.8vh]">
-                CODE {code}
-              </span>
-            </div>
-          ) : (
-            <JoinCard url={url} code={code} reachable={reachable} big={false} />
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={inBlindtest ? "code" : "join"}
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE_OUT } }}
+              exit={{ opacity: 0, y: -8, transition: { duration: 0.15, ease: EASE_IN } }}
+            >
+              {inBlindtest ? (
+                <div className="rounded-full border border-teal/40 bg-black/70 px-4 py-1.5 text-right backdrop-blur-sm">
+                  <span className="font-mono text-xs font-bold tracking-[0.2em] text-teal md:text-[1.8vh]">
+                    CODE {code}
+                  </span>
+                </div>
+              ) : (
+                <JoinCard url={url} code={code} reachable={reachable} big={false} />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </header>
 
         <section className="relative min-h-0" aria-label="Les invités">
@@ -409,10 +433,9 @@ function DjSubtitles({ reduced }: { reduced: boolean }) {
         {caption && (
           <motion.p
             key={caption.id}
-            initial={reduced ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduced ? undefined : { opacity: 0, y: -8 }}
-            transition={tween.enter}
+            initial={reduced ? false : { opacity: 0, y: 14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.3, ease: EASE_OUT } }}
+            exit={reduced ? undefined : { opacity: 0, y: -6, transition: { duration: 0.15, ease: EASE_IN } }}
             className="max-w-[78vw] rounded-full border border-teal/40 bg-black/85 px-[2.4vw] py-[1.2vh] text-center font-display text-[3.4vh] font-extrabold leading-tight text-teal"
           >
             {caption.text}

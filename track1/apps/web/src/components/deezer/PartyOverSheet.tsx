@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useState } from "react";
+import { EASE_OUT, PRESS } from "@/components/ui/motion";
 import { guestStorage } from "@/lib/guestStorage";
 import { usePartyStore } from "@/store/party";
 import { ShakerWord } from "./AppShell";
@@ -21,8 +23,18 @@ export function PartyOverSheet({ code, name: bootName }: { code: string; name: s
   if (!nightId || hidden === nightId) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 backdrop-blur-sm">
-      <div className="rise-in w-full max-w-md rounded-t-[28px] bg-gradient-to-b from-purple-700 to-purple-950 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 text-white">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2, ease: EASE_OUT }}
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 backdrop-blur-sm"
+    >
+      <motion.div
+        initial={{ y: 56, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.3, ease: EASE_OUT }}
+        className="w-full max-w-md rounded-t-[28px] bg-gradient-to-b from-purple-700 to-purple-950 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 text-white"
+      >
         <ShakerWord live className="text-base text-white/80" />
         <p className="mt-4 font-display text-[2.1rem] font-extrabold leading-[1]">
           C&apos;est fini{name ? `, ${name}` : ""} !
@@ -43,13 +55,14 @@ export function PartyOverSheet({ code, name: bootName }: { code: string; name: s
         >
           Garder ma soirée sur Deezer
         </Link>
-        <button
+        <motion.button
+          {...PRESS}
           onClick={() => setHidden(nightId)}
           className="mt-2 w-full py-2 text-sm font-semibold text-white/70"
         >
           Rester sur la piste
-        </button>
-      </div>
-    </div>
+        </motion.button>
+      </motion.div>
+    </motion.div>
   );
 }

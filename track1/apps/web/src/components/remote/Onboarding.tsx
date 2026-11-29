@@ -1,6 +1,8 @@
 "use client";
 
+import { motion, type Variants } from "framer-motion";
 import { useRef, useState } from "react";
+import { EASE_OUT, POP, PRESS } from "@/components/ui/motion";
 import { Button, Spinner } from "@/components/ui/primitives";
 import { CharacterPicker } from "@/components/characters/CharacterPicker";
 import { CHARACTERS, characterOf, type CharacterId } from "@/components/characters/registry";
@@ -12,6 +14,23 @@ import { usePartyStore } from "@/store/party";
 import { MicButton, RemoteFrame, StepTitle, fieldClass, haptic } from "./ui";
 
 const TOTAL = 5;
+
+/* entrée en cascade des choix : 400 ms au plus, cascade comprise */
+const CHOICES: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.04, delayChildren: 0.04 } },
+};
+const CHOICE: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.24, ease: EASE_OUT } },
+};
+/** apparition d'un bloc avec un léger décalage (props à étaler sur un `motion.*`) */
+const rise = (delay: number) =>
+  ({
+    initial: { opacity: 0, y: 10 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.26, ease: EASE_OUT, delay },
+  }) as const;
 
 /* ---------------------------------------------------------- intention d'arrivée */
 export type Intent = NonNullable<GuestPublic["intent"]>;
@@ -51,22 +70,29 @@ export function StepIntent({
     >
       <StepTitle>Ce soir, tu viens pour…</StepTitle>
       <p className="mt-2 text-muted">Le DJ part de là où vous arrivez, puis vous emmène.</p>
-      <div className="mt-6 flex flex-col gap-3">
+      <motion.div
+        className="mt-6 flex flex-col gap-3"
+        variants={CHOICES}
+        initial="hidden"
+        animate="show"
+      >
         {INTENTS.map((it) => (
-          <button
+          <motion.button
             key={it.id}
             type="button"
+            variants={CHOICE}
+            {...PRESS}
             onClick={() => {
               haptic();
               onDone(it.id);
             }}
-            className="flex flex-col items-start rounded-beat bg-white/[0.08] px-5 py-4 text-left transition-colors duration-quick hover:bg-white/[0.14] active:scale-[0.98]"
+            className="flex flex-col items-start rounded-beat bg-white/[0.08] px-5 py-4 text-left transition-colors duration-quick hover:bg-white/[0.14]"
           >
             <span className="font-display text-xl font-extrabold">{it.label}</span>
             <span className="text-sm text-muted">{it.hint}</span>
-          </button>
+          </motion.button>
         ))}
-      </div>
+      </motion.div>
     </RemoteFrame>
   );
 }
@@ -116,7 +142,8 @@ export function StepName({
       <ShakerInvite />
       <StepTitle>Comment tu t&apos;appelles ?</StepTitle>
       <p className="mt-3 text-muted">Ton prénom s&apos;affichera sous ton perso, sur la Scène.</p>
-      <form
+      <motion.form
+        {...rise(0.08)}
         id="name-form"
         className="mt-6 flex items-center gap-3"
         onSubmit={(e) => {
@@ -144,7 +171,7 @@ export function StepName({
         {dictationAvailable() && (
           <MicButton listening={listening} onClick={listen} label="Dire mon prénom" />
         )}
-      </form>
+      </motion.form>
     </RemoteFrame>
   );
 }
@@ -188,7 +215,7 @@ export function StepDeezy({
       <p className="mt-3 text-muted">
         Il danse pour toi sur la Scène, au rythme de la musique et de tes mouvements.
       </p>
-      <div className="mt-2 flex min-h-0 flex-1 flex-col">
+      <motion.div {...rise(0.08)} className="mt-2 flex min-h-0 flex-1 flex-col">
         <CharacterPicker
           value={character}
           onChange={(id) => {
@@ -196,7 +223,7 @@ export function StepDeezy({
             setCharacter(id);
           }}
         />
-      </div>
+      </motion.div>
     </RemoteFrame>
   );
 }
@@ -266,7 +293,7 @@ export function StepSensors({
         ta performance, juste l&apos;énergie partagée de la salle.
       </p>
 
-      <div className="mt-6">
+      <motion.div {...rise(0.06)} className="mt-6">
         <SensorRow
           color="bg-acid"
           title="Mouvement du téléphone"
@@ -290,12 +317,12 @@ export function StepSensors({
             )
           }
         />
-      </div>
-      <p className="mt-4 text-sm text-muted">
+      </motion.div>
+      <motion.p {...rise(0.12)} className="mt-4 text-sm text-muted">
         Ton mouvement n&apos;est pas enregistré : il est calculé en direct, seuls des indices de
         groupe vont dans le replay. Ta présence à la soirée, tes photos et tes réactions sont
         gardées dans ton profil. Tu peux tout couper à tout moment.
-      </p>
+      </motion.p>
     </RemoteFrame>
   );
 }
@@ -317,8 +344,12 @@ function SensorRow({
 }) {
   return (
     <div className="flex items-center gap-4 rounded-card bg-raised p-4">
-      <span
+      <motion.span
+        key={on ? "on" : "off"}
         aria-hidden
+        initial={{ scale: on ? 0.85 : 1 }}
+        animate={{ scale: 1 }}
+        transition={POP}
         className={`beat-oval h-10 w-6 shrink-0 transition-colors duration-base ${on ? color : "bg-line"}`}
       />
       <div className="min-w-0 flex-1">

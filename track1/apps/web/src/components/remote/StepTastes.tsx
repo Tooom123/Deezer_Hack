@@ -1,7 +1,9 @@
 "use client";
 
+import { motion, type Variants } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { AppleMusicLogo, SpotifyLogo } from "@/components/deezer/brands";
+import { Bump, EASE_OUT, POP, POP_ITEM, PRESS } from "@/components/ui/motion";
 import { Button, Spinner } from "@/components/ui/primitives";
 import { api, type ArtistHit } from "@/lib/api";
 import { loadDeezerSession, startDeezerLogin } from "@/lib/audio/deezerSession";
@@ -107,32 +109,34 @@ export function StepTastes({
         />
       ) : (
         <div className="mt-6 flex flex-1 flex-col justify-center gap-4">
-          <button
+          <motion.button
             type="button"
+            {...PRESS}
             onClick={() => void connectDeezer()}
             disabled={busy}
-            className="beat-glow flex flex-col items-center gap-2 rounded-beat bg-purple px-6 py-8 text-center text-white transition-transform duration-quick active:scale-[0.98]"
+            className="beat-glow flex flex-col items-center gap-2 rounded-beat bg-purple px-6 py-8 text-center text-white"
           >
             <span className="font-display text-3xl font-extrabold leading-none">
               {busy ? <Spinner label="Connexion à Deezer" /> : "Se connecter avec Deezer"}
             </span>
             <span className="text-sm text-white/85">Tes artistes favoris arrivent tout seuls</span>
-          </button>
+          </motion.button>
           {error && <p className="text-center text-sm font-semibold text-orange">{error}</p>}
           <p className="text-center text-xs font-semibold uppercase tracking-[0.16em] text-muted">
             ou importe depuis une autre app
           </p>
           <div className="grid grid-cols-2 gap-2">
             {PLATFORMS.map((p) => (
-              <button
+              <motion.button
                 key={p.id}
                 type="button"
+                {...PRESS}
                 onClick={() => setImportFrom(p)}
                 className="flex h-14 items-center justify-center gap-2 rounded-field bg-white/[0.08] text-sm font-bold transition-colors duration-quick hover:bg-white/[0.14]"
               >
                 <p.Logo size={22} />
                 {p.label}
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -163,33 +167,54 @@ function ImportedSummary({
   onReset: () => void;
 }) {
   return (
-    <div className="mt-6 flex flex-1 flex-col items-center justify-center text-center">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.26, ease: EASE_OUT }}
+      className="mt-6 flex flex-1 flex-col items-center justify-center text-center"
+    >
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent-text">
         {source ?? "Tes goûts"}
       </p>
-      <p className="mt-2 font-display text-4xl font-extrabold">{picked.length} artistes</p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
+      <p className="mt-2 font-display text-4xl font-extrabold">
+        <Bump value={picked.length} /> artistes
+      </p>
+      <motion.div
+        className="mt-5 flex flex-wrap justify-center gap-2"
+        variants={CHIPS}
+        initial="hidden"
+        animate="show"
+      >
         {picked.slice(0, 8).map((a) => (
-          <span
+          <motion.span
             key={`${a.id}-${a.name}`}
+            variants={POP_ITEM}
             className="flex items-center gap-2 rounded-chip bg-white/[0.08] py-1 pl-1 pr-3 text-sm font-semibold"
           >
             <ArtistPic a={a} size={26} />
             {a.name}
-          </span>
+          </motion.span>
         ))}
         {picked.length > 8 && (
-          <span className="rounded-chip bg-white/[0.08] px-3 py-1 text-sm text-muted">
+          <motion.span
+            variants={POP_ITEM}
+            className="rounded-chip bg-white/[0.08] px-3 py-1 text-sm text-muted"
+          >
             +{picked.length - 8}
-          </span>
+          </motion.span>
         )}
-      </div>
+      </motion.div>
       <button type="button" onClick={onReset} className="mt-5 text-sm font-semibold text-muted">
         Changer
       </button>
-    </div>
+    </motion.div>
   );
 }
+
+const CHIPS: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.025, delayChildren: 0.08 } },
+};
 
 function ArtistPic({ a, size }: { a: ArtistHit; size: number }) {
   return a.picture ? (
@@ -261,12 +286,21 @@ function ImportSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60" onClick={onClose}>
-      <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2, ease: EASE_OUT }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60"
+      onClick={onClose}
+    >
+      <motion.div
         role="dialog"
         aria-label={`Importer depuis ${platform.label}`}
         onClick={(e) => e.stopPropagation()}
-        className="rise-in w-full max-w-md rounded-t-[28px] bg-raised px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5"
+        initial={{ y: 48, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.28, ease: EASE_OUT }}
+        className="w-full max-w-md rounded-t-[28px] bg-raised px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5"
       >
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-2 text-lg font-extrabold">
@@ -308,11 +342,15 @@ function ImportSheet({
                       }
                       className="flex w-full items-center gap-3 py-3 text-left"
                     >
-                      <span
+                      <motion.span
+                        key={on ? "on" : "off"}
+                        initial={{ scale: on ? 0.85 : 1 }}
+                        animate={{ scale: 1 }}
+                        transition={POP}
                         className={`grid h-6 w-6 place-items-center rounded-md text-sm font-bold ${on ? "bg-purple text-white" : "border border-edge"}`}
                       >
                         {on ? "✓" : ""}
-                      </span>
+                      </motion.span>
                       <span className="flex-1 font-semibold">{p.name}</span>
                       <span className="text-sm text-muted">{p.count} titres</span>
                     </button>
@@ -337,7 +375,7 @@ function ImportSheet({
             <p className="mt-3 text-sm">On retrouve tes artistes dans le catalogue Deezer…</p>
           </div>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
