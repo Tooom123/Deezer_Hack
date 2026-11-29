@@ -6,7 +6,7 @@ import { toPng } from "html-to-image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StoryCard } from "@/components/replay/StoryCard";
 import { StoryBackdrop } from "@/components/replay/StoryBackdrop";
-import { tween } from "@/design/tokens";
+import { brand, tween } from "@/design/tokens";
 import { welcomeHref, hasDeezerAccount } from "@/components/deezer/data";
 import { guestStorage } from "@/lib/guestStorage";
 import { memoriesApi } from "@/lib/memories";
@@ -19,6 +19,55 @@ import styles from "./nightWrapped.module.css";
 import type { NightDetail } from "./types";
 
 const SLIDE_MS = 5200;
+const LOADING_LINES = [
+  "On rejoue la soirée…",
+  "On retrouve les titres qui ont fait bouger la salle…",
+  "On monte tes stories…",
+];
+
+/** Attente du wrap-up : le récap de la soirée se calcule à la demande, ça prend quelques secondes. */
+function WrappedLoading() {
+  const [line, setLine] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLine((n) => (n + 1) % LOADING_LINES.length), 1800);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <MotionConfig reducedMotion="user">
+      <div role="status" className="relative flex flex-col items-center text-center">
+        <span
+          aria-hidden
+          className="absolute -top-10 h-44 w-44 rounded-full opacity-40 blur-3xl"
+          style={{ background: brand.purple }}
+        />
+        <div aria-hidden className="relative flex h-16 items-end gap-1.5">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <motion.span
+              key={i}
+              className="h-full w-2.5 origin-bottom rounded-full"
+              style={{ background: brand.purple }}
+              animate={{ scaleY: [0.25, 1, 0.45, 0.8, 0.25] }}
+              transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut", delay: i * 0.12 }}
+            />
+          ))}
+        </div>
+        <p className="relative mt-6 text-2xl font-extrabold">Ton wrap-up arrive</p>
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={line}
+            className="relative mt-2 min-h-10 max-w-[28ch] text-sm text-muted"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.25 }}
+          >
+            {LOADING_LINES[line]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
+  );
+}
 
 /** Le Wrapped d'une soirée : des stories à faire défiler, puis la carte à partager. */
 export function NightWrapped({ id }: { id: string }) {
@@ -77,7 +126,7 @@ export function NightWrapped({ id }: { id: string }) {
         {night.error ? (
           <LoadError message={night.error} onRetry={() => void night.refresh()} />
         ) : (
-          <p className="text-sm text-muted">Préparation du Wrapped…</p>
+          <WrappedLoading />
         )}
       </main>
     );
