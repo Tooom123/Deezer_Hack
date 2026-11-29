@@ -110,7 +110,7 @@ L'accéléromètre d'un iPhone n'est accessible qu'en **HTTPS**. Deux options :
 
 | Option | Commande | Quand |
 |---|---|---|
-| Réseau local | rien : le proxy sert aussi `https://<IP-du-PC>:8443` (accepter le certificat) | Téléphones sur le même Wi-Fi |
+| Réseau local | `make https` une fois (certificat auto-signé), puis `make dev` : le proxy sert aussi `https://<IP-du-PC>:8443` (accepter l'avertissement sur le téléphone) | Téléphones sur le même Wi-Fi |
 | Tunnel public | `make tunnel` (cloudflared) : le QR prend l'URL du tunnel | Wi-Fi qui isole les appareils (fréquent en événement) |
 
 Pour un certificat de confiance sur le réseau local, utilisez `make certs` (mkcert).
