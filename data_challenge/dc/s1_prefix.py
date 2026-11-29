@@ -216,6 +216,55 @@ def score_rows(model, q, ptr, tid, n_items):
     return out
 
 
+@torch.no_grad()
+def score_rows_prf(model, q, ptr, tid, p1, n_items, K):
+    """Relevance feedback: the visible tracks are extended by the K best rows of the query under the out-of-fold first
+    pass `p1` (best first). Every row is scored from the extended prefix, except the pseudo rows themselves: the row
+    ranked j-th (0-based) by p1 is scored from the prefix extended by the j pseudo-tracks ranked before it only
+    (the model is causal, so these states come from the same forward pass)."""
+    model.eval()
+    cnt = np.diff(ptr)
+    r = np.repeat(np.arange(q.n), cnt)
+    o = np.lexsort((-np.nan_to_num(p1, nan=-1e9), r))         # rows grouped by query, best p1 first
+    rk = np.empty(len(tid), np.int64)
+    rk[o] = np.arange(len(tid)) - ptr[r[o]]
+    T = title_ids(q.titles) if TITLE else np.zeros(q.n, np.int64)
+    X = np.full((q.n, L), n_items, np.int64)
+    nsv = np.zeros(q.n, np.int64)                             # visible tracks kept
+    kk = np.minimum(cnt, K)                                   # pseudo-tracks of the query
+    for i in range(q.n):
+        s = q.seeds(i)
+        s = s[:L - K] if q.scen[i] == RAND_SCEN else s[-(L - K):]
+        ps = tid[o[ptr[i]:ptr[i] + kk[i]]]
+        X[i, :len(s)] = clean_tids(s, n_items)
+        X[i, len(s):len(s) + kk[i]] = clean_tids(ps, n_items)
+        nsv[i] = len(s)
+    mode1 = (q.scen == RAND_SCEN) & (q.n_seeds() > 0)
+    Hall = torch.zeros(q.n, LP, D, device=dev, dtype=torch.float16)
+    for mode in (0, 1):
+        idx = np.where(mode1 == bool(mode))[0]
+        for j in range(0, len(idx), 4096):
+            b = idx[j:j + 4096]
+            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                h = model(torch.from_numpy(X[b]).to(dev), mode, torch.from_numpy(T[b]).to(dev))
+            Hall[torch.from_numpy(b).to(dev)] = h.half()
+    npre = nsv[r] + np.where(rk < kk[r], rk, kk[r])            # tracks in the prefix used for each row
+    pos = npre - 1 + OFF
+    ok = pos >= 0
+    if TITLE:
+        ok &= (npre > 0) | (T[r] > 0)
+    pos = np.maximum(pos, 0)
+    t = clean_tids(tid, n_items)
+    out = np.empty(len(tid), np.float32)
+    for j in range(0, len(tid), 1_000_000):
+        rr = torch.from_numpy(r[j:j + 1_000_000]).to(dev)
+        pp = torch.from_numpy(pos[j:j + 1_000_000]).to(dev)
+        tt = torch.from_numpy(t[j:j + 1_000_000]).to(dev)
+        out[j:j + 1_000_000] = (Hall[rr, pp].float() * model.items(tt).float()).sum(1).cpu().numpy()
+    out[~ok] = np.nan
+    return out
+
+
 def quick_eval(model, q, ptr, tid, hidden, n_items):
     s = score_rows(model, q, ptr, tid, n_items)
     r = np.repeat(np.arange(q.n), np.diff(ptr))
@@ -424,7 +473,29 @@ def main():
         else:
             model.load_state_dict(torch.load(ckpt, map_location=dev))
             log(f"[{NAME}] last state ({sc:.4f}) below the best ({best:.4f}): best state restored")
-    if os.environ.get("NN_EXPORT"):                            # item vectors of every tid, float16 [n_items, D]
+    if os.environ.get("NN_PRF"):                               # relevance feedback rescoring (see score_rows_prf)
+        K = int(os.environ["NN_PRF"])
+        p1dir = DATA / os.environ.get("NN_P1", "p1c/lr")
+        out = DATA / "nn" / f"s1p{K}_{NAME}"
+        out.mkdir(parents=True, exist_ok=True)
+        for s in SETS:
+            q = Queries(s)
+            k = np.load(FEATS / VER / f"{s}.keys.npz")
+            p1 = np.load(p1dir / f"{s}.npy").astype(np.float32)
+            assert len(k["ptr"]) - 1 == q.n and (k["qid"] == q.qid).all() and len(p1) == len(k["tid"])
+            sc = score_rows_prf(model, q, k["ptr"], k["tid"], p1, n_items, K)
+            np.save(out / f"{s}.npy", sc)
+            msg = f"[{NAME}] prf k={K} {s}: {len(sc):,} rows, {np.isnan(sc).mean():.4f} without score"
+            if s == "dev":
+                r = np.repeat(np.arange(q.n), np.diff(k["ptr"]))
+                od = np.lexsort((k["tid"], -np.nan_to_num(sc, nan=-1e9), r))
+                nd, rc = per_query(k["ptr"], k["tid"][od], *dhid)
+                m = q.n_seeds() > 0
+                msg += f" · dev alone {hm(nd[m].mean(), rc[m].mean()):.4f} · title-only {hm(nd[q.scen == 0].mean(), rc[q.scen == 0].mean()):.4f}"
+            log(msg)
+        log(f"[{NAME}] PRF DONE")
+        return
+    if os.environ.get("NN_EXPORT"):                          # item vectors of every tid, float16 [n_items, D]
         model.eval()
         V = np.empty((n_items, D), np.float16)
         with torch.no_grad():

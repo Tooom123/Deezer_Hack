@@ -21,6 +21,20 @@ Référence : `f20` sur `dev`, `title_only` = `tb_v0` : 0,1046 (NDCG 0,1249, rap
 | 04 h 15 | **`tb_v2`** (= `tb_v3c`) : features v3 (+ embedding de titre e5), lignes de rang min < 200 toutes sources (~670/requête), 40 000 requêtes d'entraînement (toutes les vraies « titre seul » + rejouées), LR 0,08 ; composé `s5c3c` | **0,1059** (NDCG 0,1306, rappel 0,0890) | **vs tb_v1 : +0,0034 [+0,0019 ; +0,0051]**, total +0,0003 [+0,0002 ; +0,0005] ; dev_uniform +0,0034 [+0,0017 ; +0,0051] ; **vs f20 (tb_v0) : +0,0065 sur le scénario** | 0,1074 (tb 0,1016 ; v1 0,1049) | gain réel → livré `tb_v2` |
 
 | 04 h 21 | `tb_v3d` : mêmes features, rang min < 400, 70 000 requêtes, 127 feuilles | 0,1064 | vs tb_v2 : +0,0005 [−0,0006 ; +0,0016] ; dev_uniform −0,0003 | 0,1076 | non significatif : plus de données/lignes n'apporte rien, il faut de nouveaux signaux |
+| 04 h 37 | `tb_v4a` / `tb_v4s` : v4 (`dc/s5_title4.py` : + ste K10 et K100, PRF amorcé par l'embedding, masse d'artiste dans le vote) ; 1 graine / moyenne de 3 graines | 0,1057 / 0,1060 | vs tb_v2 : −0,0002 [−0,0012 ; +0,0008] / +0,0001 [−0,0010 ; +0,0012] ; dev_uniform +0,0006 [−0,0003 ; +0,0015] (3 graines) | 0,1078 | non significatif ; nouvelles variantes d'embedding sans apport |
+
+| 04 h 38 | v5 (`dc/s5_title5.py` : + parts exactes pondérées 1/longueur et 1/min(longueur, 50)) | — | — | — | arrêté : seules elles font moins bien que p0 (dev 0,0926 / 0,0945 vs 0,0977) |
+
+| 04 h 49 | objectifs `rank_xendcg` / `binary` (réglages tb_v2, `scripts/s5_obj.sh`) | 0,1068 / 0,1067 | vs tb_v2 : +0,0009 [−0,0009 ; +0,0026] / +0,0009 [−0,0008 ; +0,0024] ; dev_uniform +0,0004 / −0,0003 | 0,1089 / 0,1084 | non significatif → arrêt |
+
+**Bilan (04 h 50)** : livrable = `tb_v2` (+0,0065 sur le scénario contre tb_v0, +0,0034 contre tb_v1). Le scénario plafonne vers 0,106 sur dev ; les titres à ≥ 100 playlists (53 %) restent à 0,086 quoi qu'on fasse (lift, popularité, pondérations, objectifs déjà testés).
+
+`tb_v2R` (04 h 40, `scripts/s5_v2R.sh`) : s5m3c réentraîné avec les vraies « titre seul » de dev et dev_uniform, prédit holdout et test seulement, `relay:/vol/out/aws/runs/tb_v2R`. **En attente de l'accord de l'utilisateur (entraînement sur dev), ne pas utiliser sans.**
+
+`nn/s5_t1` (04 h 45, `scripts/s5_t1rows.sh`, `dc/s5_t1eval.py`) : score du re-rangeur titre (s5m4_x1, entraîné sans requête scénario 1) sur les lignes v8 de « titre + 1 », NaN ailleurs ; 60 % des lignes couvertes ; seul sur « titre + 1 » : dev 0,1076, dev_uniform 0,1115 ; poussé sur `relay:/vol/out/aws/nn/s5_t1`.
+
+Encodeur : e5-large au lieu d'e5-base pour le vote par titres voisins seul : dev 0,1026 vs 0,1022, dev_uniform 0,1098 vs 0,1091 → piste morte (écart négligeable).
+`ste2` (éclaireur, réglé pour le plafond @500) : plafond @500 0,233 sur dev, sous celui de mon union (0,30 à ~1 300 candidats) ; disponible seulement pour les vraies requêtes scénario 0 (pas pour les rejouées de l'entraînement) → non intégré.
 
 Ventilation dev par nombre de playlists de même titre (n0) — modèle / tb / ste : 0 (40 q) 0,065 / 0,032 / 0,061 ; 1-4 (105) 0,144 / 0,114 / 0,119 ; 5-19 (131) 0,136 / 0,126 / 0,127 ; 20-99 (200) 0,127 / 0,121 / 0,126 ; ≥ 100 (527) 0,086 / 0,088 / 0,087. Le gain vient des titres rares ; les titres fréquents ne bougent pas (léger −0,002).
 Features les plus utiles (gain) : rk_ste 0,38, rk_tb 0,10, ste 0,07, rk_ste_w, rk_prf, prf_top, art_rk.

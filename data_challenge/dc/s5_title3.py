@@ -442,8 +442,14 @@ def train(name):
         drop = np.setdiff1d(rep, rng.choice(rep, min(n_keep, len(rep)), replace=False))
         pos[drop] = False
     T = sub(T, pos)
+    for s in os.environ.get("S5_EXTRA", "").split():   # final refit: add the genuine title-only queries of dev sets
+        E = load(s)
+        E = sub(E, np.add.reduceat(E["y"].astype(np.int64), E["ptr"][:-1]) > 0)
+        T = dict(qi=np.r_[T["qi"], E["qi"]], ptr=np.r_[T["ptr"], T["ptr"][-1] + E["ptr"][1:]], tid=np.r_[T["tid"], E["tid"]],
+                 X=np.r_[T["X"], E["X"]], y=np.r_[T["y"], E["y"]], nt=np.r_[T["nt"], E["nt"]], scen=np.r_[T["scen"], E["scen"]])
+        log(f"[s5] + {len(E['qi'])} title-only queries of {s} in training")
     log(f"[s5] train {len(T['qi']):,} queries {len(T['tid']):,} rows, valid (genuine title-only) {len(V['qi']):,}")
-    params = dict(objective="lambdarank", metric="ndcg", eval_at=[50], learning_rate=float(os.environ.get("S5_LR", 0.05)),
+    params = dict(objective=os.environ.get("S5_OBJ", "lambdarank"), metric="ndcg", eval_at=[50], learning_rate=float(os.environ.get("S5_LR", 0.05)),
                   num_leaves=int(os.environ.get("S5_LEAVES", 63)), min_data_in_leaf=200, feature_fraction=0.8,
                   bagging_fraction=0.8, bagging_freq=1, lambdarank_truncation_level=60, verbose=-1,
                   num_threads=int(os.environ.get("LGB_THREADS", 12)), seed=1)

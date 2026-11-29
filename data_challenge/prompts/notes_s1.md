@@ -1,5 +1,28 @@
 # Notes S1 — scoreur neuronal à l'échelle (machine 2)
 
+## Rétroaction de pertinence (04:40, mission de l'orchestrateur)
+
+- Code : `score_rows_prf` dans `dc/s1_prefix.py` (`NN_PRF=k`, `NN_P1=p1c/lr`), job `scripts/s1_prf.sh`. Préfixe = visibles (tronqués aux 32 − k derniers, ou aux 32 − k premiers en « 25 au hasard », donc 22 visibles sur 25 pour k = 10) + les k meilleures lignes de `p1c/lr` (hors échantillon), dans l'ordre décroissant. **Lignes pseudo-morceaux** : la ligne classée j-ième (j = 0..k−1) est scorée depuis l'état « visibles + les j pseudo-morceaux classés avant elle » (le modèle est causal : même passe avant, aucun NaN ajouté). Les requêtes « titre seul » reçoivent ainsi un préfixe (titre + pseudo-morceaux).
+- Premiers membres (score seul `dev`) : `s1_f0_6` 0,1701 → **0,1724 (k = 5) / 0,1726 (k = 10)** ; `s1_g1_7` 0,1691 → **0,1721 / 0,1726**. Titre seul : 0,091 → 0,083 (baisse ; sans effet sur les arbres, où « titre seul » prend la référence).
+
+Résultats (04:46, score seul `dev`, requêtes avec un visible) :
+
+| Score | k = 5 | k = 10 |
+|---|---|---|
+| membres seuls, sans → avec rétroaction | f0_6 0,1701 → 0,1724 ; g1_7 0,1691 → 0,1721 ; f0_4 0,1688 → 0,1717 ; g1_3 0,1680 → 0,1712 ; r5 0,1667 → 0,1680 ; f0_3 0,1675 → 0,1688 | 0,1726 ; 0,1726 ; 0,1720 ; 0,1719 ; 0,1673 ; 0,1687 |
+| moyenne des 6 (`s1p5_ens`, `s1p10_ens`) | 0,1815 | 0,1813 |
+| témoin : mêmes 6 sans rétroaction (`s1_e6base`) | 0,1820 | |
+| moyenne avec `s1_ens18` (`s1p5_mix18`, `s1p10_mix18`) | **0,1849** | **0,1854** |
+| témoin : `s1_e6base` + `s1_ens18` | 0,1835 | |
+| `s1_ens18` seul | 0,1836 | |
+
+Lecture : chaque membre gagne +0,001 à +0,003, mais les membres avec rétroaction se ressemblent davantage (mêmes pseudo-morceaux) et leur moyenne n'est pas meilleure que le témoin sans rétroaction (0,1815 contre 0,1820). Leur valeur est dans le mélange avec l'ensemble sans rétroaction : **+0,0018 (k = 10) au-dessus du témoin à composition égale**. Gain modeste ; à juger par S2 et dans les arbres.
+- Poussé sur le pivot (04:46) : `s1p5_ens`, `s1p10_ens` ; puis `s1p5_mix18`, `s1p10_mix18`.
+- Extension à 18 membres (k = 10, 04:56) : `s1p10_ens18` 0,1818 (moins que `s1_ens18` sans rétroaction, 0,1836) ; mélangé à `s1_ens18` (`s1p10_mix36`) 0,1848, moins bien que le mélange avec 6 membres (0,1854). **L'extension ne paie pas : on garde `s1p10_ens` (6 membres) et `s1p10_mix18`.** Non poussés : `s1p10_ens18`, `s1p10_mix36`.
+- 05:25 arbre à 1 000 candidats : p1d prêt à 05:05, rescoring lancé ; premiers membres (score seul `dev`, 1 000 lignes) : f0_6 0,1675 → **0,1713 (k = 10) / 0,1705 (k = 5)** ; g1_7 → 0,1701 / 0,1693. Depuis 05:08 le job avance à peine : charge de la machine 2 à 1 080 (gen4, `x_cknnp_t2`, jobs S2), GPU à 0 %. Livraison T2 retardée d'autant. 05:33 : charge ~900-1 000, chaque membre prend ~13 min (57 s de CPU en 13 min) ; le 3e membre (f0_4) finit vers 05:45, les 6 vers 06:30. Livraison partielle préparée (`s1_prf_t2_3`) : dès que f0_4 est fini, `/data/t2/Deezer_Hack/data/nn/s1p10_ens3` (k = 10, 3 membres) et `s1p10_mix18_3` (mélange avec `s1_ens18`). Le job complet continue et écrira `s1p5_ens`, `s1p10_ens`, `s1p5_mix18`, `s1p10_mix18` sur T2 à la fin.
+- **T2 PRF PRÊT (05:40)** : `/data/t2/Deezer_Hack/data/nn/{s1p5_ens, s1p10_ens, s1p5_mix18, s1p10_mix18}/<set>.npy`, avec les 6 mêmes membres que l'arbre 1 et p1d comme première passe. Score seul `dev` sur 1 000 lignes : `s1p5_ens` 0,1808, `s1p10_ens` 0,1806 ; **`s1p10_mix18` 0,1850**, `s1p5_mix18` 0,1843, contre `s1_ens18` 0,1824 sur le même arbre (+0,0026 pour k = 10). Livraison partielle à 3 membres : `s1p10_ens3` 0,1772, `s1p10_mix18_3` 0,1848.
+- Arbre à 1 000 candidats : `s1_prf_t2` attend « GEN4 P1 DONE » (p1d) puis fait la même chose sous `/data/t2/Deezer_Hack/data/nn/` (mêmes noms).
+
 ## Bilan (04:05) — piste terminée
 
 - Livrable final : `nn/s1_ens18/<set>.npy` (arbre 1, machine 2, et pivot) et `/data/t2/Deezer_Hack/data/nn/s1_ens18/<set>.npy` (arbre à 1 000 candidats). Moyenne des z-scores par requête de 18 transformers (`dc/s1_prefix.py`, `dc/s1_avg.py`). Score seul `dev` 0,1836 contre 0,135 pour nnp1.

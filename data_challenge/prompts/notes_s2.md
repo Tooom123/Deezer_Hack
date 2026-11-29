@@ -22,6 +22,15 @@
 | 01 h 00 | `s2_v3a` (dropout 0,2, 40 ép.), `s2_v3b` (lr 1e-3), `s2_v3c` (batch 64, lr 3e-4) ; valid 0,1991 / 0,1991 / 0,1986 | — | dev +0,0014 / +0,0015 / +0,0014 ; dev_uniform +0,0020 / +0,0021 / +0,0020 | — | variantes équivalentes à v2b (dans le bruit des graines) |
 | 01 h 00 | **`s2_ens8`** = moyenne des scores bruts de 8 réseaux (v2b ×4 graines, v3a, v3b, v3c, v4) | **dev +0,0019 [+0,0015 ; +0,0024] ; dev_uniform +0,0031 [+0,0026 ; +0,0037]** | ens8 ×2 + m_lgb_v9p : dev +0,0019 ; dev_uniform +0,0030 | **ens8 ×2 + m_lgb_v9s : contre m9p dev +0,0023 [+0,0019 ; +0,0026], dev_uniform +0,0032 [+0,0028 ; +0,0037] ; contre m_lgb_v9s seul dev +0,0013 [+0,0010 ; +0,0017], dev_uniform +0,0021 [+0,0016 ; +0,0025]** ; ×3 : +0,0022 / +0,0034 ; ens8 ×3 + v9s + v9p : +0,0020 / +0,0031 | 4 → 8 réseaux : presque rien de plus sur dev (+0,0018 → +0,0019) ; meilleur mélange = ens ×2 + m_lgb_v9s |
 
+## À FINALISER (05 h 47) — MACHINE 2, arbre à 1 000 candidats — remplace celle de 04 h 12
+
+**`/data/t2/Deezer_Hack/data/preds/s2_ens_t2/<set>.npy`** (machine 2, lignes v8 de l'arbre à 1 000 ; dev, dev_uniform, holdout, test) = mélange par **positions de rang** (`dc/s2_mix.py`) de :
+- `s2_g4aA` ×1 = moyenne brute des 6 réseaux `s2_g4a_s800..805` (top 256 de **p1d/lr**, matrice **v9g4** + s1_ens18, s1_ens12, membres s1_*, x_cknn_ens12/ens8, 6 variantes cknn ; valid 0,2040-0,2051, 1re passe 0,2024) ;
+- `s2_ens_m1n` ×2 = le `s2_ens` de la machine 1 (mélange de f22) reporté sur ces lignes par (qid, tid) avec `dc/s2_map.py --nan` (50,7 % des lignes de l'arbre à 1 000 ; les lignes absentes prennent la position de l'autre modèle au lieu d'être reléguées).
+Commande (machine 2, `cd /data/t2/Deezer_Hack/data_challenge; export PYTHONPATH=$PWD`) : `python -m dc.ens <run> --ver v8 --models s2_ens_t2:1 --sets dev dev_uniform holdout test` puis `python -m dc.compose_run <out> <run> tb_v2 title_only --sets ...` (tb_v2 et f22 rapatriés du pivot dans `data/runs/` de t2). Recette complète : `scripts/s2_g4a.sh`, puis `scripts/s2_ens7.sh`.
+Contre **f22** : **dev +0,0011 [+0,0008 ; +0,0014] (0,2077) ; dev_uniform +0,0017 [+0,0013 ; +0,0020] (0,2174)**. Poids 1:1 : +0,0011 / +0,0016.
+Remarques : g4aA seul +0,0001 (n. s.) / +0,0008 ; le mélange par moyenne de pourcentages de rang classique (`dc.ens`) avec s2_ens reporté (lignes absentes en bas) ne donnait rien (−0,0001 / +0,0001) : les candidats propres à l'arbre à 1 000 étaient pénalisés. `dc/s2_mix.py` corrige cela.
+
 ## Réentraînement sur dev + dev_uniform (demande de 4 h 20) : NON LANCÉ (04 h 30)
 
 - Le code est prêt : `dc/s2_train.py --extra-train dev dev_uniform` (ajoute les requêtes étiquetées de ces ensembles à l'entraînement, arrêt toujours sur les 3 000 dernières de rr_train), `dc/s2_retrain.py` (relance un réseau fini avec ses arguments et sa graine, nom `<name>R`, prédit seulement holdout et test), `scripts/s2_R{a,b,c,d}.sh` (les 15 réseaux g3B, 2 jobs par GPU).
@@ -31,8 +40,11 @@
 ## Entrées denses supplémentaires sur la génération 3 (04 h 26)
 
 - `s2_g3t` = g3 + s1_ens18 + x_cknn_ens12 vote/item + scv + s1_ens12 (3 graines appariées à g3_s500..502) : valid 0,2033 / 0,2038 / 0,2040 ; dev −0,0001 [−0,0003 ; +0,0002], dev_uniform +0,0002 [−0,0002 ; +0,0006] : **rien**. Les scores denses sont saturés dans le réseau ; S1 à 18 modèles n'ajoute rien par rapport à s1_ens8 + membres.
-- `s2_g3e` (en cours, cuda:0) : g3 + `ste_row` (vote de titres sémantique), 3 graines appariées, résultat par scénario.
+- `s2_g3e` = g3 + `ste_row` (brut + z), 3 graines appariées : valid 0,2037 / 0,2038 / 0,2039 ; dev −0,0002 [−0,0004 ; +0,0000], dev_uniform −0,0000 [−0,0004 ; +0,0003] : **rien**. Par scénario (dev / dev_uniform) : titre + 1 −0,0002 / −0,0010 ; 5 sans titre −0,0006 / +0,0005 ; 10 sans titre +0,0004 / −0,0003 ; titre + 10 −0,0002 / +0,0001 ; 25 au hasard −0,0006 / −0,0005 (tous n. s.). Pas la peine de le calculer pour la génération 4 côté réseau.
 - Note : la génération 4 (machine 2) a été relancée à 04 h 16 avec s1_ens18 en plus dans la liste.
+
+- `s2_g3k` = g3 sur le **top 384** de p1c (6 graines, valid 0,2034-0,2044), pour la diversité, contre **f22** (tb_v2) : seul −0,0004 / −0,0003 ; s2_ens ×3 + g3kA : +0,0000 / +0,0001 ; ×2 : +0,0000 / +0,0001 ; g3B ×2 + g3kA + hA + ycA + v9h3 : +0,0000 / +0,0003 : **pas de gain sur dev**, rien à livrer. (Contrôle : s2_ens composé avec tb_v2 = f22 exactement.)
+- `s2_g3r` = g3 + 5 scores de rétroaction (s1p5_ens, s1p10_ens, x_cknnp5_vote/item, s5_t1 ; brut + z), 3 graines appariées à g3_s500..502 : valid 0,2036 / 0,2040 / 0,2041 (g3 : 0,2035 / 0,2038 / 0,2038). **dev +0,0002 [−0,0001 ; +0,0004] (n. s.) ; dev_uniform +0,0007 [+0,0002 ; +0,0011] (réel)**. Par scénario dev / dev_uniform : titre + 1 +0,0007 / +0,0002 ; 5 sans titre −0,0002 / +0,0015 ; 10 sans titre −0,0001 / +0,0011 ; titre + 10 +0,0002 / +0,0007 [+0,0001 ; +0,0012] ; 25 au hasard +0,0004 / +0,0005. Faiblement positif, du même ordre que scv. → génération 4 : première famille sans (lancée dès GEN4 READY), seconde famille avec les scores de rétroaction disponibles sur l'arbre à 1 000 (`s2_g4r`).
 
 ## Génération 4 (préparé, 04 h 30)
 

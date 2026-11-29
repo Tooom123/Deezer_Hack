@@ -15,6 +15,7 @@ from dc.common import DATA, FEATS, log
 ap = argparse.ArgumentParser()
 ap.add_argument("src")
 ap.add_argument("out")
+ap.add_argument("--nan", action="store_true", help="leave unmatched rows NaN (for dc.s2_mix) instead of a low score")
 ap.add_argument("--sets", nargs="*", default=["dev", "dev_uniform", "holdout", "test"])
 a = ap.parse_args()
 src = Path(a.src)
@@ -34,6 +35,6 @@ for s in a.sets:
     out = np.full(len(kd_), np.nan)
     out[hit] = ps[o][pos[hit]]
     lo = np.nanmin(ps) - 1.0
-    out[~hit] = lo
+    out[~hit] = np.nan if a.nan else lo
     np.save(d / f"{s}.npy", out.astype(np.float32))
     log(f"[{a.out}] {s}: {hit.mean():.1%} of this tree's rows matched, {hit.sum() / len(ks_):.1%} of the source rows")
