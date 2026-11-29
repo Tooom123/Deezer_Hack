@@ -5,7 +5,7 @@
 </p>
 
 > **Vous faites la fête. Deezy fait le reste.**
-> Hackathon Deezer × Unaite × Gradium, 28-29 novembre 2026, Paris.
+> Hackathon Deezer × Unaite × Gradium, 28-29 novembre 2026, Paris. **Notes pour le jury : [JURY.md](JURY.md).**
 
 Les invités scannent un QR, donnent leur prénom, et leur perso danse sur la TV. Leurs téléphones mesurent à quel point la salle bouge **ensemble**. Deezy choisit la suite avec les goûts de tout le monde et enchaîne des titres complets du catalogue Deezer. Un DJ vocal (ElevenLabs) annonce les morceaux, et on lui parle avec Gradium. À la fin, chacun repart avec la playlist « Notre soirée » et sa story.
 
