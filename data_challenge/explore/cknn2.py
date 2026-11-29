@@ -120,8 +120,9 @@ def common():
 
 def train():
     OUT.mkdir(parents=True, exist_ok=True)
-    torch.manual_seed(0)
-    rng = np.random.default_rng(0)
+    seed = int(os.environ.get("CK_SEED", 0))
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
     base = Base("val")
     SEQ = np.asarray(base.seq)
     indptr, lens = base.indptr, base.lens

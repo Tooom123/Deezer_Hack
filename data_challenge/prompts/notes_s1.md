@@ -40,6 +40,24 @@
 | 01:45 | **moyenne r1 + r3 + r5 + r6** (`nn/s1_ens`, poussée sur le pivot) | **0,1762** | | banc en cours (ajout à nnp1) | 1 → 0,163 ; 2 → 0,171 ; 4 → 0,176 |
 | 02:02 | flotte : `s1_f0_1` (32 768 négatifs, 16 min) / `s1_g1_1` (65 536 négatifs, 16 min) | 0,1657 / 0,1664 | | | poussés ; GPU 0 passé à 131 072 négatifs, 20 min (`s1_fleet0b`) |
 | 02:07 | **banc `s1_ens` (4 modèles) ajouté à nnp1** (v9x_s1_ens_a, 351 itérations, valid **0,3703** contre 0,3633) | 0,1762 | | `dev` **0,2001** contre 0,1972 : **+0,0029 [+0,0024 ; +0,0034] gain réel** ; `dev_uniform` +0,0032 [+0,0027 ; +0,0038]. Par scénario (`dev`) : titre + 1 +0,0049, 5 sans titre +0,0014, 10 sans titre +0,0039, titre + 10 +0,0037, 25 au hasard −0,0003 | le gain suit le score seul : 0,150 → +0,0009 ; 0,163 → +0,0018 ; 0,176 → +0,0029 |
+| 02:09 | moyenne de 6 (r1 r3 r5 r6 f0_1 g1_1) → `nn/s1_ens2` (poussé, nouveau nom ; `s1_ens` reste intact) | **0,1783** | | banc en cours | 4 → 0,176 ; 6 → 0,178 : rendements décroissants |
+| 02:22 | membres `s1_f0_2` (131 072 nég., 20 min) / `s1_g1_2` (65 536 nég., d 384) | 0,1670 / 0,1666 | | | |
+| 02:22 | **palier 8** → `nn/s1_ens8` (poussé) : r1 r3 r5 r6 f0_1 f0_2 g1_1 g1_2 | **0,1797** | | | 4 → 0,1762 ; 6 → 0,1783 ; 8 → 0,1797 |
+| 02:31 | **banc `s1_ens2` (6 modèles) ajouté à nnp1** (336 itérations, valid 0,3703) | 0,1783 | | `dev` **0,2006** : **+0,0034 [+0,0029 ; +0,0039]** ; `dev_uniform` +0,0039 [+0,0033 ; +0,0046] | 4 modèles : +0,0029 |
+| 02:38 | `s1_g1_3` : cible « 10 morceaux suivants » (`NN_NEXT=10`), 65 536 nég., 16 min | **0,1680** (meilleur modèle seul) ; titre seul 0,090 | | | la cible courte aide et diversifie |
+| 02:50 | **banc `s1_ens8` ajouté à nnp1** (298 itérations, valid 0,3706) | 0,1797 | | `dev` **0,2008** : **+0,0035 [+0,0030 ; +0,0040]** ; `dev_uniform` +0,0037 [+0,0031 ; +0,0044]. Contre le palier 6 : +0,0001 [−0,0002 ; +0,0004] n. s. (`dev_uniform` −0,0002 n. s.) | le canal arbres sature vers +0,0035 : plus de graines n'y ajoutent plus rien de mesurable |
+| 02:42 | `s1_f0_3` (131 072 nég., 18 min) | 0,1675 | | | |
+| 02:58 | `s1_g1_4` : + projection audio (ACP 64) | 0,1666 (même recette sans audio : 0,1664) | | | l'audio n'aide pas le score seul ; gardé pour la diversité |
+| 03:01 | `s1_f0_4` : « 10 suivants » + d 384 + 131 072 nég., 18 min | **0,1688** (meilleur modèle seul) | | | |
+| 03:02 | **palier 12** → `nn/s1_ens12` (poussé) : r1 r3 r5 r6 f0_1..4 g1_1..4 | **0,1824** | | | 8 → 0,1797 ; 12 → 0,1824 : l'ajout des membres « 10 suivants » relance la courbe |
+
+**T2 PRÊT (palier intermédiaire, 03:07)** : `/data/t2/Deezer_Hack/data/nn/s1_ens12/<set>.npy` (cinq ensembles, mêmes 12 membres que `nn/s1_ens12` de l'arbre 1 ; score seul sur les 1 000 lignes de `dev` 0,1811). Les membres rescorés sont dans `/data/t2/Deezer_Hack/data/nn/s1_*`. Le palier final suivra sous le même schéma (`scripts/s1_t2fin.sh`).
+
+02:55 : arbre à 1 000 candidats (`/data/t2`) : `dc/s1_*.py` copiés, lien `data/audio_small`, rescoring des membres depuis leurs points de sauvegarde (`scripts/s1_t2a.sh`, ~20 s par membre). Le code ne suppose nulle part 500 lignes par requête (tout passe par `ptr`). Score seul sur les 1 000 lignes de `dev` : r1 0,1584, r3 0,1590.
+
+Audio : matrice ACP récupérée sur la machine 2 (`data/audio_small/`, 4 897 132 morceaux × 64 int8 + échelle par ligne) ; le membre `s1_g1_4` l'utilise.
+
+**02:12, flotte réorientée vers la diversité** (consigne de l'orchestrateur) : GPU 0 (`s1_fleet0c`) recette r5 (131 072 négatifs, 18 min), membres pairs en cible « 10 morceaux suivants » (`NN_NEXT=10`) et d 384 ; GPU 1 (`s1_fleet1c`) 65 536 négatifs, 16 min, membres impairs « 10 suivants », pairs avec la projection audio (`NN_AUDIO=1`, matrice ACP de `relay:/vol/out/audio_small/` récupérée par `s1_getaudio`). Derniers membres finis vers 04:08. Paliers poussés sous `nn/s1_ens<N>` (N = nombre de modèles).
 
 Banc `s1_r1` ajouté à nnp1 : arrêté (CPU saturé, charge 55) au profit du banc de l'ensemble.
 

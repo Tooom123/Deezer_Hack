@@ -40,6 +40,8 @@ L2 = float(os.environ.get("NN_L2", 0.0))
 SEED = int(os.environ.get("NN_SEED", 2026))
 SHIFT = float(os.environ.get("NN_SHIFT", 0.0))               # share of ordered samples cut from a random offset
 HARD = int(os.environ.get("NN_HARD", 0))                    # extra negatives drawn among the artists of the positives
+AUDIO = int(os.environ.get("NN_AUDIO", 0))                  # 1: + projection of the PCA audio vectors (data/audio_small)
+NEXT = int(os.environ.get("NN_NEXT", 0))                    # >0: positives drawn among the NEXT tracks after the cut
 SPLR = float(os.environ.get("NN_SPLR", 1.0))                 # learning-rate multiplier of the sparse tables
 L, B, NPOS, NCUT = 32, 512, 16, 4
 OFF = 1 if TITLE else 0
@@ -74,11 +76,42 @@ class Items(nn.Module):
             self.cfp = nn.Linear(128, D, bias=False)
             nn.init.normal_(self.cfp.weight, std=0.02)
 
+        if AUDIO:
+            self.register_buffer("aud", load_audio(len(vmap) - 2))
+            self.audp = nn.Linear(self.aud.shape[1], D, bias=False)
+            nn.init.normal_(self.audp.weight, std=0.02)
+
     def forward(self, t):
         e = self.id(self.vmap[t])
         if HYB:
             e = e + self.art(self.amap[t]) + self.alb(self.bmap[t]) + self.cfp(self.cf[t].float() * (1 / 127.0))
+        if AUDIO:
+            e = e + self.audp(self.aud[t].float())
         return e
+
+
+def load_audio(n):
+    """Per-tid audio vector table [n + 2, k] float16 (zeros when absent), rows L2-normalised."""
+    d = DATA / "audio_small"
+    at = np.load(d / "audio_tid.npy").astype(np.int64)
+    A = np.load(d / "audio_pca_a.npy").astype(np.float32)
+    sc = np.load(d / "audio_scale.npy").astype(np.float32)
+    if sc.size == 1:
+        A *= float(sc.reshape(-1)[0])
+    elif sc.ndim == 1 and len(sc) == len(A):
+        A *= sc[:, None]
+    elif sc.ndim == 1 and len(sc) == A.shape[1]:
+        A *= sc[None, :]
+    A /= np.linalg.norm(A, axis=1, keepdims=True) + 1e-6
+    tab = np.zeros((n + 2, A.shape[1]), np.float16)
+    if len(at) == n and len(A) != n:                           # row index per tid (-1: absent)
+        ok = at >= 0
+        tab[:n][ok] = A[at[ok]]
+    else:                                                      # tid of each row
+        ok = (at >= 0) & (at < n)
+        tab[at[ok]] = A[ok]
+    log(f"[{NAME}] audio vectors: {A.shape}, tids covered {(np.abs(tab[:n]).sum(1) > 0).mean():.3f}")
+    return torch.from_numpy(tab)
 
 
 class Tower(nn.Module):
@@ -274,7 +307,10 @@ def main():
         first = torch.randint(0, 2, (B,), device=dev) if TITLE else torch.full_like(kr, 1)
         cuts = torch.stack([first, torch.full_like(kr, 5), torch.full_like(kr, 10), kr], 1)
         cvalid = cuts <= ln[:, None] - 1
-        span = (ln[:, None, None] - cuts[:, :, None]).clamp(min=1).float()
+        span = (ln[:, None, None] - cuts[:, :, None]).clamp(min=1)
+        if NEXT > 0:                                            # target: only the NEXT tracks after the cut
+            span = span.clamp(max=NEXT)
+        span = span.float()
         ppos = (cuts[:, :, None] + (torch.rand(B, NCUT, NPOS, device=dev) * span).long()).clamp(max=250)
         ppos = torch.minimum(ppos, (ln[:, None, None] - 1).expand_as(ppos))
         P = seqt[(st[:, None, None] + ppos).clamp(max=nseq - 1)]
