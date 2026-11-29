@@ -10,6 +10,15 @@ import { createCharacterFx, setBeamGain } from "@/components/characters/characte
 import { danceLife, entrance, STILL } from "@/lib/danceLife";
 import { danceOffset } from "@/lib/danceMoves";
 import { DanceFloor, floorSpots, MAX_SPOTS } from "./DanceFloor";
+import {
+  ClubBackdrop,
+  ClubLights,
+  EnergyAura,
+  Haze,
+  LedFloor,
+  MirrorBall,
+  type ClubLive,
+} from "@/components/club/ClubFloor";
 import { createGroundState, DancerGround } from "./DancerGround";
 import { brand } from "@/design/tokens";
 import { stagePlayer } from "@/lib/audio/useStagePlayer";
@@ -56,6 +65,15 @@ function brumeWeight(guestId: string): number {
 }
 
 const floorLive = { beats: 0, together: 0, level: 0, u: 0 };
+/** la piste en dalles 3D (la même que l'accueil) : temps et chaleur de la salle */
+const clubLive: ClubLive = { beats: 0, heat: 0 };
+/** démo et captures : `?aura=1` (aura de tous les persos), `?ambiance=0..100` (humeur forcée) */
+const forced = (() => {
+  if (typeof window === "undefined") return { aura: false, u: null as number | null };
+  const q = new URLSearchParams(window.location.search);
+  const a = q.get("ambiance");
+  return { aura: q.get("aura") === "1", u: a != null && a !== "" ? Number(a) : null };
+})();
 
 function useLiveFrame(reduced: boolean) {
   useFrame((_, dt) => {
@@ -72,6 +90,13 @@ function useLiveFrame(reduced: boolean) {
     floorLive.together = live.together;
     floorLive.level = live.level;
     floorLive.u = live.u;
+    clubLive.beats = reduced ? 0.5 : live.beat.beats;
+    const uMood = forced.u ?? live.u;
+    clubLive.heat = Math.min(
+      1,
+      0.15 + 0.6 * (uMood / 100) + 0.3 * (forced.u != null ? (uMood >= 70 ? 1 : 0) : live.together),
+    );
+    clubLive.level = live.level;
     // les projecteurs de la piste colorent aussi les persos, davantage quand la salle danse
     setBeamGain(0.3 + 0.3 * live.together + 0.2 * live.beat.pulse);
   });
@@ -299,6 +324,7 @@ function Dancer({
   }, [guest.id]);
   const def = characterOf(guest.deezy);
   const mover = useRef<THREE.Group>(null);
+  const auraRef = useRef<THREE.Group>(null);
   const spotColor = useMemo(() => new THREE.Color(def.color), [def.color]);
   // couleur de sa lumière : celle du perso, éclaircie (Nuit, très sombre, garde un liseré lisible)
   const glow = useMemo(
@@ -340,6 +366,7 @@ function Dancer({
       .copy(glow)
       .multiplyScalar(awake * (0.45 + 0.75 * hit) * (0.55 + 0.45 * (live.u / 100)));
     fx.uniforms.uFxDim.value = dimRef.current;
+    auraRef.current?.position.set(o.x, 0, o.z);
     ground.x = o.x;
     ground.z = o.z;
     ground.height = y;
@@ -383,6 +410,19 @@ function Dancer({
         )}
       </group>
       <DancerGround state={ground} color={def.color} reduced={reduced} />
+      {/* aura quand l'énergie perso est haute (au-delà de 0,55) */}
+      <group ref={auraRef}>
+        <EnergyAura
+          color={def.color}
+          getBeats={() => live.beat.beats}
+          getLevel={() => {
+            const pg = usePartyStore.getState().tick?.perGuest?.[guest.id];
+            if (forced.aura) return 1;
+            if (!pg || pg.dropped || reduced) return 0;
+            return Math.max(0, Math.min(1, ((pg.energy ?? 0) - 0.55) / 0.35));
+          }}
+        />
+      </group>
       <Nameplate name={guest.name} dropped={dropped} />
     </group>
   );
@@ -465,9 +505,11 @@ function CameraRig({ reduced, n }: { reduced: boolean; n: number }) {
   const target = useMemo(() => new THREE.Vector3(0, 1.0, 0.8), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    const dist = 8.8 + Math.max(0, n - 4) * 0.48 - live.together * 0.55;
-    const a = reduced ? 0 : Math.sin(t * 0.07) * 0.22;
-    const y = 2.5 + (reduced ? 0 : Math.sin(t * 0.11) * 0.15);
+    const base = 8.8 + Math.max(0, n - 4) * 0.48 - live.together * 0.55;
+    // orbite lente, respiration et petite poussée sur le temps : on apprécie la 3D
+    const dist = reduced ? base : base * (1 + Math.sin(t * 0.09) * 0.06) - live.beat.pulse * 0.08;
+    const a = reduced ? 0 : Math.sin(t * 0.1) * 0.34;
+    const y = 2.5 + (reduced ? 0 : Math.sin(t * 0.13) * 0.35);
     camera.position.lerp(new THREE.Vector3(Math.sin(a) * dist, y, Math.cos(a) * dist + 0.8), 0.04);
     camera.lookAt(target);
   });
@@ -510,13 +552,14 @@ function Scene({
     <>
       <fog attach="fog" args={["#06040a", 14, 30]} />
       {/* éclairage de club : peu d'ambiance, une face chaude, des contre-jours disco */}
-      <hemisphereLight args={["#ffffff", "#20142e", 0.6]} />
-      <directionalLight position={[3, 6, 5]} intensity={1.5} color="#fff2e2" />
-      <directionalLight position={[-4, 4.5, -6]} intensity={1.4} color="#22C3FF" />
-      <directionalLight position={[5, 3.5, -5]} intensity={1.1} color="#FF4FB8" />
-      <pointLight position={[-3, 3, 2.5]} intensity={6} color="#FF4FB8" distance={12} />
-      <pointLight position={[3, 3, 2.5]} intensity={6} color="#22C3FF" distance={12} />
-      <DanceFloor live={floorLive} />
+      <ClubLights live={clubLive} />
+      <pointLight position={[-3, 3, 2.5]} intensity={4} color="#FF4FB8" distance={12} />
+      <pointLight position={[3, 3, 2.5]} intensity={4} color="#22C3FF" distance={12} />
+      <ClubBackdrop live={clubLive} z={-11} width={44} />
+      <LedFloor live={clubLive} cols={36} rows={24} size={0.56} z0={-8.5} gain={0.7} />
+      <Haze live={clubLive} count={lod === "high" ? 30 : 14} spread={10} />
+      <DanceFloor live={floorLive} tiles={false} />
+      <MirrorBall live={clubLive} position={[0, 4.1, -5]} radius={0.75} />
       <LightCones count={lod === "high" ? 7 : 4} />
       <BeatSparks count={lod === "high" ? 32 : 14} reduced={reduced} />
       <Crowd guests={guests} lod={lod} reduced={reduced} />

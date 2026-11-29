@@ -6,6 +6,8 @@
  * temps. Angles en radians, rotations locales autour de x (avant/arrière), y (torsion),
  * z (côté). Repère : le perso regarde la salle (+z) ; « G » est du côté x négatif.
  */
+import { hitEnvelope } from "./beatShape";
+
 export type Joint =
   | "buste"
   | "tete"
@@ -143,7 +145,7 @@ function charleston(b: number, a: number): DancePose {
 function moonwalk(b: number, a: number): DancePose {
   const l = pos(wave(b, 2));
   const r = pos(-wave(b, 2));
-  const hit = Math.exp(-((((b % 1) + 1) % 1) * 6)); // à-coup sur le temps
+  const hit = hitEnvelope(b, 6); // à-coup sur le temps (sans saut d'une image)
   return {
     // glisse latérale continue (moonwalk de côté) : aller sur 2 temps, retour sur 2 temps
     bodyX: 0.12 * a * wave(b, 4),

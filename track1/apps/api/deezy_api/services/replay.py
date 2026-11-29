@@ -351,6 +351,7 @@ class ReplayService:
             "id": rid,
             "code": self.party.code,
             "hostName": self.party.host_name,
+            "title": self.party.title,
             "lang": self.party.lang,
             "startedAt": self.party.created_at,
             "createdAt": now_ms(),

@@ -2,9 +2,10 @@
 
 import { motion, type Variants } from "framer-motion";
 import { useRef, useState } from "react";
-import { EASE_OUT, POP, PRESS } from "@/components/ui/motion";
+import { EASE_OUT, PRESS } from "@/components/ui/motion";
 import { Button, Spinner } from "@/components/ui/primitives";
 import { CharacterPicker } from "@/components/characters/CharacterPicker";
+import { CharacterSprite } from "@/components/characters/CharacterSprite";
 import { CHARACTERS, characterOf, type CharacterId } from "@/components/characters/registry";
 import { dictationAvailable, startDictation, type DictationHandle } from "@/lib/voice/dictation";
 import { guestStorage } from "@/lib/guestStorage";
@@ -139,7 +140,7 @@ export function StepName({
         </Button>
       }
     >
-      <ShakerInvite />
+      <PartyName />
       <StepTitle>Comment tu t&apos;appelles ?</StepTitle>
       <p className="mt-3 text-muted">Ton prénom s&apos;affichera sous ton perso, sur la Scène.</p>
       <motion.form
@@ -229,6 +230,10 @@ export function StepDeezy({
 }
 
 /* --------------------------------------------------------------- capteurs */
+/**
+ * Dernière étape, sur le modèle des trois premières : un titre, une image, un bouton.
+ * Le détail (confidentialité, état du capteur) tient en une ligne sous l'image.
+ */
 export function StepSensors({
   code,
   onDone,
@@ -240,12 +245,23 @@ export function StepSensors({
 }) {
   const s = useSensors();
   const [busy, setBusy] = useState(false);
+  const on = s.motion === "on";
   const canEnable = s.motion === "off" || s.motion === "denied";
+  const guest = usePartyStore((st) => (st.guestId ? st.guests[st.guestId] : undefined));
+  const def = characterOf(guest?.deezy);
 
   const join = () => {
     void guestSensors.enableWakeLock();
     onDone();
   };
+
+  const note = on
+    ? "C'est bon, garde-le en main."
+    : s.motion === "denied"
+      ? "Refusé : autorise « Mouvement » dans les réglages du navigateur."
+      : s.motion === "unsupported" || s.motion === "silent"
+        ? "Pas de capteur ici : tu peux danser quand même."
+        : "Rien n'est enregistré.";
 
   return (
     <RemoteFrame
@@ -254,124 +270,67 @@ export function StepSensors({
       total={TOTAL}
       onBack={onBack}
       action={
-        s.motion === "on" ? (
+        on || !canEnable ? (
           <Button size="xl" className="w-full" onClick={join}>
             Je rejoins la soirée
           </Button>
         ) : (
           <div className="flex flex-col gap-2">
-            {canEnable && (
-              <Button
-                size="xl"
-                className="w-full"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  await guestSensors.enableMotion();
-                  setBusy(false);
-                  haptic(20);
-                }}
-              >
-                {busy ? <Spinner /> : "Autoriser le mouvement"}
-              </Button>
-            )}
             <Button
-              tone={canEnable ? "ghost" : "purple"}
-              size={canEnable ? "lg" : "xl"}
+              size="xl"
               className="w-full"
-              onClick={join}
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await guestSensors.enableMotion();
+                setBusy(false);
+                haptic(20);
+              }}
             >
-              Continuer sans capteur
+              {busy ? <Spinner /> : "Autoriser le mouvement"}
             </Button>
+            <button
+              type="button"
+              onClick={join}
+              className="h-11 text-sm font-semibold text-muted transition-colors hover:text-text"
+            >
+              Plus tard
+            </button>
           </div>
         )
       }
     >
-      <StepTitle>Deezy sent quand vous bougez ensemble</StepTitle>
-      <p className="mt-3 text-muted">
-        On mesure si les invités bougent <strong className="text-text">au même moment</strong> : pas
-        ta performance, juste l&apos;énergie partagée de la salle.
-      </p>
-
-      <motion.div {...rise(0.06)} className="mt-6">
-        <SensorRow
-          color="bg-acid"
-          title="Mouvement du téléphone"
-          desc={
-            s.motion === "on"
-              ? "Actif. Garde le téléphone en main — l'écran reste allumé."
-              : s.motion === "silent"
-                ? "Aucun mouvement reçu : cet appareil n'a peut-être pas d'accéléromètre."
-                : s.motion === "denied"
-                  ? "Refusé. Autorise « Mouvement et orientation » dans les réglages du navigateur."
-                  : s.motion === "unsupported"
-                    ? "Ce navigateur ne donne pas accès à l'accéléromètre."
-                    : "C'est comme ça que Deezy sent si la salle danse."
-          }
-          on={s.motion === "on"}
-          action={
-            s.motion === "on" && (
-              <Button tone="ghost" onClick={() => guestSensors.disableMotion()}>
-                Couper
-              </Button>
-            )
-          }
+      <StepTitle>Bouge avec ton téléphone</StepTitle>
+      <p className="mt-3 text-muted">Plus la salle bouge ensemble, plus Deezy monte le son.</p>
+      <div className="relative mt-4 flex min-h-0 flex-1 items-end justify-center">
+        <div
+          aria-hidden
+          className={`beat-halo absolute bottom-[6%] h-[18%] w-[70%] rounded-[50%] blur-md transition-opacity duration-scene ${on ? "opacity-100" : "opacity-40"}`}
+          style={{ background: `radial-gradient(closest-side, ${def.color}, transparent)` }}
         />
-      </motion.div>
-      <motion.p {...rise(0.12)} className="mt-4 text-sm text-muted">
-        Ton mouvement n&apos;est pas enregistré : il est calculé en direct, seuls des indices de
-        groupe vont dans le replay. Ta présence à la soirée, tes photos et tes réactions sont
-        gardées dans ton profil. Tu peux tout couper à tout moment.
-      </motion.p>
+        <CharacterSprite
+          def={def}
+          className="relative h-full max-h-[22rem]"
+          groove={on ? 0.6 : 0.2}
+        />
+      </div>
+      <p
+        role="status"
+        className={`mt-3 text-center text-sm font-semibold ${on ? "text-acid" : s.motion === "denied" ? "text-orange" : "text-muted"}`}
+      >
+        {note}
+      </p>
     </RemoteFrame>
   );
 }
 
-function SensorRow({
-  color,
-  title,
-  desc,
-  on,
-  action,
-  error,
-}: {
-  color: string;
-  title: string;
-  desc: string;
-  on: boolean;
-  action?: React.ReactNode;
-  error?: string | null;
-}) {
-  return (
-    <div className="flex items-center gap-4 rounded-card bg-raised p-4">
-      <motion.span
-        key={on ? "on" : "off"}
-        aria-hidden
-        initial={{ scale: on ? 0.85 : 1 }}
-        animate={{ scale: 1 }}
-        transition={POP}
-        className={`beat-oval h-10 w-6 shrink-0 transition-colors duration-base ${on ? color : "bg-line"}`}
-      />
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">{title}</p>
-        <p className="text-sm text-muted">{desc}</p>
-        {error && <p className="text-sm font-semibold text-orange">{error}</p>}
-      </div>
-      {action && <div className="shrink-0">{action}</div>}
-    </div>
-  );
-}
-
-/** Bandeau d'invitation : on arrive dans la soirée Shaker Live de l'hôte, sans compte. */
-function ShakerInvite() {
+/** En tête de l'onboarding : le nom de la soirée choisi sur la TV (sinon, celui de l'hôte). */
+function PartyName() {
+  const title = usePartyStore((s) => s.party?.title);
   const host = usePartyStore((s) => s.party?.hostName);
+  const label = title || (host ? `La soirée de ${host}` : null);
+  if (!label) return null;
   return (
-    <p className="mb-4 inline-flex items-center gap-2 rounded-chip bg-surface px-3 py-1.5 text-sm font-semibold">
-      <span className="font-display font-extrabold">Shaker</span>
-      <span className="rounded-tag bg-acid px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-black">
-        Live
-      </span>
-      <span className="text-muted">{host ? `chez ${host}` : "invitation"} · sans compte</span>
-    </p>
+    <p className="mb-4 truncate font-display text-lg font-extrabold text-purple-200">{label}</p>
   );
 }

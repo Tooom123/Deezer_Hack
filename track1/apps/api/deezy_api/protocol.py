@@ -135,6 +135,7 @@ class PartyInfo(Msg):
     created_at: int
     lang: Lang = "fr"
     host_name: str | None = None
+    title: str | None = Field(default=None, description="nom de la soirée, choisi sur la Scène")
     public_url: str | None = None
     flags: dict[str, bool] = Field(default_factory=dict)
     adapters: list[AdapterInfo] = Field(default_factory=list)

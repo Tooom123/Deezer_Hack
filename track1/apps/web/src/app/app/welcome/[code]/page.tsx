@@ -19,7 +19,11 @@ export default function ShakerLiveWelcome() {
   const router = useRouter();
   const [night, setNight] = useState<NightReplay | null>(null);
   const [failed, setFailed] = useState(false);
-  const [q, setQ] = useState<{ night: string | null; name: string; host: string }>({ night: null, name: "", host: "" });
+  const [q, setQ] = useState<{ night: string | null; name: string; host: string }>({
+    night: null,
+    name: "",
+    host: "",
+  });
   const [sheet, setSheet] = useState(false);
   const [name, setName] = useState("");
 
@@ -33,13 +37,23 @@ export default function ShakerLiveWelcome() {
 
   const hostName = q.host || night?.hostName || "";
   const host = hostName || "tes amis";
-  const title = hostName ? `Notre soirée chez ${hostName}` : `Notre soirée ${code}`;
+  const title =
+    night?.title && !/^Soirée \d+$/.test(night.title)
+      ? night.title
+      : hostName
+        ? `Notre soirée chez ${hostName}`
+        : `Notre soirée ${code}`;
   const me = night?.guests.find((g) => g.name === q.name);
 
   function signup(e?: React.FormEvent) {
     e?.preventDefault();
     if (!night) return;
-    store.setAccount({ name: name.trim() || "Moi", plan: "free", createdAt: Date.now(), via: title });
+    store.setAccount({
+      name: name.trim() || "Moi",
+      plan: "free",
+      createdAt: Date.now(),
+      via: title,
+    });
     store.setLive(null);
     store.saveNight({
       code,
@@ -47,7 +61,10 @@ export default function ShakerLiveWelcome() {
       host,
       title,
       savedAt: Date.now(),
-      covers: night.playlist.slice(0, 4).map((t) => t.cover ?? null).filter((c): c is string => !!c),
+      covers: night.playlist
+        .slice(0, 4)
+        .map((t) => t.cover ?? null)
+        .filter((c): c is string => !!c),
       trackCount: night.playlist.length,
       peak: Math.round(night.peakUnisson),
     });
@@ -58,7 +75,11 @@ export default function ShakerLiveWelcome() {
     return (
       <AppShell tabs={false} player={false}>
         <div className="grid min-h-dvh place-items-center px-6 text-center text-muted">
-          {failed ? "Cette soirée n'est plus disponible." : <Spinner label="Chargement de la soirée" />}
+          {failed ? (
+            "Cette soirée n'est plus disponible."
+          ) : (
+            <Spinner label="Chargement de la soirée" />
+          )}
         </div>
       </AppShell>
     );
@@ -72,14 +93,20 @@ export default function ShakerLiveWelcome() {
           {q.name ? `${q.name}, ta` : "Ta"} soirée t&apos;attend.
         </h1>
         <p className="mt-3 max-w-[30ch] text-white/80">
-          {plural(night.playlist.length, "titre")} choisi{night.playlist.length > 1 ? "s" : ""} par la salle, chez {host}. Garde-les, réécoute-les, partage-les.
+          {plural(night.playlist.length, "titre")} choisi{night.playlist.length > 1 ? "s" : ""} par
+          la salle, chez {host}. Garde-les, réécoute-les, partage-les.
         </p>
         <div className="mt-6 flex items-center gap-4">
-          <Mosaic covers={night.playlist.slice(0, 4).map((t) => t.cover ?? null)} className="h-28 w-28 shadow-2xl" />
+          <Mosaic
+            covers={night.playlist.slice(0, 4).map((t) => t.cover ?? null)}
+            className="h-28 w-28 shadow-2xl"
+          />
           <div>
             <p className="font-bold">{title}</p>
             <p className="text-sm text-white/70">{plural(night.guestCount, "personne")}</p>
-            <p className="mt-2 font-display text-3xl font-extrabold text-acid">{Math.round(night.peakUnisson)} %</p>
+            <p className="mt-2 font-display text-3xl font-extrabold text-acid">
+              {Math.round(night.peakUnisson)} %
+            </p>
             <p className="text-xs text-white/70">au plus fort de la soirée</p>
           </div>
         </div>
@@ -131,7 +158,9 @@ export default function ShakerLiveWelcome() {
                   <p className="truncate font-semibold">{t.title}</p>
                   <p className="truncate text-sm text-muted">{t.artist}</p>
                 </div>
-                <span className="tabular text-sm font-bold text-accent-text">{Math.round(t.avgUnisson)} %</span>
+                <span className="tabular text-sm font-bold text-accent-text">
+                  {Math.round(t.avgUnisson)} %
+                </span>
               </li>
             ))}
         </ul>
@@ -154,7 +183,10 @@ export default function ShakerLiveWelcome() {
       </div>
 
       {sheet && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60" onClick={() => setSheet(false)}>
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60"
+          onClick={() => setSheet(false)}
+        >
           <form
             onSubmit={signup}
             onClick={(e) => e.stopPropagation()}
@@ -162,7 +194,12 @@ export default function ShakerLiveWelcome() {
           >
             <div className="flex items-center justify-between">
               <p className="text-xl font-extrabold">Crée ton compte gratuit</p>
-              <button type="button" aria-label="Fermer" onClick={() => setSheet(false)} className="p-1 text-muted">
+              <button
+                type="button"
+                aria-label="Fermer"
+                onClick={() => setSheet(false)}
+                className="p-1 text-muted"
+              >
                 <IconClose size={22} />
               </button>
             </div>
@@ -184,15 +221,24 @@ export default function ShakerLiveWelcome() {
               className="mt-2 h-12 w-full rounded-field bg-surface px-4 text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
             />
             <div className="mt-4 space-y-2">
-              <button type="submit" className="flex h-12 w-full items-center justify-center gap-2.5 rounded-chip bg-white font-bold text-black">
+              <button
+                type="submit"
+                className="flex h-12 w-full items-center justify-center gap-2.5 rounded-chip bg-white font-bold text-black"
+              >
                 <AppleLogo size={20} />
                 Continuer avec Apple
               </button>
-              <button type="submit" className="flex h-12 w-full items-center justify-center gap-2.5 rounded-chip bg-surface font-bold">
+              <button
+                type="submit"
+                className="flex h-12 w-full items-center justify-center gap-2.5 rounded-chip bg-surface font-bold"
+              >
                 <GoogleLogo size={20} />
                 Continuer avec Google
               </button>
-              <button type="submit" className="flex h-12 w-full items-center justify-center rounded-chip border border-edge font-bold">
+              <button
+                type="submit"
+                className="flex h-12 w-full items-center justify-center rounded-chip border border-edge font-bold"
+              >
                 Continuer avec mon e-mail
               </button>
             </div>

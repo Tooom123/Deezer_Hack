@@ -81,6 +81,29 @@ Limites assumées : import Spotify / Apple Music simulé (artistes tirés du cat
 - **Police Deezer Sans** : non distribuée. `--font-display` / `--font-text` la prennent en premier si elle est installée ou déposée dans `public/fonts/DeezerSans.woff2` (`app/layout.tsx`) ; sinon Bricolage Grotesque / Inter.
 - **Téléphones en Wi-Fi local** : `next.config.ts` autorise les IP du réseau local (`allowedDevOrigins`), sinon Next bloquait le CSS/JS → page blanche.
 
+**Retours de Tom (29/11, 9 h)**
+- **Piste 3D commune** (`components/club/ClubFloor.tsx`) : dalles LED en volume (motifs de l'ancien accueil) et boule à facettes miroir (environnement `RoomEnvironment`, sans fichier). Servie par l'accueil et l'accueil de la Scène (`club/ClubScene3D.tsx` : persos GLB en quinconce, ombres) et par la Scène (`Stage3D.tsx`, l'ancien shader de dalles ne garde que les halos et projecteurs : `DanceFloor tiles={false}`).
+- **Accueil de la Scène** : écran coupé en deux (Deezy, nom de la soirée, QR | Nuit en 3D) ; plus de mention « Extraits 30 s ».
+- **Nom de la soirée** : saisi sur la TV (`POST /api/parties/{code}/title`, `PartyInfo.title`), affiché en tête des téléphones.
+- **Téléphone** : onboarding étape 4 réduite (titre, perso, un bouton) ; en soirée, « Deezy » dans l'angle, bouton violet à côté du champ texte (devient « envoyer » quand on écrit), stats en grand.
+- **Page de la soirée** : plus de mode « Modifier » ni de barre couleur/Enregistrer (barre « Prendre une photo » / « Galerie ») ; « ambiance » plus masqué par les pochettes ; podium en volume (`Step3D`, `replay/Wrapped.tsx`).
+- **Paroles du DJ** : façon karaoké en bas de la Scène, police d'affichage, mot par mot.
+- À faire (TASKS.md) : thème de la Scène selon la musique (disco, jazz club, block party).
+
+**Retours de Tom (29/11, 11 h)**
+- **Boucles des persos** : les enveloppes « coup sur le temps » sautaient de 0 au maximum en une image (`exp(-frac·k)`), et le pas changeait d'un coup toutes les 16 temps (le carré partait d'un coin) → `lib/beatShape.ts` (`hitEnvelope`), fondu de 2 temps entre deux pas, carré centré ; test de continuité dans `danceMoves.test.ts`.
+- **Matière pâte à modeler** (`characters/clay.ts`) : surfaces mates, grain sans direction, normales lissées aux coutures. **Nuit** : rainure modelée autour de la tête lissée au chargement (`face.smoothBand`), peau unie à la place de la texture projetée (`face.flat`, seuls les traits clairs restent) ; liseré pointillé autour des yeux corrigé (`textureGrad`).
+- **Ambiance 3D** (`club/ClubFloor.tsx`) : dalles deux fois plus petites, fumée (`Haze`), faisceaux volumétriques (`Beams`), lumières communes (`ClubLights` : projecteurs qui tournent et changent de couleur à chaque mesure), caméra qui orbite doucement (accueil, QR, Scène).
+- **Scène** : plus de Flair en haut à gauche, plus de « Hé Deezy » / micro de la salle / courbe en bas à droite ; onde d'ambiance en direct tout en bas (`stage/AmbianceWave.tsx`).
+- **DJ** : il présente le titre suivant ~7 s avant la transition, sur la fin du titre en cours (`player.next` → `track_next`), plus au début du suivant (seul le premier titre est annoncé à son départ).
+- **Téléphone** : trois volets sans changer de page (`remote/PhoneTabs.tsx` : Soirée · direct avec le BPM · Profil, glissé du doigt, volets préchargés) ; après la connexion, ajout d'artistes par recherche ; nom de la soirée partout (souvenirs, replay, radio, hôte).
+
+**Retours de Tom (29/11, 11 h 30)**
+- **Humeur de la salle** (`club/ClubFloor.tsx` : `moodColor`, `ClubBackdrop`) : fond 3D derrière la piste (ciel en nappes, égaliseur LED, horizon qui s'embrase) qui passe du bleu nuit (calme) au violet-rose puis au rouge-orange (feu) avec l'ambiance ; les dalles prennent la teinte. Le **volume** suit aussi l'ambiance (`services/ambiance.py`, `VOLUME_RANGE`).
+- **Aura** (`EnergyAura`) autour d'un perso dont l'énergie perso dépasse 0,55 : anneaux au sol sur le temps, colonne de lumière, étincelles en spirale.
+- **Nom obligatoire** : le QR de la Scène reste verrouillé tant que la soirée n'a pas de nom ; un téléphone qui arrive avant attend (`WaitingForName`). L'app hôte envoie le nom à la création (`POST /api/parties` `title`).
+- Forçages de démo sur `/stage/[code]` : `?ambiance=0..100` (humeur), `?aura=1`.
+
 **Personnages GLB (5)** : Brume (pas balancé), Rouge (running man), Jaune (twist disco), Vert (charleston), Nuit (moonwalk, recul du fichier neutralisé par `lockRoot`). **Chaque téléphone qui scanne reçoit un perso dès son arrivée** : le moins porté de la soirée (`services/deezy.py`, `ensure_character`), modifiable à l'étape « Choisis ton perso ». Les clones passent par `SkeletonUtils.clone`, car le pantalon de Nuit est un maillage à squelette.
 - **Registre** : `components/characters/registry.ts`, avec `Character` côté `protocol.py`. `DeezyDNA.character` est choisi à l'onboarding et dans le profil.
 - **Scène 3D** : `CharacterDancer`, avec le rebond calé sur chaque temps.

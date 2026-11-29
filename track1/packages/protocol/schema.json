@@ -1354,6 +1354,19 @@
           "default": null,
           "title": "Hostname"
         },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "nom de la soirée, choisi sur la Scène",
+          "title": "Title"
+        },
         "publicUrl": {
           "anyOf": [
             {

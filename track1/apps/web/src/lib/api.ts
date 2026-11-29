@@ -27,10 +27,15 @@ export interface ArtistHit {
 }
 
 export const api = {
-  createParty: (hostName?: string) =>
+  createParty: (hostName?: string, title?: string) =>
     req<{ code: string }>("/api/parties", {
       method: "POST",
-      body: JSON.stringify({ host_name: hostName }),
+      body: JSON.stringify({ host_name: hostName, title }),
+    }),
+  setPartyTitle: (code: string, title: string) =>
+    req<{ title: string | null }>(`/api/parties/${encodeURIComponent(code)}/title`, {
+      method: "POST",
+      body: JSON.stringify({ title }),
     }),
   getParty: (code: string) =>
     req<{ code: string; guests: number; lang: string; mode: string }>(

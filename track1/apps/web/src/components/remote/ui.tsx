@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePartyStore } from "@/store/party";
 
 export const fieldBase =
   "min-w-0 flex-1 rounded-field border-2 border-transparent bg-surface px-4 text-base font-medium text-text transition-colors duration-quick placeholder:text-muted focus:border-accent-text focus-visible:outline-none";
@@ -22,6 +23,7 @@ export function RemoteFrame({
   overlay,
   className = "",
   footer,
+  corner = false,
 }: {
   step?: number;
   total?: number;
@@ -34,6 +36,8 @@ export function RemoteFrame({
   className?: string;
   /** barre du bas, toujours visible (Space de la soirée, photo, mon perso) */
   footer?: ReactNode;
+  /** pas de bandeau : « Deezy » et le nom de la soirée dans les angles (plus de hauteur) */
+  corner?: boolean;
 }) {
   return (
     <main
@@ -45,7 +49,10 @@ export function RemoteFrame({
       >
         {backdrop}
       </div>
-      <header className="relative flex h-12 shrink-0 items-center justify-center">
+      {corner && <CornerBrand />}
+      <header
+        className={`relative h-12 shrink-0 items-center justify-center ${corner ? "hidden" : "flex"}`}
+      >
         {onBack && (
           <button
             type="button"
@@ -95,6 +102,21 @@ export function RemoteFrame({
         className="grain pointer-events-none fixed inset-x-0 top-0 z-50 h-lvh opacity-20 mix-blend-overlay"
       />
     </main>
+  );
+}
+
+/** « Deezy » en haut à gauche, le nom de la soirée en haut à droite, par-dessus le contenu. */
+function CornerBrand() {
+  const title = usePartyStore((s) => s.party?.title);
+  return (
+    <div className="pointer-events-none absolute inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex items-baseline justify-between gap-3">
+      <span className="font-display text-2xl font-extrabold leading-none">Deezy</span>
+      {title && (
+        <span className="truncate font-display text-sm font-extrabold text-purple-200">
+          {title}
+        </span>
+      )}
+    </div>
   );
 }
 

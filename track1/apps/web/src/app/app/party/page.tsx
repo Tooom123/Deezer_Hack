@@ -60,7 +60,10 @@ export default function PartyTab() {
     setBusy("create");
     setError(null);
     try {
-      const { code: c } = await api.createParty(account?.name ?? "Léa");
+      const { code: c } = await api.createParty(
+        account?.name ?? "Léa",
+        title.trim() || "Ma soirée",
+      );
       store.setLive({ code: c, title: title.trim() || "Ma soirée" });
       router.push(`/app/party/${c}`);
     } catch {

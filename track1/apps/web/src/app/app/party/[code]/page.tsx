@@ -35,11 +35,11 @@ export default function PartyHost() {
   const code = raw.toUpperCase();
   useConnection(code, "console");
   const live = useDemoStore(store.live);
-  const title = live?.code === code ? live.title : `Soirée ${code}`;
 
   const conn = usePartyStore((s) => s.conn);
   const status = usePartyStore((s) => s.status);
   const party = usePartyStore((s) => s.party);
+  const title = party?.title || (live?.code === code ? live.title : `Soirée ${code}`);
   const guestsMap = usePartyStore((s) => s.guests);
   const track = usePartyStore((s) => s.track);
   const nextTrack = usePartyStore((s) => s.nextTrack);
@@ -84,7 +84,12 @@ export default function PartyHost() {
       setNight(data);
       setNightId(lastReplayId);
       store.saveNight(
-        nightFromReplay(data, { code, nightId: lastReplayId, host: party?.hostName ?? "moi", groupName: title }),
+        nightFromReplay(data, {
+          code,
+          nightId: lastReplayId,
+          host: party?.hostName ?? "moi",
+          groupName: title,
+        }),
       );
       store.setLive(null);
     });
@@ -101,7 +106,8 @@ export default function PartyHost() {
 
   async function share() {
     try {
-      if (navigator.share) await navigator.share({ title, text: `Rejoins ${title} (code ${code})`, url });
+      if (navigator.share)
+        await navigator.share({ title, text: `Rejoins ${title} (code ${code})`, url });
       else await navigator.clipboard.writeText(url);
     } catch {
       /* partage annulé */
@@ -112,7 +118,9 @@ export default function PartyHost() {
     if (!night) return;
     setSaving(true);
     try {
-      const r = await fetch(`/api/replays/${encodeURIComponent(night.id)}/deezer-playlist`, { method: "POST" });
+      const r = await fetch(`/api/replays/${encodeURIComponent(night.id)}/deezer-playlist`, {
+        method: "POST",
+      });
       if (r.ok) setSaved((await r.json()) as { url: string });
     } finally {
       setSaving(false);
@@ -125,9 +133,12 @@ export default function PartyHost() {
       <AppShell player={false}>
         <div className="rise-in px-4 pt-[max(1.5rem,env(safe-area-inset-top))]">
           <ShakerWord live className="text-lg" />
-          <h1 className="mt-3 text-[2.2rem] font-extrabold leading-[1.02]">C&apos;était une sacrée soirée.</h1>
+          <h1 className="mt-3 text-[2.2rem] font-extrabold leading-[1.02]">
+            C&apos;était une sacrée soirée.
+          </h1>
           <p className="mt-2 text-muted">
-            Playlist, récap et wrap-up sont partis sur le téléphone de {plural(night.guestCount, "invité")}.
+            Playlist, récap et wrap-up sont partis sur le téléphone de{" "}
+            {plural(night.guestCount, "invité")}.
           </p>
 
           {nightId && (
@@ -135,10 +146,15 @@ export default function PartyHost() {
               href={`/night/${nightId}/wrapped`}
               className="mt-5 block overflow-hidden rounded-beat bg-gradient-to-br from-purple-600 via-purple-900 to-black p-5"
             >
-              <p className="text-xs font-bold uppercase tracking-wide text-accent-text">My Deezer Night</p>
-              <p className="mt-1 font-display text-[1.9rem] font-extrabold leading-tight">Le wrap-up de la soirée</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-accent-text">
+                My Deezer Night
+              </p>
+              <p className="mt-1 font-display text-[1.9rem] font-extrabold leading-tight">
+                Le wrap-up de la soirée
+              </p>
               <p className="mt-1 text-sm text-white/75">
-                Pic à {Math.round(night.peakUnisson)} %, le son de la soirée, le podium, vos titres à l&apos;unisson.
+                Pic à {Math.round(night.peakUnisson)} %, le son de la soirée, le podium, vos titres
+                à l&apos;unisson.
               </p>
               <span className="mt-4 inline-flex h-11 items-center rounded-chip bg-white px-5 text-sm font-extrabold text-black">
                 Regarder les stories
@@ -153,11 +169,19 @@ export default function PartyHost() {
                 <p className="mt-1 text-xs text-muted">Titres, moments, photos et invités</p>
               </Link>
             )}
-            <Link href={`/app/playlist/${code}`} className="flex items-center gap-3 rounded-beat bg-raised p-4">
-              <Mosaic covers={night.playlist.slice(0, 4).map((t) => t.cover ?? null)} className="h-11 w-11 shrink-0" />
+            <Link
+              href={`/app/playlist/${code}`}
+              className="flex items-center gap-3 rounded-beat bg-raised p-4"
+            >
+              <Mosaic
+                covers={night.playlist.slice(0, 4).map((t) => t.cover ?? null)}
+                className="h-11 w-11 shrink-0"
+              />
               <span>
                 <span className="block font-bold">Playlist</span>
-                <span className="block text-xs text-muted">{plural(night.playlist.length, "titre")}</span>
+                <span className="block text-xs text-muted">
+                  {plural(night.playlist.length, "titre")}
+                </span>
               </span>
             </Link>
           </div>
@@ -167,10 +191,21 @@ export default function PartyHost() {
             disabled={saving || !!saved}
             className="mt-4 flex h-12 w-full items-center justify-center rounded-chip border border-edge font-bold disabled:opacity-70"
           >
-            {saved ? "Enregistrée dans tes playlists Deezer" : saving ? <Spinner label="Enregistrement" /> : "Enregistrer la playlist sur mon compte"}
+            {saved ? (
+              "Enregistrée dans tes playlists Deezer"
+            ) : saving ? (
+              <Spinner label="Enregistrement" />
+            ) : (
+              "Enregistrer la playlist sur mon compte"
+            )}
           </button>
           {saved && (
-            <a href={saved.url} target="_blank" rel="noreferrer" className="mt-2 block text-center text-sm font-semibold text-accent-text">
+            <a
+              href={saved.url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 block text-center text-sm font-semibold text-accent-text"
+            >
               Voir sur deezer.com
             </a>
           )}
@@ -214,7 +249,8 @@ export default function PartyHost() {
         </div>
         {!reachable && (
           <p className="mt-3 rounded-card bg-orange/15 px-3 py-2 text-xs font-semibold text-[#B2361A]">
-            Ouvre cette page via l&apos;adresse du réseau local ou le tunnel pour que les téléphones puissent scanner.
+            Ouvre cette page via l&apos;adresse du réseau local ou le tunnel pour que les téléphones
+            puissent scanner.
           </p>
         )}
       </motion.section>
@@ -324,7 +360,10 @@ export default function PartyHost() {
               <AnimatedNumber value={u} />
             </p>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface">
-              <div className="h-full rounded-full bg-purple transition-[width] duration-scene" style={{ width: `${u}%` }} />
+              <div
+                className="h-full rounded-full bg-purple transition-[width] duration-scene"
+                style={{ width: `${u}%` }}
+              />
             </div>
             <AnimatePresence mode="wait" initial={false}>
               {flair && (

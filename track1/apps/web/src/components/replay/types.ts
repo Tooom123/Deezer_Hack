@@ -63,6 +63,8 @@ export interface ReplayCurvePoint {
 export interface ReplayData {
   id: string;
   code: string;
+  /** nom de la soirée choisi sur la Scène */
+  title?: string | null;
   lang?: string;
   startedAt?: number;
   createdAt: number;

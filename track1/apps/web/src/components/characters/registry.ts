@@ -28,6 +28,14 @@ export interface FaceFeature {
 export interface FaceDef {
   /** un point de peau, pour combler (paupière, bouche refermée) */
   skin: [number, number];
+  /**
+   * peau unie de cette couleur à la place de la texture (seuls les traits clairs, yeux et
+   * bouche, viennent de la texture) : pour une texture peinte par projection, dont les
+   * coutures et les reflets cuits se voient sur la tête (Nuit)
+   */
+  flat?: string;
+  /** bande (y local du maillage du visage) à lisser : rainure modelée par erreur (Nuit) */
+  smoothBand?: [number, number];
   features: FaceFeature[];
 }
 
@@ -155,6 +163,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
     // yeux fermés en croissant : ils se plissent sur le temps ; petit croissant de bouche
     face: {
       skin: [0.05, 0.45],
+      flat: "#20223a",
+      smoothBand: [0.27, 0.37],
       features: [
         { kind: "stretch", c: [0.93, 0.607], r: [0.062, 0.05], drive: "squint" },
         { kind: "stretch", c: [0.092, 0.605], r: [0.062, 0.05], drive: "squint" },

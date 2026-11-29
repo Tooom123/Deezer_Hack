@@ -16,6 +16,7 @@ import { clone as cloneWithSkeleton } from "three/examples/jsm/utils/SkeletonUti
 import { dancePose, type Joint } from "@/lib/dances";
 import { faceAnim, faceSalt } from "@/lib/face";
 import { applyCharacterFx, type CharacterFx } from "./characterFx";
+import { applyClay } from "./clay";
 import { applyFaceFx, createFaceUniforms } from "./faceFx";
 import { CHARACTERS, type CharacterDef } from "./registry";
 
@@ -66,6 +67,7 @@ export function CharacterDancer({
   const face = useMemo(() => createFaceUniforms(), []);
   const { model, scale, lift, rig, disposeFx } = useMemo(() => {
     const m = cloneWithSkeleton(scene);
+    applyClay(m, def.face?.smoothBand);
     m.traverse((o: Object3D) => {
       if (o instanceof Mesh) {
         o.castShadow = true;

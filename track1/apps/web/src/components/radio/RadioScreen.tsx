@@ -21,6 +21,7 @@ export function RadioScreen({ code }: { code: string }) {
   useConnection(code, "radio", { hello: { name: "Auditeur Radio" } });
   const audio = useStagePlayer();
   const track = usePartyStore((s) => s.track);
+  const partyTitle = usePartyStore((s) => s.party?.title);
   const tick = usePartyStore((s) => s.tick);
   const caption = usePartyStore((s) => s.caption);
   const guests = usePartyStore((s) => s.guests);
@@ -51,7 +52,7 @@ export function RadioScreen({ code }: { code: string }) {
             className="text-xs font-extrabold tracking-[0.18em] uppercase"
             style={{ color: brand.teal }}
           >
-            Radio Deezy · Soirée {code}
+            Radio Deezy · {partyTitle || `Soirée ${code}`}
           </p>
           <p className="mt-1 text-xs text-white/60">
             {onFloor} sur la piste · {listeners} à l&apos;écoute

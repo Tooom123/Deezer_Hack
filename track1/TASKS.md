@@ -149,6 +149,15 @@ Mesures du 28/11 : capteur → écran ≈ 125 ms ✅ ; bouton parler → transcr
 
 ## Reste à faire
 
+- [ ] **Thème de la Scène selon la musique** (demandé par Tom le 29/11, à reprendre par qui a du temps) : le BPM fait déjà danser les persos plus ou moins vite, mais le **décor** doit aussi suivre le style. Toutes les soirées ne se prêtent pas à une piste LED qui clignote. Trois thèmes pour la démo :
+  1. **Disco** (l'actuel : pop, dance, funk, BPM 110-130) : dalles LED au tempo, boule à facettes, faisceaux colorés.
+  2. **Jazz club** (jazz, soul, blues, BPM < 100) : mur de briques au fond, parquet sombre ou damier noir et blanc à la place des dalles LED, une poursuite chaude (ambre) sur les persos, fumée légère, petite scène avec un micro sur pied. Rien ne clignote ; la lumière respire lentement sur la mesure.
+  3. **Block party** (rap, hip-hop : c'est ce que joue le catalogue de démo, Ninho, GIMS, Bekar…) : mur tagué en béton, sol en asphalte avec flaques qui reflètent, néons verts et violets, lampadaires, lumière qui tape sur les caisses claires.
+  - **Données** : `TrackInfo` a `bpm` et `energy` (protocol.py) mais **pas de genre** → ajouter `genre` (genre de l'album, API publique Deezer, déjà dans le cache du catalogue) puis `make gen-protocol`.
+  - **Choix du thème** : une fonction pure `themeFor(track)` (genre d'abord, BPM en repli), testée en vitest, avec hystérésis (ne pas changer de décor à chaque titre : au moins 2 titres du même style, ou le changement d'ambiance de la courbe).
+  - **Où coder** : la piste 3D est partagée (`components/club/ClubFloor.tsx` : `LedFloor`, `MirrorBall` ; utilisée par l'accueil `ClubScene3D.tsx` et la Scène `stage/Stage3D.tsx`). Ajouter un `JazzFloor` / `StreetFloor` et un mur de fond 3D (briques, béton) à la place du décor DOM (`stage/StageBackdrop.tsx`) ; les lumières de `Scene` dans `Stage3D.tsx` passent par le thème. Fondu de 2 s entre deux décors au changement de titre.
+  - **Démo** : un forçage `?theme=jazz|disco|street` sur `/stage/[code]` pour montrer les trois au jury sans attendre le bon titre.
+
 - [ ] **Latence du bouton parler** (≈ 2,5 s jusqu'à la réplique du DJ) : transcrire pendant l'appui (streaming Gradium).
 - [ ] **Clé Claude** → `LLM=anthropic` (commandes en langage libre).
 - [ ] **Voix PT ElevenLabs** (aujourd'hui Gradium pour le portugais).
