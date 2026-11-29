@@ -3,8 +3,8 @@
 ## À ton réveil (mis à jour le 29/11 à 10 h 00)
 
 1. **En ligne** : `f24`, déposé vers 9 h 13, **public 0,212** (NDCG 0,258 / rappel 0,181), 1er seul devant 12 et Double track (0,210). `dev` 0,2082, `holdout` 0,2133. Rien de mieux validé pour l'instant : ne dépose rien d'autre.
-2. **Créneau ouvert depuis 10 h 00 : rien à déposer.** Les 12 réseaux de plus, la grille et l'optimiseur de poids, la quatrième famille et la sélection d'ensemble donnent tous entre −0,0001 et +0,0001 contre `f24` : aucun CSV validé ne le bat. Seule piste restante : le réentraînement final sur `dev` (voir « Décisions en attente »), qui demande ton oui explicite. Dernière soumission possible avec marge : 11 h 30.
-3. **À épingler pour le classement final** : `f24` (meilleur `holdout` : 0,2133, public 0,212). Proposition révisée à chaque nouveau finaliste.
+2. **Créneaux de 10 h et de 11 h : aucun gain validé.** Les 12 réseaux de plus, la grille et l'optimiseur de poids, la quatrième famille et la sélection d'ensemble donnent tous entre −0,0001 et +0,0001 contre `f24`. À ta demande (tenter ta chance), deux variantes de qualité égale sont prêtes et validées : `2026-11-29_f25_mixw.csv` (`holdout` 0,2133, −0,0001 n. s.) puis `2026-11-29_f26_seedvar.csv` (`holdout` 0,2133, −0,0001 n. s.), 98,6 % des mêmes morceaux que `f24`. Un run de l'antagoniste sera rescoré s'il arrive avant 10 h 45. Dernière soumission possible avec marge : 11 h 30.
+3. **À épingler pour le classement final** : `f24` (meilleur `holdout` : 0,2133, public 0,212) ; `f25` et `f26` lui sont égaux sur `holdout`, n'épingle l'un d'eux que s'il affiche mieux en public.
 
 ## Meilleur CSV à déposer
 
