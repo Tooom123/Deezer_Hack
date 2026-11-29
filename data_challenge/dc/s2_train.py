@@ -278,6 +278,8 @@ def main():
     ap.add_argument("--nfold", type=int, default=5)
     ap.add_argument("--extra-train", nargs="*", default=[], help="also train on these labelled sets (dev, dev_uniform): final refit only")
     ap.add_argument("--data", default="", help="tensor folder under data/s2 (default k<K>; k256_v9w = v9w features)")
+    ap.add_argument("--cdrop", type=float, default=0.0, help="training only: hide each candidate of a list with this probability "
+                    "(padded out of the attention and of the loss), a list-level augmentation; 0 = off")
     a = ap.parse_args()
     S2DATA["name"] = a.data
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -338,6 +340,10 @@ def main():
         for ep in range(a.epochs):
             perm = keep[torch.randperm(len(keep), device=dev)]
             for b in batches(Dt, perm, a.bs):
+                if a.cdrop > 0:                                    # hidden candidates keep their first-pass position
+                    dm = (torch.rand(b["tid"].shape, device=b["tid"].device) < a.cdrop) & (b["tid"] >= 0)
+                    b["tid"] = b["tid"].masked_fill(dm, -1)
+                    b["lab"] = b["lab"].masked_fill(dm, 0)
                 with torch.autocast("cuda", dtype=torch.bfloat16):
                     s = net(b, cf)
                 loss = listwise_loss(s, b["lab"])

@@ -27,6 +27,8 @@ Référence : `f20` sur `dev`, `title_only` = `tb_v0` : 0,1046 (NDCG 0,1249, rap
 
 | 04 h 49 | objectifs `rank_xendcg` / `binary` (réglages tb_v2, `scripts/s5_obj.sh`) | 0,1068 / 0,1067 | vs tb_v2 : +0,0009 [−0,0009 ; +0,0026] / +0,0009 [−0,0008 ; +0,0024] ; dev_uniform +0,0004 / −0,0003 | 0,1089 / 0,1084 | non significatif → arrêt |
 
+| 06 h 40 | `tb_v3x` (`dc/s5_xfeat.py`, `scripts/s5_x.sh`) : tb_v2 + x_cknn_ens12_vote/item et s1_ens8 lus sur les lignes v8 (valeur + rang, NaN hors v8 et NaN sur toutes les requêtes rejouées de rr_train), mêmes réglages et données ; ~415 candidats sur ~1 300 par requête sont des lignes v8 | 0,1060 | vs tb_v2 (composés avec f23) : +0,0002 [−0,0008 ; +0,0011] ; dev_uniform +0,0005 [−0,0004 ; +0,0014] | 0,1080 (tb_v2 0,1074) | non significatif, part de gain des nouvelles colonnes ≈ 0,6 % → non livré, piste close |
+
 **Bilan (04 h 50)** : livrable = `tb_v2` (+0,0065 sur le scénario contre tb_v0, +0,0034 contre tb_v1). Le scénario plafonne vers 0,106 sur dev ; les titres à ≥ 100 playlists (53 %) restent à 0,086 quoi qu'on fasse (lift, popularité, pondérations, objectifs déjà testés).
 
 `tb_v2R` (04 h 40, `scripts/s5_v2R.sh`) : s5m3c réentraîné avec les vraies « titre seul » de dev et dev_uniform, prédit holdout et test seulement, `relay:/vol/out/aws/runs/tb_v2R`. **En attente de l'accord de l'utilisateur (entraînement sur dev), ne pas utiliser sans.**
