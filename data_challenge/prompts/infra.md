@@ -29,6 +29,10 @@ Seul canal : une commande SSM interactive. Les outils l'enveloppent :
 
 Transferts (aucune copie directe depuis le portable) : le volume Modal sert de pivot, à travers un relais rsync. Depuis une machine : `rsync -a <src> relay:/vol/out/aws/<dossier>/` (vers le pivot) et `rsync -a relay:/vol/out/aws/<dossier>/<x> <dst>` (depuis le pivot ; l'autre machine le voit aussitôt). Du pivot vers le portable : `scripts/pull_aws_runs.sh <run> ...` pour des runs. **Aucun job Modal** (budget plafonné à 30 €).
 
+Modal, depuis 3 h 35 : l'ancien compte (volume `deezcovery-dc`, relais) n'a plus que 3,18 $ et reste réservé au relais ; n'y lance rien et garde les sorties du pivot petites (scores par ligne, runs : pas de matrices de features). Un second compte (profil `princesslyy`, 30 $ plafonnés) sert à l'explorateur ; il ne voit pas le volume. Toute copie de données vers ce compte part d'une machine AWS et passe par l'orchestrateur. Aucun jeton dans un fichier du dépôt, un journal ou un message.
+
+Arbre à 1 000 candidats (génération 4, machine 2) : `/data/t2/Deezer_Hack` a ses propres `feats/`, `nn/`, `extra/`, `p1d/` (lignes différentes de l'arbre 1 : 1 000 candidats par requête) et partage par liens `base`, `val`, `meta`, `runs`, `preds`, `models`. On y travaille avec `cd /data/t2/Deezer_Hack/data_challenge; export PYTHONPATH=$PWD` ; son `dc/` est une copie de celui de l'arbre 1, à recopier après chaque synchronisation du code.
+
 ## Données (dans `/data/Deezer_Hack/data` sur les machines ; `dc/common.py` donne les chemins et les chargeurs)
 
 - `base/val` : 865 000 playlists d'entraînement **sans** aucune playlist de validation (`Base("val")` : `seq`, `indptr`, `freq`, `titles`, `inv()`), `base/full` : tout le train (pour le test). 8 306 919 morceaux (`tid` entier, 0 = le plus fréquent).
@@ -60,6 +64,7 @@ Transferts (aucune copie directe depuis le portable) : le volume Modal sert de p
 
 - **Explorateur** (`~/track2/Deezer_Hack-explore`) : cherche des signaux, livre des scores par ligne v8 sous `/explore/nn/` du volume ; son voisinage par contraste (`x_cknn_vote`, `x_cknn_item`) est dans le meilleur CSV.
 - **Éclaireur** (`~/track2/Deezer_Hack-scout`) : idées très éloignées (LLM open source, données externes jointes par les noms, solutions d'autres compétitions). **L'instance G à la demande de us-west-2 lui est réservée : ne la lance pas.** Ses recettes arrivent à l'orchestrateur, qui les évalue comme celles de l'explorateur.
+- **Sous-agents de l'orchestrateur** : S1 (scoreur neuronal, machine 2, notes `notes_s1.md`), S2 (réseaux par liste, machine 1 puis machine 2 pour la génération 4, `notes_s2.md`), S5 (scénario « titre seul », machine 1, `notes_s5.md`, depuis 3 h 45).
 - **Lien montant du lieu** : environ 250 ko/s la nuit. Un envoi de données depuis le portable ralentit ou coupe les sessions SSM de tout le monde ; n'en lance pas sans prévenir l'orchestrateur. Un envoi audio réduit tourne jusqu'à 3 h 30 environ, limité à 170 puis 80 ko/s.
 
 ## Conventions entre agents

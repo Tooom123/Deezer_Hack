@@ -22,7 +22,20 @@
 | 01 h 00 | `s2_v3a` (dropout 0,2, 40 ép.), `s2_v3b` (lr 1e-3), `s2_v3c` (batch 64, lr 3e-4) ; valid 0,1991 / 0,1991 / 0,1986 | — | dev +0,0014 / +0,0015 / +0,0014 ; dev_uniform +0,0020 / +0,0021 / +0,0020 | — | variantes équivalentes à v2b (dans le bruit des graines) |
 | 01 h 00 | **`s2_ens8`** = moyenne des scores bruts de 8 réseaux (v2b ×4 graines, v3a, v3b, v3c, v4) | **dev +0,0019 [+0,0015 ; +0,0024] ; dev_uniform +0,0031 [+0,0026 ; +0,0037]** | ens8 ×2 + m_lgb_v9p : dev +0,0019 ; dev_uniform +0,0030 | **ens8 ×2 + m_lgb_v9s : contre m9p dev +0,0023 [+0,0019 ; +0,0026], dev_uniform +0,0032 [+0,0028 ; +0,0037] ; contre m_lgb_v9s seul dev +0,0013 [+0,0010 ; +0,0017], dev_uniform +0,0021 [+0,0016 ; +0,0025]** ; ×3 : +0,0022 / +0,0034 ; ens8 ×3 + v9s + v9p : +0,0020 / +0,0031 | 4 → 8 réseaux : presque rien de plus sur dev (+0,0018 → +0,0019) ; meilleur mélange = ens ×2 + m_lgb_v9s |
 
-## À FINALISER (03 h 12) — remplace celle de 02 h 01
+## À FINALISER (03 h 27) — remplace celle de 03 h 12 (même recette, plus de graines)
+
+**`preds/s2_ens/`** = moyenne des rangs 1:1 de `s2_hA` (12 réseaux génération 2 : `s2_h_s300..s311`, valid 0,2029-0,2042) et `s2_ycA` (9 réseaux : `s2_yc_s0..s8`, valid 0,2027-0,2039) ; `scripts/s2_ens5.sh` (→ `s2_ens4.sh`).
+Commande : `python -m dc.ens <run> --ver v8 --models s2_ens:1 --sets dev dev_uniform holdout test` puis `python -m dc.compose_run <out> <run> tb_v0 title_only --sets ...`.
+Contre **f19** : dev **+0,0010 [+0,0007 ; +0,0014]** (0,2055), dev_uniform **+0,0012 [+0,0008 ; +0,0017]** (0,2145).
+Variantes (dev / dev_uniform contre f19) : hA ×2 + ycA ×1 : +0,0011 / +0,0013 ; hA ×2 + ycA ×2 + m_lgb_v9h ×1 : +0,0011 / +0,0012 ; s2_ens ×2 + m_lgb_v9u : +0,0010 / +0,0010 ; + s2_y16 : +0,0009 / +0,0011. Toutes dans le bruit les unes des autres : je recommande la plus simple, s2_ens seul.
+
+## Autres mesures (03 h 40)
+
+- Génération 2 (`s2_h_*`, top 256 de p1b, v9h + denses) : valid 0,2029-0,2042 (1re passe p1b : 0,2004 sur la même valid). Seule (3 réseaux) contre f19 : +0,0003 / +0,0007 ; avec ycA : voir « À FINALISER ».
+- **Audio** (bloc `extra/au`, 10 colonnes, `S2_RAW=au`, `data/s2/k256_v9h_ha`) : 2 graines contre les mêmes graines/recettes sans audio : dev +0,0003 [−0,0000 ; +0,0006], dev_uniform +0,0002 [−0,0001 ; +0,0006] : **non significatif, non retenu**.
+- En attente : `s2_g3` (cuda:1) et `s2_g3b` (cuda:0) attendent `p1c/lr` et `feats/v9h3` (génération 3), avec s1_ens8, x_cknn_ens8_* en plus des scores denses.
+
+## (périmé) À FINALISER (03 h 12)
 
 **`preds/s2_ens/` = moyenne des rangs 1:1 de `s2_hA` et `s2_ycA`** (`scripts/s2_ens4.sh`) :
 - `s2_hA` = moyenne brute de `s2_h_s300`, `s2_h_s301`, `s2_h_s306` : génération 2, top 256 de **p1b/lr**, features **v9h** + s1_r1, r3, r5, r6, f0_1, g1_1 + x_cknn _n10/_last/_noid (vote, item), chacun brut + z dans la requête (`data/s2/k256_v9h_h`) ;

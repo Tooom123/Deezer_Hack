@@ -23,6 +23,7 @@ NSEED = 25
 NKNOT = 1001
 EXTRA = os.environ.get("S2_NN", "").split()                  # extra per-row scores: data/nn/<name>/<set>.npy
 TAG = os.environ.get("S2_TAG", "")
+RAWB = os.environ.get("S2_RAW", "").split()
 P1 = os.environ.get("S2_P1", "p1/lr")                         # first-pass scores data/<P1>/<set>.npy
 OUT = DATA / "s2" / ((f"k{K}" if VER == "v9p" else f"k{K}_{VER}") + (f"_{TAG}" if TAG else ""))
 
@@ -107,6 +108,9 @@ def build(s):
             v = np.load(DATA / "nn" / n / f"{s}.npy").astype(np.float64)
             cols += [v.astype(np.float32), zscore(v, rq, len(ptr) - 1)]
         E = np.stack(cols, 1)
+    for b in RAWB:                                                # ready-made column blocks data/extra/<b>/<set>.npy
+        Z = np.load(DATA / "extra" / b / f"{s}.npy").astype(np.float32)
+        E = Z if E is None else np.concatenate([E, Z], 1)
     if E is not None:
         assert len(E) == len(tid)
 
@@ -127,7 +131,7 @@ def build(s):
     kn = np.load(OUT / "knots.npz")
     xs_t = torch.tensor(kn["xs"], device=DEV); ys_t = torch.tensor(kn["ys"], device=DEV)
     flag_cols = torch.tensor(kn["flag_cols"], device=DEV)
-    F = X.shape[1] + 2 * len(EXTRA) + len(kn["flag_cols"]) + 2
+    F = X.shape[1] + (E.shape[1] if E is not None else 0) + len(kn["flag_cols"]) + 2
     Xo = np.lib.format.open_memmap(OUT / f"{s}.X.npy", mode="w+", dtype=np.float16, shape=(nq, K, F))
     step = 4000
     for a in range(0, nq, step):
