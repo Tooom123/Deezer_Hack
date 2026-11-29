@@ -87,6 +87,9 @@ def fit_predict(job):
              min_data_in_leaf=a.min_leaf, feature_fraction=a.ff, bagging_fraction=0.8, bagging_freq=1, lambda_l2=a.l2,
              verbose=-1, num_threads=a.threads, seed=7, max_bin=127)
     t0 = time.time()
+    if a.obj == "hm":
+        P.update(objective=make_hm(rows, g[g > 0], a, int(tag[-1]) % 2 if tag != "full" else 0), lambda_l2=0.0,
+                 min_sum_hessian_in_leaf=0.0)
     m = lgb.train(P, lgb.Dataset(X[rows], y[rows], group=g[g > 0], init_score=init[rows], feature_name=G["names"]),
                   max(a.rounds))
     out = {}
@@ -101,6 +104,42 @@ def fit_predict(job):
         out["oof"] = {r: m.predict(X[te], num_iteration=r, num_threads=a.threads) for r in a.rounds}
     print(f"   [{tag}] {rows.sum():,} train rows, {time.time() - t0:.0f}s", flush=True)
     return tag, out
+
+
+def make_hm(rows, cnt, a, gpu):
+    """Custom lambda objective on the challenge score: pair weight = wN * |dNDCG@50| + wR * |d soft Recall@50|."""
+    import torch
+    from dc.common import CW
+    dev = torch.device(f"cuda:{gpu}")
+    ng, L = len(cnt), int(cnt.max())
+    rq = np.repeat(np.arange(ng), cnt)
+    wp = np.arange(len(rq)) - np.repeat(np.cumsum(cnt) - cnt, cnt)
+    qs = G["qg"][rows][np.cumsum(cnt) - 1]
+    nh = G["nh"][qs].astype(np.float64)
+    rq_t, wp_t = torch.as_tensor(rq, device=dev), torch.as_tensor(wp, device=dev)
+    Y = torch.zeros((ng, L), device=dev); Y[rq_t, wp_t] = torch.as_tensor(G["y"][rows], dtype=torch.float32, device=dev)
+    Mk = torch.zeros((ng, L), device=dev); Mk[rq_t, wp_t] = 1.0
+    idcg = torch.as_tensor(CW[np.minimum(nh, 50).astype(int)], dtype=torch.float32, device=dev)[:, None]
+    nh_t = torch.as_tensor(nh, dtype=torch.float32, device=dev)[:, None]
+    ar = torch.arange(L, device=dev, dtype=torch.float32)
+
+    def fobj(preds, ds):
+        S = torch.full((ng, L), -1e9, device=dev); S[rq_t, wp_t] = torch.as_tensor(preds, dtype=torch.float32, device=dev)
+        Gr, He = torch.zeros((ng, L), device=dev), torch.zeros((ng, L), device=dev)
+        for b in range(0, ng, 2048):
+            sl = slice(b, b + 2048)
+            s = S[sl]
+            rank = torch.empty_like(s); rank.scatter_(1, torch.argsort(s, 1, descending=True), ar.expand_as(s).contiguous())
+            D = torch.where(rank < 50, 1.0 / torch.log2(rank + 2.0), torch.zeros_like(rank)) / idcg[sl]
+            C = torch.sigmoid((49.5 - rank) / a.tau) / nh_t[sl]
+            dl = a.wn * (D[:, :, None] - D[:, None, :]).abs() + a.wr * (C[:, :, None] - C[:, None, :]).abs()
+            Wp = (Y[sl] * Mk[sl])[:, :, None] * ((1 - Y[sl]) * Mk[sl])[:, None, :] * dl
+            rho = torch.sigmoid(-(s[:, :, None] - s[:, None, :]))
+            lam, hh = rho * Wp, rho * (1 - rho) * Wp
+            Gr[sl] = -lam.sum(2) + lam.sum(1)
+            He[sl] = hh.sum(2) + hh.sum(1)
+        return (Gr[rq_t, wp_t] * 100).double().cpu().numpy(), (He[rq_t, wp_t] * 100 + 1e-9).double().cpu().numpy()
+    return fobj
 
 
 def full_score(d, init, corr):
@@ -127,13 +166,17 @@ def main():
     ap.add_argument("--folds", type=int, default=4)
     ap.add_argument("--threads", type=int, default=9)
     ap.add_argument("--no-test", action="store_true")
+    ap.add_argument("--obj", default="lambdarank")
+    ap.add_argument("--wn", type=float, default=0.34)
+    ap.add_argument("--wr", type=float, default=0.69)
+    ap.add_argument("--tau", type=float, default=4.0)
     a = ap.parse_args()
     log(f"[{a.out}] {vars(a)}")
     fit = [load(s, a, True) for s in ("dev", "dev_uniform")]
     off = np.cumsum([0] + [d["nq"] for d in fit])
     G.update(X=np.vstack([d["X"] for d in fit]), y=np.concatenate([d["label"][d["idx"]] for d in fit]),
              qg=np.concatenate([d["qk"] + off[i] for i, d in enumerate(fit)]),
-             init=np.concatenate([d["init"] for d in fit]), scen_q=np.concatenate([d["scen"] for d in fit]),
+             init=np.concatenate([d["init"] for d in fit]), nh=np.concatenate([d["nh"] for d in fit]), scen_q=np.concatenate([d["scen"] for d in fit]),
              names=fit[0]["names"])
     for d in fit:
         del d["X"]
@@ -144,7 +187,8 @@ def main():
         for s in ("holdout", "test"):
             G[s] = load(s, a, False)
         jobs.append(("full", np.ones(nqt, bool), a))
-    with ProcessPoolExecutor(len(jobs)) as ex:
+    import multiprocessing as mp
+    with ProcessPoolExecutor(len(jobs), mp_context=mp.get_context("fork")) as ex:
         res = dict(ex.map(fit_predict, jobs))
     corr = {r: np.zeros(len(G["y"])) for r in a.rounds}
     for f in range(a.folds):
@@ -163,7 +207,7 @@ def main():
             per = " ".join(f"{SCEN_NAMES[sn][:9]} {hm(m1[0][d['scen'] == sn].mean(), m1[1][d['scen'] == sn].mean()) - hm(m0[0][d['scen'] == sn].mean(), m0[1][d['scen'] == sn].mean()):+.4f}"
                            for sn in np.unique(d["scen"]) if sn != 0)
             log(f"RES r{r} {d['s']} (out of fold): ref {hm(m0[0].mean(), m0[1].mean()):.4f} -> {hm(m1[0].mean(), m1[1].mean()):.4f}"
-                f"  d {o:+.4f} [{lo:+.4f}, {hi:+.4f}] P {p:.2f} | {per}")
+                f"  d {o:+.4f} [{lo:+.4f}, {hi:+.4f}] P {p:.2f} dN {m1[0].mean() - m0[0].mean():+.4f} dR {m1[1].mean() - m0[1].mean():+.4f} | {per}")
         if not a.no_test:
             for s in ("holdout", "test"):
                 d = G[s]
