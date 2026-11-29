@@ -41,7 +41,8 @@ Le dépôt contient les deux pistes du hackathon :
 
 | Écran | Route |
 |---|---|
-| Accueil (créer une soirée) | `/` |
+| App Deezer (maquette) : accueil, lancer la soirée, profil, playlists | `/` (redirige vers `/app`) |
+| Ancien accueil (créer une soirée) | `/landing` |
 | Scène, à ouvrir sur la TV | `/stage/[code]` |
 | Téléphone des invités (Soirée · direct · Profil) | `/join/[code]` |
 | Régie | `/console/[code]` |
@@ -100,7 +101,7 @@ make install   # uv sync (API Python) + pnpm install (web, SDK Deezer via JFROG_
 make dev       # API :8000 + web :3000 + proxy unique :8080
 ```
 
-Ouvrir **<http://localhost:8080>**, puis cliquer sur « Créer une soirée ». La Scène s'ouvre : donnez un nom à la soirée et le QR apparaît.
+Ouvrir **<http://localhost:8080>** : c'est l'app Deezer (maquette). Sur l'accueil, carte « Nouveau » → « Lancer ma soirée » : donnez un nom à la soirée, le salon affiche le QR, puis « Lancer la musique sur la TV » ouvre la Scène. L'ancien accueil reste sur `/landing` (« Créer une soirée » : la Scène s'ouvre, donnez un nom à la soirée et le QR apparaît).
 
 > **Titres complets (SDK Deezer)** : la connexion Deezer de la Scène ne fonctionne que sur **<http://localhost:3000>**, la seule adresse de retour enregistrée. Ouvrez la Scène à cette adresse et cliquez sur « Connecter Deezer ». La session survit aux redémarrages.
 

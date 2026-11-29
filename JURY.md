@@ -17,17 +17,17 @@ make dev                  # ouvrir http://localhost:8080
 - **Sans clé** : extraits de 30 s, voix et dictée du navigateur, commandes par règles. Tout le parcours reste jouable.
 - **Version complète** : renseigner dans `track1/.env` `JFROG_TOKEN` (SDK Deezer), `DEEZER_*`, `ELEVENLABS_API_KEY`, `GRADIUM_API_KEY`, puis mettre `PLAYER=sdk TTS=elevenlabs STT=gradium LLM=ollama`. Le détail est dans le [README](README.md#installation).
 - **Téléphones** : l'accéléromètre de l'iPhone exige le HTTPS. Lancer `make https` (réseau local, port 8443) ou `make tunnel` (URL publique dans le QR).
-- **Tests** : `make test` (211 tests API, 83 tests web), `make lint`.
+- **Tests** : `make test` (214 tests API, 83 tests web), `make lint`.
 
 ## Parcours à essayer (3 minutes)
 
-1. `http://localhost:8080` → **Créer une soirée**. La TV demande un nom : le QR reste verrouillé tant que la soirée n'en a pas.
+1. `http://localhost:8080` ouvre **l'app Deezer** (maquette, à ouvrir sur le PC / la TV de l'hôte). Sur l'accueil, carte « Nouveau » → **Lancer ma soirée** : on lui donne un nom, le salon affiche le QR, puis **Lancer la musique sur la TV** ouvre la Scène. L'ancien accueil reste sur `/landing` (**Créer une soirée** : la TV demande alors le nom, et le QR reste verrouillé tant que la soirée n'en a pas).
 2. **Scanner le QR** avec un ou plusieurs téléphones : prénom, goûts (connexion Deezer ou recherche), perso, autorisation du mouvement.
 3. **Bouger ensemble** avec les téléphones en main :
    - l'indice d'ambiance monte, le volume aussi, et le décor passe du bleu nuit au rouge-orange ;
    - le perso d'un invité très en forme s'illumine (aura).
 4. **Parler au DJ** avec le bouton violet du téléphone : « blind test », « mets du PNL », « suivant ». Le DJ ne coupe jamais un titre : il annonce le suivant sur la fin du titre en cours.
-5. **Fin** : wrap-up en stories, podium, playlist « Notre soirée » enregistrée sur le compte Deezer.
+5. **Fin** : **Terminer la soirée** (en bas à droite de la Scène, deux appuis) → wrap-up en stories, podium, playlist « Notre soirée » enregistrée sur le compte Deezer ; la soirée apparaît dans le profil de l'app.
 
 Pour montrer les humeurs sans attendre que la salle chauffe : `/stage/<code>?ambiance=90&aura=1`.
 
